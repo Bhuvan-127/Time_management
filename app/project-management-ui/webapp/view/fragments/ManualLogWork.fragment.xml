@@ -1,0 +1,95 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form"
+    xmlns:layout="sap.ui.layout">
+
+    <Dialog id="ManualLogWorkDialog" title="Manual Work Entry" contentWidth="36rem" height="auto">
+        <content>
+            <VBox class="dialogBody">
+
+                <!-- Dropdowns for Manual Selection -->
+                <VBox width="100%" class="dialogFieldGroup" visible="{= ${/newManualWorkLog/isBillable}}">
+                    <Label text="Project" class="customLabel" required="true" />
+                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                        <Select selectedKey="{/newManualWorkLog/projectId}" items="{path: '/manualProjects'}" forceSelection="false" change="onManualProjectChange" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{id}" text="{name}" />
+                        </Select>
+                        <Text text="Select project" visible="{= !${/newManualWorkLog/projectId} }" class="selectFloatPlaceholder" />
+                    </VBox>
+                </VBox>
+
+               <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
+                    <Label text="Module Name" class="customLabel" required="true" />
+                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                        <Select selectedKey="{/newManualWorkLog/modules}" items="{/analytics/enrichedResources}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{ID}" text="{roles}" />
+                        </Select>
+                        <Text text="Select module" visible="{= !${/newManualWorkLog/modules} }" class="selectFloatPlaceholder" />
+                    </VBox>
+                </VBox>
+
+                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
+                    <Label text="Ticket" class="customLabel" required="true" />
+                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                        <Select selectedKey="{/newManualWorkLog/taskId}" items="{/tickets}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{ID}" text="{ticketNo}" />
+                        </Select>
+                        <Text text="Select ticket" visible="{= !${/newManualWorkLog/taskId} }" class="selectFloatPlaceholder" />
+                    </VBox>
+                </VBox>
+
+                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
+                    <Label text="Ticket Description" class="customLabel" required="true" />
+                     <TextArea value="{/newManualWorkLog/description}" rows="3" width="100%" class="customInput" placeholder="What did you accomplish?" />
+                    <!-- <Select selectedKey="{/newManualWorkLog/taskId}" items="{path: '/manualTasks'}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                        <core:Item key="{id}" text="{name} ({phaseName})" />
+                    </Select> -->
+                </VBox>
+
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Date" class="customLabel" required="true" />
+                        <DatePicker value="{/newManualWorkLog/date}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Hours Worked" class="customLabel" required="true" />
+                        <Input value="{/newManualWorkLog/hours}" type="Number" placeholder="e.g. 4" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+
+                <HBox width="100%" class="dialogFieldGroup" alignItems="Center">
+                    <Label text="Billable Work?" class="customLabel sapUiSmallMarginEnd" />
+                    <Switch state="{/newManualWorkLog/isBillable}" customTextOn="Yes" customTextOff="No" />
+                </HBox>
+
+                <VBox width="100%" class="dialogFieldGroup" visible="{= !${/newManualWorkLog/isBillable}}">
+                    <Label text="Non-Billable Category" class="customLabel" required="{= !${/newManualWorkLog/isBillable}}" />
+                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                        <Select selectedKey="{/newManualWorkLog/nonBillableType}" width="100%" forceSelection="false" class="forceWhiteSelect">
+                            <core:Item key="Training Given" text="Training Given" />
+                            <core:Item key="Training Taken" text="Training Taken" />
+                            <core:Item key="Internal Meeting" text="Internal Meeting" />
+                            <core:Item key="Administrative Work" text="Administrative Work" />
+                        </Select>
+                        <Text text="Select category" visible="{= !${/newManualWorkLog/nonBillableType} }" class="selectFloatPlaceholder" />
+                    </VBox>
+                </VBox>
+
+                <VBox width="100%" class="dialogFieldGroup">
+                    <Label text="Notes" class="customLabel" required="true" />
+                    <TextArea value="{/newManualWorkLog/description}" rows="3" width="100%" class="customInput" placeholder="What did you accomplish?" />
+                </VBox>
+
+            </VBox>
+        </content>
+        <footer>
+            <Toolbar>
+                <ToolbarSpacer />
+                <Button text="Save Entry" press="onSaveManualWorkLog" class="customPrimaryBtn" />
+                <Button text="Cancel" press="onCloseManualWorkLogDialog" class="customCancelBtn" />
+            </Toolbar>
+        </footer>
+    </Dialog>
+
+</core:FragmentDefinition>

@@ -1,0 +1,50 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:f="sap.ui.layout.form"
+    xmlns:layout="sap.ui.layout">
+
+    <Dialog id="LogWorkDialog" title="Log Work for: {/newWorkLog/taskName}" contentWidth="34rem">
+        <content>
+            <VBox class="dialogBody">
+
+                <!-- Read-only context info -->
+                <HBox class="dialogFieldRow dialogContextCard">
+                    <VBox width="100%">
+                        <Label text="Project" class="lightText textXs" />
+                        <Text text="{/newWorkLog/projectName}" class="boldText" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Employee" class="lightText textXs" />
+                        <Text text="{/newWorkLog/employeeName}" class="boldText" />
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Date" class="customLabel" required="true" />
+                        <DatePicker value="{/newWorkLog/date}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Hours Worked" class="customLabel" required="true" />
+                        <Input value="{/newWorkLog/hours}" type="Number" placeholder="e.g. 4" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+
+                <VBox class="dialogFieldGroup">
+                    <Label text="Description of Work" class="customLabel" required="true" />
+                    <TextArea value="{/newWorkLog/description}" rows="3" width="100%" class="customInput" placeholder="What did you accomplish?" />
+                </VBox>
+
+            </VBox>
+        </content>
+        <footer>
+            <Toolbar>
+                <ToolbarSpacer />
+                <Button text="Save Work Log" press="onSaveWorkLog" class="customPrimaryBtn" />
+                <Button text="Cancel" press="onCloseWorkLogDialog" class="customCancelBtn" />
+            </Toolbar>
+        </footer>
+    </Dialog>
+
+</core:FragmentDefinition>

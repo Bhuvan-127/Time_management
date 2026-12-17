@@ -1,0 +1,6 @@
+ID,name,type,salary,officeCost,overheadCost,hourlyRate
+R001,Aarav Sharma,Full Time,120000.00,12000.00,13600.00,70.00
+R002,Priya Nair,Full Time,115000.00,12000.00,10280.00,66.00
+R003,Marcus Vance,Contract,166400.00,0.00,0.00,80.00
+R004,Elena Rostova,Full Time,135000.00,12000.00,19400.00,80.00
+

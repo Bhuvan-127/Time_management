@@ -1,0 +1,94 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:layout="sap.ui.layout">
+
+    <Dialog id="AddTicketDialog" title="Add Ticket" contentWidth="36rem">
+        <content>
+            <VBox class="dialogBody">
+
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Date" class="customLabel" required="true" />
+                        <DatePicker value="{/newTicket/date}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Ticket No / Ref" class="customLabel" required="true" />
+                        <Input value="{/newTicket/ticketNo}" placeholder="e.g. INC12345" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Project Name" class="customLabel" required="true" />
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newTicket/projectId}" items="{path: '/projects', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{name}" />
+                            </Select>
+                            <Text text="Select project" visible="{= !${/newTicket/projectId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Priority" class="customLabel" required="true" />
+                        <Select selectedKey="{/newTicket/priority}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Low" text="Low" />
+                            <core:Item key="Medium" text="Medium" />
+                            <core:Item key="High" text="High" />
+                        </Select>
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Module" class="customLabel" required="true" />
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newTicket/module}" items="{path: '/availableRoles', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{}" text="{}" />
+                            </Select>
+                            <Text text="Select module" visible="{= !${/newTicket/module} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Resource" class="customLabel" required="true" />
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newTicket/resourceId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{name}" />
+                            </Select>
+                            <Text text="Select resource" visible="{= !${/newTicket/resourceId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Planned Hours" class="customLabel" />
+                        <Input value="{/newTicket/plannedHours}" type="Number" placeholder="e.g. 8" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Status" class="customLabel" />
+                        <Select selectedKey="{/newTicket/status}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Open" text="Open" />
+                            <core:Item key="In Progress" text="In Progress" />
+                            <core:Item key="Resolved" text="Resolved" />
+                            <core:Item key="Closed" text="Closed" />
+                        </Select>
+                    </VBox>
+                </HBox>
+
+                <VBox class="dialogFieldGroup">
+                    <Label text="Ticket Description" class="customLabel" required="true" />
+                    <TextArea value="{/newTicket/description}" rows="3" width="100%" placeholder="Describe the ticket..." class="customInput" />
+                </VBox>
+
+            </VBox>
+        </content>
+        <footer>
+            <Toolbar>
+                <ToolbarSpacer />
+                <Button text="Save Ticket" press="onSaveTicket" class="customPrimaryBtn" />
+                <Button text="Cancel" press="onCloseAddTicketDialog" class="customCancelBtn" />
+            </Toolbar>
+        </footer>
+    </Dialog>
+
+</core:FragmentDefinition>
