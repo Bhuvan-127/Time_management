@@ -4,11 +4,10 @@
     xmlns:f="sap.ui.layout.form"
     xmlns:layout="sap.ui.layout">
 
-    <Dialog id="LogWorkDialog" title="Log Work for: {/newWorkLog/taskName}" contentWidth="34rem">
+    <Dialog id="LogWorkDialog" title="Log Work for: {/newWorkLog/taskName}" contentWidth="36rem">
         <content>
             <VBox class="dialogBody">
 
-                <!-- Read-only context info -->
                 <HBox class="dialogFieldRow dialogContextCard">
                     <VBox width="100%">
                         <Label text="Project" class="lightText textXs" />
@@ -26,8 +25,29 @@
                         <DatePicker value="{/newWorkLog/date}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy" width="100%" class="customInput" />
                     </VBox>
                     <VBox width="100%">
-                        <Label text="Hours Worked" class="customLabel" required="true" />
+                        <Label text="Hours Worked (0.25 step)" class="customLabel" required="true" />
                         <Input value="{/newWorkLog/hours}" type="Number" placeholder="e.g. 4" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="ITSM Ticket (Optional)" class="customLabel" />
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newWorkLog/ticketId}" items="{/manualTickets}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{ticketNo} · {category}" />
+                            </Select>
+                            <Text text="Link ticket (if applicable)" visible="{= !${/newWorkLog/ticketId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Activity Type" class="customLabel" />
+                        <Select selectedKey="{/newWorkLog/activityType}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Project work" text="Project Work" />
+                            <core:Item key="Ticket work" text="Ticket Work" />
+                            <core:Item key="Documentation" text="Documentation" />
+                            <core:Item key="Testing" text="Testing" />
+                        </Select>
                     </VBox>
                 </HBox>
 

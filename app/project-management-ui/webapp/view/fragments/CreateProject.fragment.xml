@@ -1,27 +1,98 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:layout="sap.ui.layout" xmlns:u="sap.ui.unified">
-    <Dialog id="CreateProjectDialog" title="{= ${/editingProjectId} ? 'Edit Project' : 'Define New Project' }" contentWidth="38rem">
+    <Dialog id="CreateProjectDialog" title="{= ${/editingProjectId} ? 'Edit Project' : 'Define New Project' }" contentWidth="44rem">
         <content>
             <VBox class="dialogBody">
-            
-                <VBox class="dialogFieldGroup">
-                    <Label text="Project Name" required="true" class="customLabel"/>
-                    <Input value="{/newProject/name}" placeholder="Enter project name..." width="100%" class="customInput" />
-                </VBox>
+
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Project Name" required="true" class="customLabel"/>
+                        <Input value="{/newProject/name}" placeholder="Enter project name..." width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Status" class="customLabel"/>
+                        <Select selectedKey="{/newProject/status}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Draft" text="Draft" />
+                            <core:Item key="Active" text="Active" />
+                            <core:Item key="On hold" text="On hold" />
+                            <core:Item key="Closed" text="Closed" />
+                        </Select>
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogThreeColRow">
+                    <VBox width="100%">
+                        <Label text="Customer" class="customLabel"/>
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newProject/customerId}" items="{path: '/customers', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{name}" />
+                            </Select>
+                            <Text text="Select customer" visible="{= !${/newProject/customerId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Owning Department" class="customLabel"/>
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newProject/owningDepartmentId}" items="{path: '/departments', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{name}" />
+                            </Select>
+                            <Text text="Select department" visible="{= !${/newProject/owningDepartmentId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Project Manager" class="customLabel"/>
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newProject/projectManagerId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{name}" />
+                            </Select>
+                            <Text text="Select PM" visible="{= !${/newProject/projectManagerId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogThreeColRow">
+                    <VBox width="100%">
+                        <Label text="Project Type" class="customLabel"/>
+                        <Select selectedKey="{/newProject/projectType}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="AMS" text="AMS" />
+                            <core:Item key="Implementation" text="Implementation" />
+                            <core:Item key="Rollout" text="Rollout" />
+                            <core:Item key="Upgrade" text="Upgrade" />
+                            <core:Item key="Enhancement" text="Enhancement" />
+                        </Select>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Engagement Model" class="customLabel"/>
+                        <Select selectedKey="{/newProject/engagementModel}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="T&amp;M" text="T&amp;M" />
+                            <core:Item key="Fixed Capacity" text="Fixed Capacity" />
+                            <core:Item key="Fixed Price" text="Fixed Price" />
+                            <core:Item key="Retainer" text="Retainer" />
+                        </Select>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Billing Currency" class="customLabel"/>
+                        <Select selectedKey="{/newProject/billingCurrency}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="USD" text="USD" />
+                            <core:Item key="EUR" text="EUR" />
+                            <core:Item key="GBP" text="GBP" />
+                            <core:Item key="INR" text="INR" />
+                        </Select>
+                    </VBox>
+                </HBox>
 
                 <HBox class="dialogFieldRow">
                     <VBox width="100%">
                         <Label text="Start Date" required="true" class="customLabel"/>
-                        <DatePicker value="{/newProject/startDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" change="onRecalcProjectEstimatedBudget" class="customInput w-full" />
+                        <DatePicker value="{/newProject/startDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" class="customInput w-full" />
                     </VBox>
                     <VBox width="100%">
                         <Label text="End Date" required="true" class="customLabel"/>
-                        <DatePicker value="{/newProject/endDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" change="onRecalcProjectEstimatedBudget" class="customInput w-full" />
+                        <DatePicker value="{/newProject/endDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" class="customInput w-full" />
                     </VBox>
                 </HBox>
 
-                <!-- Project Scope: Modules & Coverage -->
                 <VBox class="scopeSectionCard">
-                    <Text text="Project Scope" class="scopeSectionTitle" />
+                    <Text text="Project Scope &amp; Governance Controls" class="scopeSectionTitle" />
                     <HBox class="dialogFieldRow">
                         <VBox width="100%">
                             <Label text="Modules in Scope" class="customLabel"/>
@@ -52,18 +123,30 @@
                             </MultiComboBox>
                         </VBox>
                     </HBox>
+                    <HBox class="dialogThreeColRow">
+                        <VBox width="100%">
+                            <Label text="Amber Alert %" class="customLabel"/>
+                            <Input value="{/newProject/warnThresholdPct}" type="Number" placeholder="80" width="100%" class="customInput" />
+                        </VBox>
+                        <VBox width="100%">
+                            <Label text="Red Alert %" class="customLabel"/>
+                            <Input value="{/newProject/criticalThresholdPct}" type="Number" placeholder="100" width="100%" class="customInput" />
+                        </VBox>
+                        <VBox width="100%" justifyContent="End">
+                            <CheckBox text="Ticket Mandatory" selected="{/newProject/ticketMandatory}" tooltip="Require linked ITSM Ticket for billable entries" />
+                        </VBox>
+                    </HBox>
                 </VBox>
 
-                <!-- Budgeted FTEs, Shift Timings & On-Call Support -->
                 <HBox class="dialogFieldRow">
                     <VBox width="100%">
                         <Label text="Budgeted FTEs (Resources)" class="customLabel"/>
-                        <Input value="{/newProject/budgetedFtes}" type="Number" placeholder="e.g. 4.5" width="100%" liveChange="onRecalcProjectEstimatedBudget" change="onRecalcProjectEstimatedBudget" class="customInput" />
+                        <Input value="{/newProject/budgetedFtes}" type="Number" placeholder="e.g. 4.5" width="100%" class="customInput" />
                     </VBox>
                     <VBox width="100%">
                         <Label text="Timings / Shift" class="customLabel"/>
                         <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                            <Select selectedKey="{/newProject/supportShift}" forceSelection="false" change="onRecalcProjectEstimatedBudget" width="100%" class="forceWhiteSelect">
+                            <Select selectedKey="{/newProject/supportShift}" forceSelection="false" width="100%" class="forceWhiteSelect">
                                 <core:Item key="8/5" text="8/5 — Standard Business Hours" />
                                 <core:Item key="16/5" text="16/5 — Extended Coverage" />
                                 <core:Item key="24/5" text="24/5 — Weekday Follow-the-Sun" />
@@ -80,7 +163,7 @@
                 </VBox>
 
                 <VBox class="dialogFieldGroup">
-                    <CheckBox text="On-Call Support Included" selected="{/newProject/onCallSupport}" select="onRecalcProjectEstimatedBudget" />
+                    <CheckBox text="On-Call Support Included" selected="{/newProject/onCallSupport}" />
                     <Input
                         value="{/newProject/onCallNotes}"
                         placeholder="On-call schedule / escalation notes (e.g. Weekends &amp; P1/P2 SLAs)"
@@ -103,12 +186,12 @@
                                 <layoutData>
                                     <FlexItemData growFactor="1" />
                                 </layoutData>
-                                <Select selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" forceSelection="false" change="onRecalcProjectEstimatedBudget" class="customInput forceWhiteSelect" width="100%">
+                                <Select selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" forceSelection="false" class="customInput forceWhiteSelect" width="100%">
                                     <core:Item key="{}" text="{}" />
                                 </Select>
                                 <Text text="Select role" visible="{= !${role} }" class="selectFloatPlaceholder" />
                             </VBox>
-                            <Input value="{count}" type="Number" placeholder="Qty" liveChange="onRecalcProjectEstimatedBudget" change="onRecalcProjectEstimatedBudget" class="customInput sapUiTinyMarginEnd" width="4.5rem" />
+                            <Input value="{count}" type="Number" placeholder="Qty" class="customInput sapUiTinyMarginEnd" width="4.5rem" />
                             <Button icon="sap-icon://delete" press="onDeleteRoleFromProject" type="Transparent" class="actionDelete" tooltip="Remove role" />
                         </HBox>
                     </VBox>

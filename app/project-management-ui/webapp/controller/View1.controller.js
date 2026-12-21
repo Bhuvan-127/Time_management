@@ -124,9 +124,6 @@ sap.ui.define([
                     scopeModules: [],
                     scopeCoverage: [],
                     budget: "",
-                    estimatedBudget: 0,
-                    estimatedBudgetDisplay: "$0.00",
-                    estimatedBudgetFormula: "Set Start Date, End Date & Roles/FTEs to calculate",
                     budgetedFtes: "",
                     supportShift: "",
                     clientBusinessShift: "",
@@ -163,27 +160,76 @@ sap.ui.define([
                 selectedProjectCapacity: 0,
 
                 filters: { projectId: "", resourceId: "" },
+                dashboardFilters: { periodPreset: "ALL", startDate: "", endDate: "" },
+
+                departments: [],
+                customers: [],
+                projectModules: [],
+                timesheets: [],
+                billingBatches: [],
+                approvalTasks: [],
+                periodLocks: [],
+                approverInboxRows: [],
+                approverInboxForDisplay: [],
+                interDeptBillableRows: [],
+                interDeptForDisplay: [],
+                idbCrossDeptOnly: true,
+                rawReportModuleBudget: [],
+                rawReportTicketCat: [],
 
                 tickets: [],
-                newTicket: { date: "", module: "", ticketNo: "", description: "", priority: "Medium", plannedHours: "", status: "Open", resourceId: "", onBehalfOfId: "" },
+                ticketCategorySummary: { Incident: 0, ChangeRequest: 0, EventManagement: 0, ProblemManagement: 0 },
+                newTicket: { date: "", category: "Incident", severity: "P3", slaDueDate: "", module: "", ticketNo: "", description: "", priority: "Medium", plannedHours: "", status: "Open", resourceId: "", onBehalfOfId: "" },
 
                 analytics: {
-                    enrichedProjects: [], enrichedResources: [], projectionsByProject: [], projectionsByResource: [], summary: {}
+                    enrichedProjects: [], enrichedResources: [], projectionsByProject: [], projectionsByResource: [], moduleBudgetRows: [], summary: {}
                 },
 
-                uiState: {
-                    showNewTemplate: false,
-                    newTemplateName: "New Custom Template",
-                    editingTemplatePath: null,
-                    editingTemplateId: null
+                dashboards: {
+                    consultantId: "R001",
+                    consultant: {
+                        timesheetStatus: "Draft",
+                        utilizationDisplay: "0%",
+                        billableHours: 0,
+                        nonBillableHours: 0,
+                        catIncidentCount: 0,
+                        catIncidentHours: 0,
+                        catCRCount: 0,
+                        catCRHours: 0,
+                        catEventCount: 0,
+                        catEventHours: 0,
+                        catProblemCount: 0,
+                        catProblemHours: 0,
+                        avgResolutionHours: 0,
+                        practiceAvgResolutionHours: 0,
+                        myTickets: [],
+                        myAllocations: []
+                    },
+                    pm: {
+                        billableApprovedHours: 0,
+                        pendingApprovalsCount: 0,
+                        unreleasedBillableHours: 0,
+                        overThresholdModulesCount: 0,
+                        categoryAgeingRows: []
+                    },
+                    practice: {
+                        utilizationPct: 0,
+                        billablePct: 0,
+                        ragGreen: 0,
+                        ragAmber: 0,
+                        ragRed: 0,
+                        overAllocatedCount: 0,
+                        pendingSheetsCount: 0,
+                        interDeptChargeTotal: 0,
+                        interDeptHoursTotal: 0,
+                        poolRiskRows: [],
+                        projectCategoryMatrix: []
+                    }
                 },
-
-                templates: [],
 
                 wbsTasks: [],
                 wbsTasksForSelectedProject: [],
                 wbsSelectedProjectId: "",
-                wbsImportTemplateId: "",
 
                 timelineSelectedProjectId: "",
                 timelineActiveSection: "tasks",
@@ -192,12 +238,46 @@ sap.ui.define([
                 employeeSelectedResourceId: "",
                 onBehalfOfId: "",
                 employeeTasks: [],
+                myTimesheetPeriod: {
+                    periodStart: "2026-03-23",
+                    periodEnd: "2026-03-29",
+                    expectedHours: 40,
+                    enteredHours: 0,
+                    varianceHours: 0,
+                    timesheetStatus: "Draft",
+                    draftCount: 0,
+                    rejectedCount: 0,
+                    timesheetId: "",
+                    logs: []
+                },
 
-                timesheets: [], // actually EDiaryView now
                 timesheetsForDisplay: [],
-                timesheetFilters: { projectId: "", employeeId: "", status: "", taskId: "" },
+                report2PivotRows: [],
+                timesheetFilters: { projectId: "", employeeId: "", status: "", category: "__ALL__", approvalBasis: "ALL", startDate: "", endDate: "", taskId: "" },
                 timesheetSummary: { totalEntries: 0, totalHours: 0, billableHours: 0, nonBillableHours: 0 },
-                newWorkLog: {}
+                newWorkLog: {},
+                manualTickets: [],
+
+                approvalFilters: { approverId: "__ALL__", decision: "Pending", projectId: "__ALL__" },
+                defaulterScan: { periodStart: "2026-04-06", periodEnd: "2026-04-12", minExpectedHours: 40, defaulters: [] },
+                billingControl: { projectId: "P001", periodMonth: "2026-03", eligibleHours: 0, eligibleAmount: 0, eligibleCount: 0 },
+                governanceDialog: {
+                    mode: "",
+                    title: "",
+                    subtitle: "",
+                    confirmText: "Confirm",
+                    destructive: false,
+                    showInput: false,
+                    inputLabel: "",
+                    inputValue: "",
+                    inputPlaceholder: "",
+                    showReason: false,
+                    reasonLabel: "Reason",
+                    reasonRequired: false,
+                    reasonPlaceholder: "",
+                    reason: "",
+                    contextData: null
+                }
             };
 
             const oModel = new JSONModel(oData);
@@ -222,27 +302,60 @@ sap.ui.define([
                     aAllocationsRaw,
                     aProjectRolesRaw,
                     aResourceRolesRaw,
-                    aTemplatesRaw,
-                    aTemplatePhasesRaw,
-                    aTemplateTasksRaw,
-                    aWbsTasksRaw,
+                    aProjectTasksRaw,
                     aWorkLogsRaw,
                     aEDiaryViewRaw,
-                    aTicketsRaw
+                    aTicketsRaw,
+                    aDepartmentsRaw,
+                    aCustomersRaw,
+                    aProjectModulesRaw,
+                    aTimesheetsRaw,
+                    aBillingBatchesRaw,
+                    aApprovalTasksRaw,
+                    aPeriodLocksRaw,
+                    aRepModBudgetRaw,
+                    aRepIdbRaw,
+                    aRepTicketCatRaw,
+                    aApproverInboxRaw
                 ] = await Promise.all([
                     loadList("/Projects"),
                     loadList("/Resources"),
                     loadList("/Allocations"),
                     loadList("/ProjectRoles"),
                     loadList("/ResourceRoles"),
-                    loadList("/Templates"),
-                    loadList("/TemplatePhases"),
-                    loadList("/TemplateTasks"),
-                    loadList("/WBSTasks"),
+                    loadList("/ProjectTasks"),
                     loadList("/WorkLogs"),
                     loadList("/EDiaryView"),
-                    loadList("/Tickets").catch(() => [])
+                    loadList("/Tickets").catch(() => []),
+                    loadList("/Departments").catch(() => []),
+                    loadList("/Customers").catch(() => []),
+                    loadList("/ProjectModules").catch(() => []),
+                    loadList("/Timesheets").catch(() => []),
+                    loadList("/BillingBatches").catch(() => []),
+                    loadList("/ApprovalTasks").catch(() => []),
+                    loadList("/PeriodLocks").catch(() => []),
+                    loadList("/Report_Module_Budget_Actual").catch(() => []),
+                    loadList("/Report_InterDept_Billable").catch(() => []),
+                    loadList("/Report_Ticket_Category_Summary").catch(() => []),
+                    loadList("/ApproverInboxView").catch(() => [])
                 ]);
+
+                const aDepartments = aDepartmentsRaw.map((d) => ({
+                    id: d.ID,
+                    name: d.name,
+                    costCenter: d.costCenter,
+                    headId: d.head_ID,
+                    defaultTransferRate: Number(d.defaultTransferRate) || 0
+                }));
+
+                const aCustomers = aCustomersRaw.map((c) => ({
+                    id: c.ID,
+                    name: c.name,
+                    country: c.country,
+                    contractRef: c.contractRef,
+                    poNumber: c.poNumber,
+                    invoiceTemplateType: c.invoiceTemplateType
+                }));
 
                 const mProjRolesByProject = {};
                 aProjectRolesRaw.forEach((pr) => {
@@ -271,20 +384,25 @@ sap.ui.define([
                     mResRolesByResource[sResId].push(rr.role);
                 });
 
-                // Read the persisted project→template mapping from localStorage
-                let mProjectTemplateMap = {};
-                try {
-                    mProjectTemplateMap = JSON.parse(localStorage.getItem("projectTemplateMap") || "{}");
-                } catch (ignore) { }
-
                 const aProjects = aProjectsRaw.map((p) => {
                     const aScopeModules = this._parseStringArrayField(p.scopeModules);
                     const aScopeCoverage = this._parseStringArrayField(p.scopeCoverage);
+                    const oCust = aCustomers.find((c) => c.id === p.customer_ID);
                     return {
                         id: p.ID,
                         name: p.name,
+                        status: p.status || "Active",
+                        projectType: p.projectType || "AMS",
+                        engagementModel: p.engagementModel || "T&M",
+                        billingCurrency: p.billingCurrency || "USD",
+                        customerId: p.customer_ID || "",
+                        customerName: oCust ? oCust.name : "",
+                        owningDepartmentId: p.owningDepartment_ID || "",
+                        projectManagerId: p.projectManager_ID || "",
+                        ticketMandatory: Boolean(p.ticketMandatory),
+                        warnThresholdPct: Number(p.warnThresholdPct) || 80,
+                        criticalThresholdPct: Number(p.criticalThresholdPct) || 100,
                         budget: Number(p.budget) || 0,
-                        estimatedBudget: Number(p.estimatedBudget) || 0,
                         startDate: p.startDate,
                         endDate: p.endDate,
                         scopeModules: aScopeModules,
@@ -296,7 +414,6 @@ sap.ui.define([
                         clientBusinessShift: p.clientBusinessShift || "",
                         onCallSupport: Boolean(p.onCallSupport),
                         onCallNotes: p.onCallNotes || "",
-                        templateId: mProjectTemplateMap[p.ID] || "",
                         ticketMapping: this._parseTicketMapping(p.ticketMapping),
                         requiredRoles: mProjRolesByProject[p.ID] || []
                     };
@@ -306,7 +423,13 @@ sap.ui.define([
                     return {
                         id: r.ID,
                         name: r.name,
+                        email: r.email || "",
                         type: r.type,
+                        grade: r.grade || "",
+                        appRole: r.appRole || "Consultant",
+                        resourcePoolType: r.resourcePoolType || "Dedicated",
+                        homeDepartmentId: r.homeDepartment_ID || "",
+                        transferRate: Number(r.transferRate) || 0,
                         salary: Number(r.salary) || 0,
                         officeCost: Number(r.officeCost) || 0,
                         overheadCost: Number(r.overheadCost) || 0,
@@ -319,9 +442,16 @@ sap.ui.define([
                     return {
                         id: a.ID,
                         projectId: a.project_ID,
+                        projectModuleId: a.projectModule_ID || "",
                         resourceId: a.resource_ID,
                         role: a.role,
-                        hours: a.hours
+                        hours: a.hours,
+                        allocationPercent: a.allocationPercent != null ? Number(a.allocationPercent) : 100,
+                        startDate: a.startDate || "",
+                        endDate: a.endDate || "",
+                        isBillable: a.isBillable !== false,
+                        rateOverride: a.rateOverride != null ? Number(a.rateOverride) : "",
+                        practiceHeadOverride: Boolean(a.practiceHeadOverride)
                     };
                 });
 
@@ -340,46 +470,8 @@ sap.ui.define([
                     oRoleSet.add(role);
                 });
 
-                // --- Assemble Templates with nested phases and tasks ---
-                const mTasksByPhase = {};
-                aTemplateTasksRaw.forEach((tt) => {
-                    const sPhaseId = tt.phase_ID;
-                    if (!sPhaseId) return;
-                    if (!mTasksByPhase[sPhaseId]) mTasksByPhase[sPhaseId] = [];
-                    mTasksByPhase[sPhaseId].push({
-                        id: tt.ID,
-                        name: tt.name,
-                        role: tt.role,
-                        defaultHours: tt.defaultHours,
-                        sequence: tt.sequence
-                    });
-                });
-
-                const mPhasesByTemplate = {};
-                aTemplatePhasesRaw.forEach((tp) => {
-                    const sTplId = tp.template_ID;
-                    if (!sTplId) return;
-                    if (!mPhasesByTemplate[sTplId]) mPhasesByTemplate[sTplId] = [];
-                    const phaseTasks = (mTasksByPhase[tp.ID] || []).sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
-                    mPhasesByTemplate[sTplId].push({
-                        id: tp.ID,
-                        name: tp.name,
-                        sequence: tp.sequence,
-                        tasks: phaseTasks
-                    });
-                });
-
-                const aTemplates = aTemplatesRaw.map((t) => {
-                    const phases = (mPhasesByTemplate[t.ID] || []).sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
-                    return {
-                        id: t.ID,
-                        name: t.name,
-                        phases: phases
-                    };
-                });
-
-                // --- Map WBSTasks to local format ---
-                const aWbsTasks = aWbsTasksRaw.map((w) => {
+                // --- Map ProjectTasks to local format ---
+                const aWbsTasks = aProjectTasksRaw.map((w) => {
                     return {
                         id: w.ID,
                         projectId: w.project_ID,
@@ -400,8 +492,17 @@ sap.ui.define([
                 // --- Map WorkLogs ---
                 const aWorkLogs = aWorkLogsRaw.map(wl => ({
                     id: wl.ID,
-                    wbs_ID: wl.wbs_ID,
+                    project_ID: wl.project_ID || '',
+                    task_ID: wl.task_ID,
+                    ticket_ID: wl.ticket_ID || '',
                     employee_ID: wl.employee_ID,
+                    module: wl.module || '',
+                    ticketCategory: wl.ticketCategory || 'Non-Ticket',
+                    activityType: wl.activityType || 'Project work',
+                    approvalStatus: wl.approvalStatus || 'Draft',
+                    rejectionReason: wl.rejectionReason || '',
+                    periodLocked: Boolean(wl.periodLocked),
+                    billingBatch_ID: wl.billingBatch_ID || '',
                     date: wl.date,
                     hours: Number(wl.hours) || 0,
                     isBillable: wl.isBillable,
@@ -419,34 +520,24 @@ sap.ui.define([
                     description: ed.description,
                     employeeId: ed.employeeId,
                     employeeName: ed.employeeName,
-                    wbsId: ed.wbsId,
+                    resourcePoolType: ed.resourcePoolType || 'Dedicated',
+                    homeDepartmentId: ed.homeDepartmentId || '',
+                    projectDepartmentId: ed.projectDepartmentId || '',
+                    taskId: ed.taskId,
                     taskName: ed.taskName,
                     phaseName: ed.phaseName,
                     projectId: ed.projectId,
-                    projectName: ed.projectName
+                    projectName: ed.projectName,
+                    module: ed.module || '',
+                    ticketId: ed.ticketId || '',
+                    ticketNo: ed.ticketNo || '',
+                    ticketCategory: ed.ticketCategory || 'Non-Ticket',
+                    activityType: ed.activityType || 'Project work',
+                    approvalStatus: ed.approvalStatus || 'Draft',
+                    rejectionReason: ed.rejectionReason || '',
+                    billingBatchNumber: ed.billingBatchNumber || '',
+                    periodLocked: Boolean(ed.periodLocked)
                 }));
-
-                // Debug: E-Diary fetch/mapping check for Reporting Data table
-                console.groupCollapsed("[E-Diary] Fetch + Map Check");
-                console.log("Raw /EDiaryView count:", aEDiaryViewRaw.length);
-                console.log("Mapped eDiaryView count:", aEDiaryView.length);
-                console.table(
-                    aEDiaryView.slice(0, 10).map(function (r) {
-                        return {
-                            id: r.id,
-                            date: r.date,
-                            employeeName: r.employeeName,
-                            projectName: r.projectName,
-                            taskName: r.taskName,
-                            description: r.description,
-                            hours: r.hours,
-                            status: r.status,
-                            isBillable: r.isBillable,
-                            nonBillableType: r.nonBillableType
-                        };
-                    })
-                );
-                console.groupEnd();
 
                 // --- Map Tickets ---
                 const aTickets = aTicketsRaw.map(t => {
@@ -458,6 +549,13 @@ sap.ui.define([
                         projectId: t.project_ID || '',
                         projectName: proj ? proj.name : '',
                         date: t.date,
+                        category: t.category || 'Incident',
+                        severity: t.severity || 'P3',
+                        slaDueDate: t.slaDueDate || '',
+                        createdDate: t.createdDate || t.date || '',
+                        resolvedDate: t.resolvedDate || '',
+                        closedDate: t.closedDate || '',
+                        sourceSystem: t.sourceSystem || 'Manual',
                         module: t.module,
                         ticketNo: t.ticketNo,
                         description: t.description,
@@ -470,6 +568,35 @@ sap.ui.define([
                         onBehalfOfName: onBehalf ? onBehalf.name : ''
                     };
                 });
+
+                const aBillingBatches = aBillingBatchesRaw.map(b => {
+                    const proj = aProjects.find(p => p.id === b.project_ID);
+                    return {
+                        id: b.ID,
+                        batchNumber: b.batchNumber,
+                        projectId: b.project_ID,
+                        projectName: proj ? proj.name : b.project_ID,
+                        periodMonth: b.periodMonth,
+                        totalHours: Number(b.totalHours) || 0,
+                        totalAmount: Number(b.totalAmount) || 0,
+                        currency: b.currency || 'USD',
+                        status: b.status || 'Released',
+                        invoiceNumber: b.invoiceNumber || '',
+                        returnReason: b.returnReason || ''
+                    };
+                });
+
+                oViewModel.setProperty("/departments", aDepartments);
+                oViewModel.setProperty("/customers", aCustomers);
+                oViewModel.setProperty("/projectModules", aProjectModulesRaw);
+                oViewModel.setProperty("/timesheets", aTimesheetsRaw);
+                oViewModel.setProperty("/billingBatches", aBillingBatches);
+                oViewModel.setProperty("/approvalTasks", aApprovalTasksRaw);
+                oViewModel.setProperty("/periodLocks", aPeriodLocksRaw);
+                oViewModel.setProperty("/approverInboxRows", aApproverInboxRaw);
+                oViewModel.setProperty("/interDeptBillableRows", aRepIdbRaw);
+                oViewModel.setProperty("/rawReportModuleBudget", aRepModBudgetRaw);
+                oViewModel.setProperty("/rawReportTicketCat", aRepTicketCatRaw);
 
                 oViewModel.setProperty("/projects", aProjects);
                 oViewModel.setProperty("/resources", aResources);
@@ -496,7 +623,6 @@ sap.ui.define([
                 ]);
                 oViewModel.setProperty("/allocations", aAllocations);
                 oViewModel.setProperty("/availableRoles", Array.from(oRoleSet));
-                oViewModel.setProperty("/templates", aTemplates);
                 oViewModel.setProperty("/wbsTasks", aWbsTasks);
                 oViewModel.setProperty("/workLogs", aWorkLogs);
                 oViewModel.setProperty("/eDiaryView", aEDiaryView);
@@ -505,7 +631,7 @@ sap.ui.define([
                 this._calculateAnalytics();
                 this._computeWbsTasks();
                 this._computeTimelineData();
-                this._computeTimesheetData(); // This will just format and filter EDiaryView
+                this._computeTimesheetData();
                 if (this.getView().getModel().getProperty("/employeeSelectedResourceId")) {
                     this._computeEmployeeTasks();
                 }
@@ -549,10 +675,8 @@ sap.ui.define([
                     });
 
                 const standardCapacity = workingHoursPerResource * (assignedResources.length || 1);
-                const template = data.templates.find(t => t.id === p.templateId);
-                const templateName = template ? template.name : "None";
 
-                return { ...p, assignedResources, actualCost, standardCapacity, templateName };
+                return { ...p, assignedResources, actualCost, standardCapacity };
             });
 
             const enrichedResources = data.resources.map(r => {
@@ -663,11 +787,17 @@ sap.ui.define([
             oModel.setProperty("/analytics/projectionsByProject", projectionsByProject);
             oModel.setProperty("/analytics/projectionsByResource", projectionsByResource);
             oModel.setProperty("/analytics/summary", summary);
+
+            if (typeof this._computeDashboardsAndGovernance === "function") {
+                this._computeDashboardsAndGovernance();
+            }
         },
 
         onFilterChange: function () { this._calculateAnalytics(); },
         onClearFilters: function () {
-            this.getView().getModel().setProperty("/filters", { projectId: "", resourceId: "" });
+            const oModel = this.getView().getModel();
+            oModel.setProperty("/filters", { projectId: "", resourceId: "" });
+            oModel.setProperty("/dashboardFilters", { periodPreset: "ALL", startDate: "", endDate: "" });
             this._calculateAnalytics();
         },
 
@@ -810,111 +940,6 @@ sap.ui.define([
                 .join(", ");
         },
 
-        _getShiftHoursForTimeline: function (sStartDate, sEndDate, sSupportShift) {
-            const weekdaysHours = this.getWorkingHours(sStartDate, sEndDate);
-            const weekdays = weekdaysHours / 8;
-            if (weekdays <= 0) return { hours: 0, label: sSupportShift || "8/5" };
-
-            const sShift = (sSupportShift || "8/5").trim();
-            if (sShift === "16/5") {
-                return { hours: weekdays * 16, label: "16/5" };
-            }
-            if (sShift === "24/5") {
-                return { hours: weekdays * 24, label: "24/5" };
-            }
-            if (sShift === "24/7") {
-                const startMs = this._parseDateOnlyUTC(sStartDate);
-                const endMs = this._parseDateOnlyUTC(sEndDate);
-                const calDays = startMs !== null && endMs !== null && endMs >= startMs
-                    ? Math.floor((endMs - startMs) / 86400000) + 1
-                    : weekdays;
-                return { hours: calDays * 24, label: "24/7" };
-            }
-            return { hours: weekdays * 8, label: "8/5" };
-        },
-
-        _computeEstimatedProjectBudget: function (oProjDraft, aResources) {
-            const oStart = oProjDraft && oProjDraft.startDate;
-            const oEnd = oProjDraft && oProjDraft.endDate;
-            const oShiftInfo = this._getShiftHoursForTimeline(oStart, oEnd, oProjDraft && oProjDraft.supportShift);
-            if (!oShiftInfo.hours) {
-                return {
-                    estimatedBudget: 0,
-                    estimatedBudgetDisplay: "$0.00",
-                    estimatedBudgetFormula: "Set Start Date, End Date & Roles/FTEs to calculate"
-                };
-            }
-
-            const aResList = aResources || [];
-            const aRates = aResList.map((r) => Number(r.hourlyRate) || 0).filter((v) => v > 0);
-            const avgOverallRate = aRates.length > 0
-                ? aRates.reduce((acc, v) => acc + v, 0) / aRates.length
-                : 75;
-
-            const getAvgRateForRole = (sRole) => {
-                const normRole = String(sRole || "").trim().toLowerCase();
-                if (!normRole) return avgOverallRate;
-                const matching = aResList.filter((r) =>
-                    Array.isArray(r.roles) && r.roles.some((rr) => String(rr || "").trim().toLowerCase() === normRole)
-                );
-                const mRates = matching.map((r) => Number(r.hourlyRate) || 0).filter((v) => v > 0);
-                if (mRates.length > 0) {
-                    return mRates.reduce((acc, v) => acc + v, 0) / mRates.length;
-                }
-                return avgOverallRate;
-            };
-
-            const aValidRoles = (oProjDraft.requiredRoles || []).filter((r) => r && r.role && (parseFloat(r.count) || 0) > 0);
-            const fBudgetedFtes = parseFloat(oProjDraft.budgetedFtes) || 0;
-            let baseCost = 0;
-            let basisDesc = "";
-
-            if (aValidRoles.length > 0) {
-                aValidRoles.forEach((r) => {
-                    const count = parseFloat(r.count) || 0;
-                    baseCost += count * getAvgRateForRole(r.role) * oShiftInfo.hours;
-                });
-                const totalRoleHeads = aValidRoles.reduce((acc, r) => acc + (parseFloat(r.count) || 0), 0);
-                basisDesc = `${totalRoleHeads} req resource${totalRoleHeads === 1 ? "" : "s"}`;
-            } else if (fBudgetedFtes > 0) {
-                baseCost = fBudgetedFtes * avgOverallRate * oShiftInfo.hours;
-                basisDesc = `${fBudgetedFtes} FTE @ $${Math.round(avgOverallRate)}/hr`;
-            } else {
-                return {
-                    estimatedBudget: 0,
-                    estimatedBudgetDisplay: "$0.00",
-                    estimatedBudgetFormula: "Select Modules in Scope / Req. Resources or enter Budgeted FTEs"
-                };
-            }
-
-            const bOnCall = Boolean(oProjDraft.onCallSupport);
-            const finalCost = Math.round((bOnCall ? baseCost * 1.15 : baseCost) * 100) / 100;
-            const onCallSuffix = bOnCall ? " + 15% On-Call" : "";
-            return {
-                estimatedBudget: finalCost,
-                estimatedBudgetDisplay: this.formatCurrency(finalCost),
-                estimatedBudgetFormula: `${basisDesc} × ${oShiftInfo.hours}h (${oShiftInfo.label})${onCallSuffix}`
-            };
-        },
-
-        _recalculateProjectEstimatedBudget: function () {
-            const oModel = this.getView().getModel();
-            const oProj = oModel.getProperty("/newProject") || {};
-            const aResources = oModel.getProperty("/resources") || [];
-            const oCalc = this._computeEstimatedProjectBudget(oProj, aResources);
-            oModel.setProperty("/newProject/estimatedBudget", oCalc.estimatedBudget);
-            oModel.setProperty("/newProject/estimatedBudgetDisplay", oCalc.estimatedBudgetDisplay);
-            oModel.setProperty("/newProject/estimatedBudgetFormula", oCalc.estimatedBudgetFormula);
-        },
-
-        onRecalcProjectEstimatedBudget: function (oEvent) {
-            if (oEvent && oEvent.getParameter && oEvent.getSource && oEvent.getSource().isA && oEvent.getSource().isA("sap.m.CheckBox")) {
-                const bSelected = oEvent.getParameter("selected");
-                this.getView().getModel().setProperty("/newProject/onCallSupport", Boolean(bSelected));
-            }
-            this._recalculateProjectEstimatedBudget();
-        },
-
         onScopeModulesChange: function (oEvent) {
             const oModel = this.getView().getModel();
             const oSource = oEvent && oEvent.getSource ? oEvent.getSource() : null;
@@ -948,14 +973,6 @@ sap.ui.define([
             });
 
             oModel.setProperty("/newProject/requiredRoles", aSyncedScopeRoles.concat(aManualRoles));
-            this._recalculateProjectEstimatedBudget();
-        },
-
-        onApplyEstimatedBudget: function () {
-            const oModel = this.getView().getModel();
-            const fEst = Number(oModel.getProperty("/newProject/estimatedBudget")) || 0;
-            oModel.setProperty("/newProject/budget", String(fEst));
-            MessageToast.show("Applied calculated estimate to Project Budget Scope.");
         },
 
         onAddProject: function () {
@@ -976,10 +993,17 @@ sap.ui.define([
                 {
                     id: newId,
                     name: "",
+                    status: "Active",
+                    projectType: "AMS",
+                    engagementModel: "T&M",
+                    billingCurrency: "USD",
+                    customerId: "",
+                    owningDepartmentId: "",
+                    projectManagerId: "",
+                    ticketMandatory: false,
+                    warnThresholdPct: 80,
+                    criticalThresholdPct: 100,
                     budget: "",
-                    estimatedBudget: 0,
-                    estimatedBudgetDisplay: "$0.00",
-                    estimatedBudgetFormula: "Set Start Date, End Date & Roles/FTEs to calculate",
                     startDate: "",
                     endDate: "",
                     scopeModules: [],
@@ -989,8 +1013,7 @@ sap.ui.define([
                     clientBusinessShift: "",
                     onCallSupport: false,
                     onCallNotes: "",
-                    requiredRoles: [],
-                    templateId: ""
+                    requiredRoles: []
                 },
                 null
             );
@@ -1002,17 +1025,20 @@ sap.ui.define([
             const oItem = oEvent.getSource().getBindingContext().getObject();
             const oModel = this.getView().getModel();
             const itemCopy = JSON.parse(JSON.stringify(oItem));
-            // Read templateId from localStorage if not already set on item
-            if (!itemCopy.templateId) {
-                try {
-                    const mMap = JSON.parse(localStorage.getItem("projectTemplateMap") || "{}");
-                    itemCopy.templateId = mMap[itemCopy.id] || "";
-                } catch (ignore) { }
-            }
             itemCopy.scopeModules = this._parseStringArrayField(itemCopy.scopeModules);
             itemCopy.scopeCoverage = this._parseStringArrayField(itemCopy.scopeCoverage);
             itemCopy.budget = itemCopy.budget ? String(itemCopy.budget) : "";
             itemCopy.budgetedFtes = itemCopy.budgetedFtes ? String(itemCopy.budgetedFtes) : "";
+            itemCopy.status = itemCopy.status || "Active";
+            itemCopy.projectType = itemCopy.projectType || "AMS";
+            itemCopy.engagementModel = itemCopy.engagementModel || "T&M";
+            itemCopy.billingCurrency = itemCopy.billingCurrency || "USD";
+            itemCopy.customerId = itemCopy.customerId || "";
+            itemCopy.owningDepartmentId = itemCopy.owningDepartmentId || "";
+            itemCopy.projectManagerId = itemCopy.projectManagerId || "";
+            itemCopy.ticketMandatory = Boolean(itemCopy.ticketMandatory);
+            itemCopy.warnThresholdPct = itemCopy.warnThresholdPct != null ? itemCopy.warnThresholdPct : 80;
+            itemCopy.criticalThresholdPct = itemCopy.criticalThresholdPct != null ? itemCopy.criticalThresholdPct : 100;
             itemCopy.supportShift = itemCopy.supportShift || "";
             itemCopy.clientBusinessShift = itemCopy.clientBusinessShift || "";
             itemCopy.onCallSupport = Boolean(itemCopy.onCallSupport);
@@ -1023,13 +1049,7 @@ sap.ui.define([
             }));
 
             this._applyMappingPreviewToNewProject(itemCopy, itemCopy.ticketMapping);
-            const oCalc = this._computeEstimatedProjectBudget(itemCopy, oModel.getProperty("/resources") || []);
-            itemCopy.estimatedBudget = oCalc.estimatedBudget;
-            itemCopy.estimatedBudgetDisplay = oCalc.estimatedBudgetDisplay;
-            itemCopy.estimatedBudgetFormula = oCalc.estimatedBudgetFormula;
 
-            // Store original template ID to detect changes on save
-            oModel.setProperty("/editingOriginalTemplateId", itemCopy.templateId || "");
             oModel.setProperty("/editingProjectId", itemCopy.id);
             oModel.setProperty("/newProject", itemCopy);
             this._openDialog("CreateProject");
@@ -1211,7 +1231,6 @@ sap.ui.define([
             const roles = this.getView().getModel().getProperty("/newProject/requiredRoles") || [];
             roles.push({ role: "", count: 1, autoScoped: false });
             this.getView().getModel().setProperty("/newProject/requiredRoles", roles);
-            this._recalculateProjectEstimatedBudget();
         },
 
         onDeleteRoleFromProject: function (oEvent) {
@@ -1227,7 +1246,6 @@ sap.ui.define([
                 const aScopeModules = (oModel.getProperty("/newProject/scopeModules") || []).filter((m) => m !== removed.role);
                 oModel.setProperty("/newProject/scopeModules", aScopeModules);
             }
-            this._recalculateProjectEstimatedBudget();
         },
 
         onAddCustomRole: function () {
@@ -1259,15 +1277,6 @@ sap.ui.define([
             const sPathProject = "/Projects('" + encodeURIComponent(sProjectId) + "')";
 
             try {
-                // Save the template association to localStorage (backend schema has no template_ID on Projects)
-                const mProjectTemplateMap = JSON.parse(localStorage.getItem("projectTemplateMap") || "{}");
-                if (newProj.templateId) {
-                    mProjectTemplateMap[sProjectId] = newProj.templateId;
-                } else {
-                    delete mProjectTemplateMap[sProjectId];
-                }
-                localStorage.setItem("projectTemplateMap", JSON.stringify(mProjectTemplateMap));
-
                 const sSerializedTicketMapping = this._serializeTicketMapping(newProj.ticketMapping);
                 const sScopeModules = this._serializeStringArrayField(newProj.scopeModules);
                 const sScopeCoverage = this._serializeStringArrayField(newProj.scopeCoverage);
@@ -1277,23 +1286,37 @@ sap.ui.define([
                 const bOnCallSupport = Boolean(newProj.onCallSupport);
                 const sOnCallNotes = bOnCallSupport ? String(newProj.onCallNotes || "").trim() : "";
                 const fManualBudget = parseFloat(newProj.budget) || 0;
-                const fEstimatedBudget = this._computeEstimatedProjectBudget(newProj, oModel.getProperty("/resources") || []).estimatedBudget || 0;
+
+                const oProjPayload = {
+                    name: newProj.name,
+                    status: newProj.status || "Active",
+                    projectType: newProj.projectType || "AMS",
+                    engagementModel: newProj.engagementModel || "T&M",
+                    billingCurrency: newProj.billingCurrency || "USD",
+                    customer_ID: newProj.customerId || null,
+                    owningDepartment_ID: newProj.owningDepartmentId || null,
+                    projectManager_ID: newProj.projectManagerId || null,
+                    ticketMandatory: Boolean(newProj.ticketMandatory),
+                    warnThresholdPct: parseInt(newProj.warnThresholdPct, 10) || 80,
+                    criticalThresholdPct: parseInt(newProj.criticalThresholdPct, 10) || 100,
+                    budget: fManualBudget,
+                    startDate: this._formatDateForOData(newProj.startDate),
+                    endDate: this._formatDateForOData(newProj.endDate),
+                    scopeModules: sScopeModules,
+                    scopeCoverage: sScopeCoverage,
+                    budgetedFtes: fBudgetedFtes,
+                    supportShift: sSupportShift,
+                    clientBusinessShift: sClientBusinessShift,
+                    onCallSupport: bOnCallSupport,
+                    onCallNotes: sOnCallNotes,
+                    ticketMapping: sSerializedTicketMapping
+                };
 
                 if (editId) {
                     const oCtx = oODataModel.bindContext(sPathProject).getBoundContext();
-                    oCtx.setProperty("name", newProj.name);
-                    oCtx.setProperty("budget", fManualBudget);
-                    oCtx.setProperty("estimatedBudget", fEstimatedBudget);
-                    oCtx.setProperty("startDate", this._formatDateForOData(newProj.startDate));
-                    oCtx.setProperty("endDate", this._formatDateForOData(newProj.endDate));
-                    oCtx.setProperty("scopeModules", sScopeModules);
-                    oCtx.setProperty("scopeCoverage", sScopeCoverage);
-                    oCtx.setProperty("budgetedFtes", fBudgetedFtes);
-                    oCtx.setProperty("supportShift", sSupportShift);
-                    oCtx.setProperty("clientBusinessShift", sClientBusinessShift);
-                    oCtx.setProperty("onCallSupport", bOnCallSupport);
-                    oCtx.setProperty("onCallNotes", sOnCallNotes);
-                    oCtx.setProperty("ticketMapping", sSerializedTicketMapping);
+                    Object.keys(oProjPayload).forEach(function (k) {
+                        oCtx.setProperty(k, oProjPayload[k]);
+                    });
 
                     const aExistingRoles = await this._loadProjectRolesForProject(oODataModel, sProjectId);
                     for (const oRoleCtx of aExistingRoles) {
@@ -1312,19 +1335,7 @@ sap.ui.define([
                 } else {
                     this._createEntry(oODataModel, "/Projects", {
                         ID: sProjectId,
-                        name: newProj.name,
-                        budget: fManualBudget,
-                        estimatedBudget: fEstimatedBudget,
-                        startDate: this._formatDateForOData(newProj.startDate),
-                        endDate: this._formatDateForOData(newProj.endDate),
-                        scopeModules: sScopeModules,
-                        scopeCoverage: sScopeCoverage,
-                        budgetedFtes: fBudgetedFtes,
-                        supportShift: sSupportShift,
-                        clientBusinessShift: sClientBusinessShift,
-                        onCallSupport: bOnCallSupport,
-                        onCallNotes: sOnCallNotes,
-                        ticketMapping: sSerializedTicketMapping
+                        ...oProjPayload
                     });
                     const requiredRoles = (newProj.requiredRoles || []).filter(r => r && r.role);
                     for (const r of requiredRoles) {
@@ -1340,20 +1351,6 @@ sap.ui.define([
                 this.byId("CreateProjectDialog").close();
                 MessageToast.show(editId ? "Project Updated" : "Project Saved");
                 await this._loadBackendData();
-
-                // Auto-import template tasks into WBS
-                if (!editId && newProj.templateId) {
-                    // New project: import template tasks
-                    await this._autoImportTemplateToWBS(sProjectId, newProj.templateId, newProj.startDate, false);
-                } else if (editId) {
-                    // Edit: check if template changed
-                    const sOldTemplateId = oModel.getProperty("/editingOriginalTemplateId") || "";
-                    const sNewTemplateId = newProj.templateId || "";
-                    if (sNewTemplateId !== sOldTemplateId) {
-                        // Template changed — delete old WBS tasks and import new ones
-                        await this._autoImportTemplateToWBS(sProjectId, sNewTemplateId, newProj.startDate, true);
-                    }
-                }
             } catch (e) {
                 MessageToast.show(editId ? "Failed to update project" : "Failed to create project");
                 // eslint-disable-next-line no-console
@@ -1370,287 +1367,6 @@ sap.ui.define([
             });
         },
 
-        // --- Template UI Logic ---
-        onAddNewTemplate: function () {
-            const oModel = this.getView().getModel();
-            oModel.setProperty("/uiState/editingTemplatePath", null);
-            oModel.setProperty("/uiState/editingTemplateId", null);
-            oModel.setProperty("/uiState/newTemplateName", "New Custom Template");
-            oModel.setProperty("/uiState/editingTemplatePhases", []);
-            oModel.setProperty("/uiState/showNewTemplate", true);
-        },
-
-        onEditTemplate: function (oEvent) {
-            const oContext = oEvent.getSource().getBindingContext();
-            if (!oContext) return;
-            const oTemplate = oContext.getObject();
-            const sPath = oContext.getPath();
-
-            this.getView().getModel().setProperty("/uiState/editingTemplatePath", sPath);
-            this.getView().getModel().setProperty("/uiState/editingTemplateId", oTemplate.id);
-            this.getView().getModel().setProperty("/uiState/newTemplateName", oTemplate.name);
-            this.getView().getModel().setProperty("/uiState/editingTemplatePhases", JSON.parse(JSON.stringify(oTemplate.phases || [])));
-            this.getView().getModel().setProperty("/uiState/showNewTemplate", true);
-        },
-
-        onSaveTemplate: async function () {
-            const oModel = this.getView().getModel();
-            const sName = oModel.getProperty("/uiState/newTemplateName") || "Untitled Template";
-            const sEditPath = oModel.getProperty("/uiState/editingTemplatePath");
-            const aPhases = oModel.getProperty("/uiState/editingTemplatePhases") || [];
-            const oODataModel = this._getODataModel();
-
-            try {
-                if (sEditPath) {
-                    // --- Editing existing template ---
-                    const oTemplate = oModel.getProperty(sEditPath);
-                    const sTemplateId = oTemplate.id;
-
-                    // Update template name
-                    const oTplCtx = oODataModel.bindContext("/Templates('" + encodeURIComponent(sTemplateId) + "')").getBoundContext();
-                    oTplCtx.setProperty("name", sName);
-
-                    // Delete existing phases and tasks
-                    const aExistingPhases = await this._loadTemplatePhasesForTemplate(oODataModel, sTemplateId);
-                    for (const oPhaseCtx of aExistingPhases) {
-                        const phaseObj = oPhaseCtx.getObject ? oPhaseCtx.getObject() : {};
-                        // Delete tasks belonging to this phase
-                        const aExistingTasks = await this._loadTemplateTasksForPhase(oODataModel, phaseObj.ID);
-                        for (const oTaskCtx of aExistingTasks) {
-                            if (oTaskCtx.delete) oTaskCtx.delete(BATCH_GROUP);
-                        }
-                        if (oPhaseCtx.delete) oPhaseCtx.delete(BATCH_GROUP);
-                    }
-
-                    // Re-create phases and tasks
-                    aPhases.forEach((phase, pIdx) => {
-                        const oPhaseCtx = this._createEntry(oODataModel, "/TemplatePhases", {
-                            template_ID: sTemplateId,
-                            name: phase.name,
-                            sequence: pIdx + 1
-                        });
-                        // We need to submit phases first to get IDs, so we use a simpler approach:
-                        // Create tasks referencing phase via a temporary approach
-                    });
-
-                    await oODataModel.submitBatch(BATCH_GROUP);
-
-                    // Now load the newly created phases to get their IDs, then create tasks
-                    const aNewPhaseCtxs = await this._loadTemplatePhasesForTemplate(oODataModel, sTemplateId);
-                    const sortedNewPhases = aNewPhaseCtxs.map(c => c.getObject()).sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
-
-                    for (let pIdx = 0; pIdx < aPhases.length && pIdx < sortedNewPhases.length; pIdx++) {
-                        const phase = aPhases[pIdx];
-                        const backendPhase = sortedNewPhases[pIdx];
-                        if (phase.tasks) {
-                            phase.tasks.forEach((task, tIdx) => {
-                                this._createEntry(oODataModel, "/TemplateTasks", {
-                                    phase_ID: backendPhase.ID,
-                                    name: task.name,
-                                    role: task.role || '',
-                                    defaultHours: parseInt(task.defaultHours) || 8,
-                                    sequence: tIdx + 1
-                                });
-                            });
-                        }
-                    }
-
-                    await oODataModel.submitBatch(BATCH_GROUP);
-                    MessageToast.show("Template Updated successfully");
-                } else {
-                    // --- Creating new template ---
-                    const sNewId = "TPL_" + Date.now();
-                    this._createEntry(oODataModel, "/Templates", {
-                        ID: sNewId,
-                        name: sName
-                    });
-                    await oODataModel.submitBatch(BATCH_GROUP);
-
-                    // Create phases
-                    aPhases.forEach((phase, pIdx) => {
-                        this._createEntry(oODataModel, "/TemplatePhases", {
-                            template_ID: sNewId,
-                            name: phase.name,
-                            sequence: pIdx + 1
-                        });
-                    });
-                    await oODataModel.submitBatch(BATCH_GROUP);
-
-                    // Load phases to get their IDs, then create tasks
-                    const aNewPhaseCtxs = await this._loadTemplatePhasesForTemplate(oODataModel, sNewId);
-                    const sortedNewPhases = aNewPhaseCtxs.map(c => c.getObject()).sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
-
-                    for (let pIdx = 0; pIdx < aPhases.length && pIdx < sortedNewPhases.length; pIdx++) {
-                        const phase = aPhases[pIdx];
-                        const backendPhase = sortedNewPhases[pIdx];
-                        if (phase.tasks) {
-                            phase.tasks.forEach((task, tIdx) => {
-                                this._createEntry(oODataModel, "/TemplateTasks", {
-                                    phase_ID: backendPhase.ID,
-                                    name: task.name,
-                                    role: task.role || '',
-                                    defaultHours: parseInt(task.defaultHours) || 8,
-                                    sequence: tIdx + 1
-                                });
-                            });
-                        }
-                    }
-
-                    await oODataModel.submitBatch(BATCH_GROUP);
-                    MessageToast.show("Template Saved successfully");
-                }
-
-                oModel.setProperty("/uiState/editingTemplatePath", null);
-                oModel.setProperty("/uiState/showNewTemplate", false);
-                await this._loadBackendData();
-            } catch (e) {
-                MessageToast.show("Failed to save template");
-                console.error("Error saving template", e);
-            }
-        },
-
-        onDeleteTemplate: function () {
-            const oModel = this.getView().getModel();
-            const sEditPath = oModel.getProperty("/uiState/editingTemplatePath");
-            if (!sEditPath) return;
-
-            const oTemplate = oModel.getProperty(sEditPath);
-            if (!oTemplate || !oTemplate.id) return;
-
-            oModel.setProperty("/pendingDeleteTemplateName", oTemplate.name || "this template");
-
-            const oView = this.getView();
-            if (!this._pDeleteTemplateConfirmDialog) {
-                this._pDeleteTemplateConfirmDialog = this.loadFragment({
-                    name: "projectmanagement.view.fragments.DeleteTemplateConfirmation"
-                }).then(function (oDialog) {
-                    oView.addDependent(oDialog);
-                    return oDialog;
-                });
-            }
-            this._pDeleteTemplateConfirmDialog.then(function (oDialog) {
-                oDialog.open();
-            });
-        },
-
-        onDeleteTemplateConfirm: async function () {
-            if (this._pDeleteTemplateConfirmDialog) {
-                this._pDeleteTemplateConfirmDialog.then(function (oDialog) {
-                    oDialog.close();
-                });
-            }
-
-            const oModel = this.getView().getModel();
-            const sEditPath = oModel.getProperty("/uiState/editingTemplatePath");
-            if (!sEditPath) return;
-
-            const oTemplate = oModel.getProperty(sEditPath);
-            if (!oTemplate || !oTemplate.id) return;
-
-            const oODataModel = this._getODataModel();
-            const sTemplateId = oTemplate.id;
-
-            try {
-                // Delete all tasks and phases belonging to this template
-                const aPhaseCtxs = await this._loadTemplatePhasesForTemplate(oODataModel, sTemplateId);
-                for (const oPhaseCtx of aPhaseCtxs) {
-                    const phaseObj = oPhaseCtx.getObject ? oPhaseCtx.getObject() : {};
-                    const aTaskCtxs = await this._loadTemplateTasksForPhase(oODataModel, phaseObj.ID);
-                    for (const oTaskCtx of aTaskCtxs) {
-                        if (oTaskCtx.delete) oTaskCtx.delete(BATCH_GROUP);
-                    }
-                    if (oPhaseCtx.delete) oPhaseCtx.delete(BATCH_GROUP);
-                }
-
-                // Delete the template itself
-                const oTplBinding = oODataModel.bindList("/Templates");
-                const aTplCtxs = await oTplBinding.requestContexts(0, 500);
-                const oTplCtx = aTplCtxs.find(c => {
-                    const o = c.getObject ? c.getObject() : {};
-                    return o.ID === sTemplateId;
-                });
-                if (oTplCtx && oTplCtx.delete) {
-                    oTplCtx.delete(BATCH_GROUP);
-                }
-
-                await oODataModel.submitBatch(BATCH_GROUP);
-                MessageToast.show("Template deleted");
-                oModel.setProperty("/uiState/editingTemplatePath", null);
-                oModel.setProperty("/uiState/showNewTemplate", false);
-                await this._loadBackendData();
-            } catch (e) {
-                MessageToast.show("Failed to delete template");
-                console.error("Error deleting template", e);
-            }
-        },
-
-        onDeleteTemplateCancel: function () {
-            if (this._pDeleteTemplateConfirmDialog) {
-                this._pDeleteTemplateConfirmDialog.then(function (oDialog) {
-                    oDialog.close();
-                });
-            }
-        },
-
-        _loadTemplatePhasesForTemplate: async function (oODataModel, sTemplateId) {
-            const oListBinding = oODataModel.bindList("/TemplatePhases");
-            const aContexts = await oListBinding.requestContexts(0, 500);
-            return aContexts.filter(function (oCtx) {
-                const o = oCtx.getObject ? oCtx.getObject() : {};
-                return o.template_ID === sTemplateId;
-            });
-        },
-
-        _loadTemplateTasksForPhase: async function (oODataModel, sPhaseId) {
-            const oListBinding = oODataModel.bindList("/TemplateTasks");
-            const aContexts = await oListBinding.requestContexts(0, 500);
-            return aContexts.filter(function (oCtx) {
-                const o = oCtx.getObject ? oCtx.getObject() : {};
-                return o.phase_ID === sPhaseId;
-            });
-        },
-
-        onAddTemplatePhase: function () {
-            const oModel = this.getView().getModel();
-            const aPhases = oModel.getProperty("/uiState/editingTemplatePhases") || [];
-            aPhases.push({ id: "ph_" + Date.now(), name: "New Phase", tasks: [] });
-            oModel.setProperty("/uiState/editingTemplatePhases", aPhases);
-        },
-
-        onRemovePhaseFromTemplate: function (oEvent) {
-            const oContext = oEvent.getSource().getBindingContext();
-            const path = oContext.getPath();
-            const idx = parseInt(path.split("/").pop());
-            const oModel = this.getView().getModel();
-            const aPhases = oModel.getProperty("/uiState/editingTemplatePhases");
-            aPhases.splice(idx, 1);
-            oModel.setProperty("/uiState/editingTemplatePhases", aPhases);
-        },
-
-        onAddTaskToPhase: function (oEvent) {
-            const oContext = oEvent.getSource().getBindingContext();
-            const path = oContext.getPath();
-            const oModel = this.getView().getModel();
-            const oPhase = oModel.getProperty(path);
-            oPhase.tasks = oPhase.tasks || [];
-            oPhase.tasks.push({ id: "tk_" + Date.now(), name: "New Task", role: "", defaultHours: 8 });
-            oModel.setProperty(path, oPhase);
-        },
-
-        onRemoveTaskFromPhase: function (oEvent) {
-            const oContext = oEvent.getSource().getBindingContext();
-            const taskPath = oContext.getPath();
-            const parts = taskPath.split("/");
-            const taskIdx = parseInt(parts.pop());
-            parts.pop(); // remove 'tasks'
-            const phasePath = parts.join("/");
-
-            const oModel = this.getView().getModel();
-            const oPhase = oModel.getProperty(phasePath);
-            oPhase.tasks.splice(taskIdx, 1);
-            oModel.setProperty(phasePath, oPhase);
-        },
-
         parseCSV: function (text) {
             const lines = text.split('\n').filter(l => l.trim() !== '');
             if (lines.length < 2) return [];
@@ -1661,89 +1377,6 @@ sap.ui.define([
                 headers.forEach((h, i) => obj[h] = values[i] || '');
                 return obj;
             });
-        },
-
-        handleTemplateImport: function (oEvent) {
-            const file = oEvent.getParameter("files")[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = async (e) => {
-                const text = e.target.result;
-                const parsedData = this.parseCSV(text);
-
-                if (parsedData.length === 0) {
-                    MessageToast.show("CSV is empty or invalid format.");
-                    return;
-                }
-
-                const phasesMap = new Map();
-                parsedData.forEach((row) => {
-                    const phaseName = row.phase || 'Imported Phase';
-                    const taskName = row.task || row['task name'] || 'Imported Task';
-                    const role = row.role || '';
-                    const hoursStr = row.hours || row['default hours'] || row['hrs'];
-                    const hours = parseInt(hoursStr) || 8;
-
-                    if (!phasesMap.has(phaseName)) {
-                        phasesMap.set(phaseName, []);
-                    }
-                    phasesMap.get(phaseName).push({
-                        name: taskName,
-                        role: role,
-                        defaultHours: hours
-                    });
-                });
-
-                const oODataModel = this._getODataModel();
-                const sNewId = "TPL_" + Date.now();
-
-                try {
-                    // Create template
-                    this._createEntry(oODataModel, "/Templates", {
-                        ID: sNewId,
-                        name: file.name.replace('.csv', '') || 'Imported Template'
-                    });
-                    await oODataModel.submitBatch(BATCH_GROUP);
-
-                    // Create phases
-                    const phaseEntries = Array.from(phasesMap.entries());
-                    phaseEntries.forEach(([name], pIdx) => {
-                        this._createEntry(oODataModel, "/TemplatePhases", {
-                            template_ID: sNewId,
-                            name: name,
-                            sequence: pIdx + 1
-                        });
-                    });
-                    await oODataModel.submitBatch(BATCH_GROUP);
-
-                    // Load phases to get IDs, then create tasks
-                    const aNewPhaseCtxs = await this._loadTemplatePhasesForTemplate(oODataModel, sNewId);
-                    const sortedPhases = aNewPhaseCtxs.map(c => c.getObject()).sort((a, b) => (a.sequence || 0) - (b.sequence || 0));
-
-                    for (let pIdx = 0; pIdx < phaseEntries.length && pIdx < sortedPhases.length; pIdx++) {
-                        const tasks = phaseEntries[pIdx][1];
-                        const backendPhase = sortedPhases[pIdx];
-                        tasks.forEach((task, tIdx) => {
-                            this._createEntry(oODataModel, "/TemplateTasks", {
-                                phase_ID: backendPhase.ID,
-                                name: task.name,
-                                role: task.role || '',
-                                defaultHours: task.defaultHours || 8,
-                                sequence: tIdx + 1
-                            });
-                        });
-                    }
-
-                    await oODataModel.submitBatch(BATCH_GROUP);
-                    MessageToast.show("Template imported successfully.");
-                    await this._loadBackendData();
-                } catch (err) {
-                    MessageToast.show("Failed to import template.");
-                    console.error("Error importing template", err);
-                }
-            };
-            reader.readAsText(file);
         },
 
         onDeleteProject: function (oEvent) {
@@ -1803,7 +1436,7 @@ sap.ui.define([
                 });
 
                 // Delete associated WBSTasks
-                const wbsBinding = oODataModel.bindList("/WBSTasks");
+                const wbsBinding = oODataModel.bindList("/ProjectTasks");
                 const wbsContexts = await wbsBinding.requestContexts(0, 1000);
                 wbsContexts.forEach(c => {
                     const o = c.getObject ? c.getObject() : {};
@@ -1876,7 +1509,21 @@ sap.ui.define([
             const oModel = this.getView().getModel();
             const count = oModel.getProperty("/resources").length;
             oModel.setProperty("/editingResourceId", null);
-            oModel.setProperty("/newResource", { id: `R00${count + 1}`, name: "", type: "Full Time", roles: [], salary: null, officeCost: null, overheadCost: null, hourlyRate: 0 });
+            oModel.setProperty("/newResource", {
+                id: `R00${count + 1}`,
+                name: "",
+                email: "",
+                type: "Full Time",
+                grade: "",
+                appRole: "Consultant",
+                homeDepartmentId: "",
+                transferRate: null,
+                roles: [],
+                salary: null,
+                officeCost: null,
+                overheadCost: null,
+                hourlyRate: 0
+            });
             this._openDialog("CreateResource");
         },
 
@@ -1921,14 +1568,25 @@ sap.ui.define([
             const sPathResource = "/Resources('" + encodeURIComponent(sResId) + "')";
 
             try {
+                const oResPayload = {
+                    name: newRes.name,
+                    email: newRes.email || null,
+                    type: newRes.type || "Full Time",
+                    grade: newRes.grade || null,
+                    appRole: newRes.appRole || "Consultant",
+                    homeDepartment_ID: newRes.homeDepartmentId || null,
+                    transferRate: parseFloat(newRes.transferRate) || 0,
+                    salary: parseFloat(newRes.salary) || 0,
+                    officeCost: parseFloat(newRes.officeCost) || 0,
+                    overheadCost: parseFloat(newRes.overheadCost) || 0,
+                    hourlyRate: parseFloat(newRes.hourlyRate) || 0
+                };
+
                 if (editId) {
                     const oCtx = oODataModel.bindContext(sPathResource).getBoundContext();
-                    oCtx.setProperty("name", newRes.name);
-                    oCtx.setProperty("type", newRes.type || "Full Time");
-                    oCtx.setProperty("salary", parseFloat(newRes.salary) || 0);
-                    oCtx.setProperty("officeCost", parseFloat(newRes.officeCost) || 0);
-                    oCtx.setProperty("overheadCost", parseFloat(newRes.overheadCost) || 0);
-                    oCtx.setProperty("hourlyRate", parseFloat(newRes.hourlyRate) || 0);
+                    Object.keys(oResPayload).forEach(function (k) {
+                        oCtx.setProperty(k, oResPayload[k]);
+                    });
 
                     const aExistingRoles = await this._loadResourceRolesForResource(oODataModel, sResId);
                     for (const oRoleCtx of aExistingRoles) {
@@ -1948,12 +1606,7 @@ sap.ui.define([
                 } else {
                     this._createEntry(oODataModel, "/Resources", {
                         ID: sResId,
-                        name: newRes.name,
-                        type: newRes.type || "Full Time",
-                        salary: parseFloat(newRes.salary) || 0,
-                        officeCost: parseFloat(newRes.officeCost) || 0,
-                        overheadCost: parseFloat(newRes.overheadCost) || 0,
-                        hourlyRate: parseFloat(newRes.hourlyRate) || 0
+                        ...oResPayload
                     });
                     const roles = (newRes.roles || []);
                     for (const role of roles) {
@@ -2120,7 +1773,17 @@ sap.ui.define([
 
             existingAllocs.forEach((alloc, idx) => {
                 const isCustom = !proj.requiredRoles.some(req => req.role === alloc.role);
-                slots.push({ id: `slot_ext_${idx}`, role: alloc.role || '', resourceId: alloc.resourceId, hours: alloc.hours, customRole: isCustom });
+                slots.push({
+                    id: `slot_ext_${idx}`,
+                    role: alloc.role || '',
+                    resourceId: alloc.resourceId,
+                    hours: alloc.hours,
+                    allocationPercent: alloc.allocationPercent != null ? alloc.allocationPercent : 100,
+                    rateOverride: alloc.rateOverride || '',
+                    isBillable: alloc.isBillable !== false,
+                    practiceHeadOverride: Boolean(alloc.practiceHeadOverride),
+                    customRole: isCustom
+                });
                 if (alloc.role && !isCustom) fulfilledRoles[alloc.role] = (fulfilledRoles[alloc.role] || 0) + 1;
             });
 
@@ -2128,12 +1791,34 @@ sap.ui.define([
                 proj.requiredRoles.forEach((req, idx) => {
                     const remaining = req.count - (fulfilledRoles[req.role] || 0);
                     for (let i = 0; i < remaining; i++) {
-                        slots.push({ id: `slot_req_${idx}_${i}`, role: req.role, resourceId: "", hours: null, customRole: false });
+                        slots.push({
+                            id: `slot_req_${idx}_${i}`,
+                            role: req.role,
+                            resourceId: "",
+                            hours: null,
+                            allocationPercent: 100,
+                            rateOverride: "",
+                            isBillable: true,
+                            practiceHeadOverride: false,
+                            customRole: false
+                        });
                     }
                 });
             }
 
-            if (slots.length === 0) slots.push({ id: "slot_custom_0", role: "", resourceId: "", hours: null, customRole: true });
+            if (slots.length === 0) {
+                slots.push({
+                    id: "slot_custom_0",
+                    role: "",
+                    resourceId: "",
+                    hours: null,
+                    allocationPercent: 100,
+                    rateOverride: "",
+                    isBillable: true,
+                    practiceHeadOverride: false,
+                    customRole: true
+                });
+            }
             oModel.setProperty("/newAllocationSlots", slots);
         },
 
@@ -2208,11 +1893,16 @@ sap.ui.define([
 
                 // 5) Create new allocations from the current slots (in backend)
                 for (const s of validSlots) {
+                    const fRate = parseFloat(s.rateOverride);
                     this._createEntry(oODataModel, "/Allocations", {
                         project_ID: sProjectId,
                         resource_ID: String(s.resourceId).trim(),
                         role: (s.role || "").toString(),
-                        hours: parseInt(s.hours, 10) || 0
+                        hours: parseInt(s.hours, 10) || 0,
+                        allocationPercent: parseFloat(s.allocationPercent) || 100,
+                        isBillable: s.isBillable !== false,
+                        rateOverride: Number.isFinite(fRate) && fRate > 0 ? fRate : null,
+                        practiceHeadOverride: Boolean(s.practiceHeadOverride)
                     });
                 }
 
@@ -2223,7 +1913,7 @@ sap.ui.define([
                 await this._loadBackendData();
 
             } catch (e) {
-                MessageToast.show("Failed to save allocations");
+                MessageBox.error((e && e.message) || "Failed to save allocations");
                 // eslint-disable-next-line no-console
                 console.error("Error in onSaveAllocation", e);
             } finally {
@@ -2313,7 +2003,7 @@ sap.ui.define([
 
             const oODataModel = this._getODataModel();
             try {
-                this._createEntry(oODataModel, "/WBSTasks", {
+                this._createEntry(oODataModel, "/ProjectTasks", {
                     project_ID: projId,
                     phaseName: 'New Phase',
                     name: 'New Task',
@@ -2349,7 +2039,7 @@ sap.ui.define([
                     if (sAction === sap.m.MessageBox.Action.DELETE) {
                         try {
                             const oODataModel = this._getODataModel();
-                            const oListBinding = oODataModel.bindList("/WBSTasks");
+                            const oListBinding = oODataModel.bindList("/ProjectTasks");
                             const aContexts = await oListBinding.requestContexts(0, 5000);
 
                             let count = 0;
@@ -2413,7 +2103,7 @@ sap.ui.define([
 
             const oODataModel = this._getODataModel();
             try {
-                const oListBinding = oODataModel.bindList("/WBSTasks");
+                const oListBinding = oODataModel.bindList("/ProjectTasks");
                 const aContexts = await oListBinding.requestContexts(0, 1000);
                 const oTaskCtx = aContexts.find(c => {
                     const o = c.getObject ? c.getObject() : {};
@@ -2605,7 +2295,7 @@ sap.ui.define([
             // Persist to backend
             const oODataModel = this._getODataModel();
             try {
-                const oCtx = oODataModel.bindContext("/WBSTasks(" + taskData.id + ")").getBoundContext();
+                const oCtx = oODataModel.bindContext("/ProjectTasks(" + taskData.id + ")").getBoundContext();
                 oCtx.setProperty("phaseName", taskData.phaseName || '');
                 oCtx.setProperty("name", taskData.name || '');
                 oCtx.setProperty("role", taskData.role || '');
@@ -2617,95 +2307,6 @@ sap.ui.define([
                 await oODataModel.submitBatch(BATCH_GROUP);
             } catch (e) {
                 console.error("Error syncing WBS task to backend", e);
-            }
-        },
-
-        _autoImportTemplateToWBS: async function (sProjectId, sTemplateId, sProjectStartDate, bDeleteExisting) {
-            const oModel = this.getView().getModel();
-            const oODataModel = this._getODataModel();
-            const templateTaskMap = JSON.parse(localStorage.getItem("projectTemplateTasks") || "{}");
-
-            try {
-                // Step 1: Delete ONLY old template-originated tasks (not manually added ones)
-                if (bDeleteExisting) {
-                    const oldTaskIds = templateTaskMap[sProjectId] || [];
-                    if (oldTaskIds.length > 0) {
-                        const oListBinding = oODataModel.bindList("/WBSTasks");
-                        const aContexts = await oListBinding.requestContexts(0, 5000);
-                        for (const oCtx of aContexts) {
-                            const o = oCtx.getObject ? oCtx.getObject() : {};
-                            if (oldTaskIds.includes(o.ID)) {
-                                if (oCtx.delete) {
-                                    oCtx.delete(BATCH_GROUP);
-                                }
-                            }
-                        }
-                        await oODataModel.submitBatch(BATCH_GROUP);
-                        await this._loadBackendData();
-                    }
-                    // Clear old mapping for this project
-                    delete templateTaskMap[sProjectId];
-                    localStorage.setItem("projectTemplateTasks", JSON.stringify(templateTaskMap));
-                }
-
-                // Step 2: If no new template selected, we're done (user cleared the template)
-                if (!sTemplateId) {
-                    if (bDeleteExisting) {
-                        MessageToast.show("Old template tasks removed from WBS");
-                    }
-                    return;
-                }
-
-                // Step 3: Record existing task IDs before import so we can identify new ones after
-                const existingTaskIds = (oModel.getProperty("/wbsTasks") || [])
-                    .filter(t => t.projectId === sProjectId)
-                    .map(t => t.id);
-
-                const tpl = (oModel.getProperty("/templates") || []).find(t => t.id === sTemplateId);
-                if (!tpl || !tpl.phases) return;
-
-                const resources = oModel.getProperty("/resources") || [];
-                let seq = existingTaskIds.length;
-
-                tpl.phases.forEach(phase => {
-                    if (phase.tasks) {
-                        phase.tasks.forEach(task => {
-                            seq++;
-                            const matchedResource = resources.find(r => r.name === task.role);
-                            this._createEntry(oODataModel, "/WBSTasks", {
-                                project_ID: sProjectId,
-                                phaseName: phase.name,
-                                name: task.name,
-                                role: task.role || '',
-                                resource_ID: matchedResource ? matchedResource.id : null,
-                                hours: task.defaultHours || 8,
-                                startDate: this._formatDateForOData(sProjectStartDate),
-                                endDate: this._formatDateForOData(this.calculateEndDate(sProjectStartDate, task.defaultHours || 8)),
-                                status: 'Not Started',
-                                sequence: seq,
-                                predecessor_ID: null
-                            });
-                        });
-                    }
-                });
-
-                await oODataModel.submitBatch(BATCH_GROUP);
-                await this._loadBackendData();
-
-                // Step 4: Identify newly created task IDs and store them in localStorage
-                const allTaskIds = (oModel.getProperty("/wbsTasks") || [])
-                    .filter(t => t.projectId === sProjectId)
-                    .map(t => t.id);
-                const newTaskIds = allTaskIds.filter(id => !existingTaskIds.includes(id));
-
-                const updatedMap = JSON.parse(localStorage.getItem("projectTemplateTasks") || "{}");
-                updatedMap[sProjectId] = newTaskIds;
-                localStorage.setItem("projectTemplateTasks", JSON.stringify(updatedMap));
-
-                MessageToast.show("Template tasks imported into WBS");
-            } catch (e) {
-                MessageToast.show("Project saved but failed to import template tasks");
-                console.error("Error auto-importing template to WBS", e);
             }
         },
 
@@ -2750,7 +2351,7 @@ sap.ui.define([
                         }
 
                         seq++;
-                        this._createEntry(oODataModel, "/WBSTasks", {
+                        this._createEntry(oODataModel, "/ProjectTasks", {
                             project_ID: projId,
                             phaseName: phase,
                             name: taskName,
@@ -2991,7 +2592,7 @@ sap.ui.define([
                     var safePhase = (task.phaseName || "").substring(0, 100);
                     var safePredecessor = (task.predecessor || "").substring(0, 100);
 
-                    that._createEntry(oODataModel, "/WBSTasks", {
+                    that._createEntry(oODataModel, "/ProjectTasks", {
                         project_ID: task.projectId,
                         phaseName: safePhase,
                         name: safeName,
@@ -3030,7 +2631,7 @@ sap.ui.define([
             const newReallocatedToId = oEvent.getParameter("selectedItem") ? oEvent.getParameter("selectedItem").getKey() : null;
 
             const oODataModel = this._getODataModel();
-            const oBoundCtx = oODataModel.bindContext("/WBSTasks(" + sTaskId + ")").getBoundContext();
+            const oBoundCtx = oODataModel.bindContext("/ProjectTasks(" + sTaskId + ")").getBoundContext();
             oBoundCtx.setProperty("reallocatedTo_ID", newReallocatedToId || null);
 
             try {
@@ -3289,7 +2890,7 @@ sap.ui.define([
 
                     // Sum previously formally logged hours from database
                     const dbHours = workLogs
-                        .filter(wl => wl.wbs_ID === t.id && (isAllResources || wl.employee_ID === resourceId))
+                        .filter(wl => wl.task_ID === t.id && (isAllResources || wl.employee_ID === resourceId))
                         .reduce((s, wl) => s + (wl.hours || 0), 0);
 
                     // Add current unlogged timer time
@@ -3343,6 +2944,10 @@ sap.ui.define([
                 this._startEmployeeTimer();
             } else {
                 this._stopEmployeeTimer();
+            }
+
+            if (typeof this._computeMyTimesheetPeriod === "function") {
+                this._computeMyTimesheetPeriod();
             }
         },
 
@@ -3412,7 +3017,7 @@ sap.ui.define([
 
             const oODataModel = this._getODataModel();
             try {
-                const oCtx = oODataModel.bindContext("/WBSTasks(" + task.id + ")").getBoundContext();
+                const oCtx = oODataModel.bindContext("/ProjectTasks(" + task.id + ")").getBoundContext();
                 oCtx.setProperty("status", sNewStatus);
                 await oODataModel.submitBatch(BATCH_GROUP);
             } catch (e) {
@@ -3434,7 +3039,7 @@ sap.ui.define([
             const employeeId = (selectedEmployeeId && selectedEmployeeId !== "__ALL__")
                 ? selectedEmployeeId
                 : (task.reallocatedToId || task.resourceId);
-            const existingLogs = workLogs.filter(wl => wl.wbs_ID === task.id && wl.employee_ID === employeeId);
+            const existingLogs = workLogs.filter(wl => wl.task_ID === task.id && wl.employee_ID === employeeId);
             existingLogs.sort((a, b) => new Date(b.date) - new Date(a.date));
             const latestLog = existingLogs[0];
 
@@ -3468,7 +3073,7 @@ sap.ui.define([
                     oBoundCtx.setProperty("description", editedTask.logDescription);
                 } else {
                     this._createEntry(oODataModel, "/WorkLogs", {
-                        wbs_ID: editedTask.id,
+                        task_ID: editedTask.id,
                         employee_ID: editedTask.resolvedEmployeeId || oModel.getProperty("/employeeSelectedResourceId"),
                         date: this._formatDateForOData(new Date()),
                         hours: parseFloat(editedTask.logHours) || 0,
@@ -3537,11 +3142,16 @@ sap.ui.define([
             const resources = oModel.getProperty("/resources") || [];
             const activeEmp = resources.find(r => r.id === activeEmployeeId);
 
+            const allTickets = oModel.getProperty("/tickets") || [];
+            oModel.setProperty("/manualTickets", allTickets.filter(t => t.projectId === task.projectId));
+
             oModel.setProperty("/newWorkLog", {
                 taskId: task.id, // Keep track of the task ID 
                 taskName: task.name,
                 projectName: task.projectName,
                 projectId: task.projectId,
+                ticketId: "",
+                activityType: "Project work",
                 employeeId: activeEmployeeId,
                 employeeName: activeEmp ? activeEmp.name : activeEmployeeId,
                 date: todayStr,
@@ -3567,7 +3177,9 @@ sap.ui.define([
             try {
                 this._createEntry(oODataModel, "/WorkLogs", {
                     project_ID: wl.projectId,
-                    wbs_ID: wl.taskId,
+                    task_ID: wl.taskId,
+                    ticket_ID: wl.ticketId || null,
+                    activityType: wl.activityType || "Project work",
                     employee_ID: wl.employeeId,
                     date: this._formatDateForOData(wl.date),
                     hours: parseFloat(wl.hours) || 0,
@@ -3591,7 +3203,7 @@ sap.ui.define([
                 sap.m.MessageToast.show("Work entry logged successfully");
                 await this._loadBackendData();
             } catch (e) {
-                MessageToast.show("Failed to save work log");
+                MessageBox.error((e && e.message) || "Failed to save work log");
                 console.error("Error saving work log", e);
             }
         },
@@ -3621,32 +3233,40 @@ sap.ui.define([
             oModel.setProperty("/newManualWorkLog", {
                 employeeId: resourceId,
                 projectId: "",
+                module: "",
+                ticketId: "",
                 taskId: "",
+                activityType: "Ticket work",
+                overtimeReason: "",
                 date: todayStr,
                 hours: "",
                 isBillable: true,
                 nonBillableType: "",
-                description: "",
-                modules:""
+                description: ""
             });
 
-            // Make sure the dropdown for tasks is initially empty
             oModel.setProperty("/manualTasks", []);
+            oModel.setProperty("/manualTickets", []);
 
-            // Filter the projects dropdown so it only contains projects this employee has assignments for
             const allTasks = oModel.getProperty("/wbsTasks") || [];
+            const allAllocs = oModel.getProperty("/allocations") || [];
+            const allTickets = oModel.getProperty("/tickets") || [];
             const allProjects = oModel.getProperty("/projects") || [];
 
-            const userProjectIds = new Set(allTasks.filter(t => {
-                // Exclude tasks formally reassigned away
-                if (t.resourceId === resourceId && t.reallocatedToId && t.reallocatedToId !== resourceId) return false;
-
-                // Include explicitly assigned or reassigned to this specific proxy user
-                return t.resourceId === resourceId || t.reallocatedToId === resourceId;
-            }).map(t => t.projectId));
+            const userProjectIds = new Set();
+            allTasks.forEach(t => {
+                if (t.resourceId === resourceId && t.reallocatedToId && t.reallocatedToId !== resourceId) return;
+                if (t.resourceId === resourceId || t.reallocatedToId === resourceId) userProjectIds.add(t.projectId);
+            });
+            allAllocs.forEach(a => {
+                if (a.resourceId === resourceId && a.projectId) userProjectIds.add(a.projectId);
+            });
+            allTickets.forEach(t => {
+                if ((t.resourceId === resourceId || t.onBehalfOfId === resourceId) && t.projectId) userProjectIds.add(t.projectId);
+            });
 
             const manualProjects = allProjects.filter(p => userProjectIds.has(p.id));
-            oModel.setProperty("/manualProjects", manualProjects);
+            oModel.setProperty("/manualProjects", manualProjects.length ? manualProjects : allProjects);
 
             this._openDialog("ManualLogWork");
         },
@@ -3657,19 +3277,31 @@ sap.ui.define([
             const resourceId = oModel.getProperty("/newManualWorkLog/employeeId");
 
             const allTasks = oModel.getProperty("/wbsTasks") || [];
-            // Filter tasks assigned to this employee on this project
             const filteredTasks = allTasks.filter(t => {
                 if (t.projectId !== sProjectId) return false;
-
-                // If it belongs to me originally, but I assigned it away, it's locked out.
                 if (t.resourceId === resourceId && t.reallocatedToId && t.reallocatedToId !== resourceId) return false;
-
-                // Include if I am the original owner (and it's not reallocated away), OR if it's reallocated directly to me.
                 return t.resourceId === resourceId || t.reallocatedToId === resourceId;
             });
 
+            const allTickets = oModel.getProperty("/tickets") || [];
+            const filteredTickets = allTickets.filter(t => t.projectId === sProjectId);
+
             oModel.setProperty("/manualTasks", filteredTasks);
+            oModel.setProperty("/manualTickets", filteredTickets);
             oModel.setProperty("/newManualWorkLog/taskId", "");
+            oModel.setProperty("/newManualWorkLog/ticketId", "");
+            oModel.setProperty("/newManualWorkLog/module", "");
+        },
+
+        onManualTicketChange: function (oEvent) {
+            const oModel = this.getView().getModel();
+            const sTicketId = oEvent.getSource().getSelectedKey();
+            const aTickets = oModel.getProperty("/manualTickets") || [];
+            const oTkt = aTickets.find(t => t.id === sTicketId);
+            if (oTkt) {
+                if (oTkt.module) oModel.setProperty("/newManualWorkLog/module", oTkt.module);
+                oModel.setProperty("/newManualWorkLog/activityType", "Ticket work");
+            }
         },
 
         onSaveManualWorkLog: async function () {
@@ -3680,8 +3312,8 @@ sap.ui.define([
                 sap.m.MessageToast.show("Please fill all required fields");
                 return;
             }
-            if (wl.isBillable && (!wl.projectId || !wl.taskId)) {
-                sap.m.MessageToast.show("Please select Project and Task for billable work");
+            if (wl.isBillable && (!wl.projectId || (!wl.taskId && !wl.ticketId))) {
+                sap.m.MessageToast.show("Please select a Project and a Ticket or WBS Task for billable work");
                 return;
             }
             if (!wl.isBillable && !wl.nonBillableType) {
@@ -3692,7 +3324,12 @@ sap.ui.define([
             const oODataModel = this._getODataModel();
             try {
                 this._createEntry(oODataModel, "/WorkLogs", {
-                    wbs_ID: wl.isBillable ? wl.taskId : null,
+                    project_ID: wl.isBillable ? wl.projectId : null,
+                    module: wl.isBillable ? (wl.module || null) : null,
+                    ticket_ID: wl.isBillable ? (wl.ticketId || null) : null,
+                    task_ID: wl.isBillable ? (wl.taskId || null) : null,
+                    activityType: wl.isBillable ? (wl.activityType || "Ticket work") : wl.nonBillableType,
+                    overtimeReason: wl.overtimeReason || null,
                     employee_ID: wl.employeeId,
                     date: this._formatDateForOData(wl.date),
                     hours: parseFloat(wl.hours) || 0,
@@ -3710,7 +3347,6 @@ sap.ui.define([
                         this._updateEmployeeTaskStatus(matchedTask, "Completed");
                     }
 
-                    // Clear out local timer if it was running/paused
                     const timeData = this._getTimeTrackingData();
                     if (timeData[wl.taskId]) {
                         timeData[wl.taskId].workedHours = 0;
@@ -3723,7 +3359,7 @@ sap.ui.define([
                 sap.m.MessageToast.show("Manual work entry logged successfully");
                 await this._loadBackendData();
             } catch (e) {
-                sap.m.MessageToast.show("Failed to save work log");
+                MessageBox.error((e && e.message) || "Failed to save work log");
                 console.error("Error saving manual work log", e);
             }
         },
@@ -3749,12 +3385,12 @@ sap.ui.define([
             // 1. Inject status into existing logs
             enriched.forEach(log => {
                 log.reallocationStatusText = "";
-                if (!log.wbsId) {
+                if (!log.taskId) {
                     log.status = "None"; // Or whatever fits non-billable
                     log.projectName = "NA";
                     log.taskName = "NA";
                 } else {
-                    const matchedTask = wbsTasks.find(t => t.id === log.wbsId);
+                    const matchedTask = wbsTasks.find(t => t.id === log.taskId);
                     log.status = matchedTask ? matchedTask.status : "Unknown";
 
                     if (matchedTask) {
@@ -3770,7 +3406,7 @@ sap.ui.define([
             });
 
             // 2. Add 'dummy' log rows for assigned tasks that don't have any WorkLogs yet so they show up as 'Not Started' etc.
-            const tasksWithLogs = new Set(enriched.map(log => log.wbsId));
+            const tasksWithLogs = new Set(enriched.map(log => log.taskId));
             const assignedTasks = wbsTasks.filter(t => t.resourceId);
 
             assignedTasks.forEach(task => {
@@ -3793,7 +3429,7 @@ sap.ui.define([
                         description: "",
                         employeeId: task.resourceId,
                         employeeName: res ? res.name : task.resourceId,
-                        wbsId: task.id,
+                        taskId: task.id,
                         taskName: task.name,
                         phaseName: task.phaseName,
                         projectId: task.projectId,
@@ -3808,6 +3444,10 @@ sap.ui.define([
             const projFilter = filters.projectId === "__ALL__" ? "" : filters.projectId;
             const empFilter = filters.employeeId === "__ALL__" ? "" : filters.employeeId;
             const statusFilter = filters.status === "__ALL__" ? "" : filters.status;
+            const categoryFilter = (!filters.category || filters.category === "__ALL__") ? "" : filters.category;
+            const approvalBasis = filters.approvalBasis || "ALL";
+            const startFilter = filters.startDate || "";
+            const endFilter = filters.endDate || "";
 
             if (projFilter === "__NONE__") {
                 enriched = enriched.filter(ts => !ts.projectId);
@@ -3819,6 +3459,19 @@ sap.ui.define([
             }
             if (statusFilter) {
                 enriched = enriched.filter(ts => ts.status === statusFilter);
+            }
+            if (categoryFilter) {
+                enriched = enriched.filter(ts => (ts.ticketCategory || "Non-Ticket") === categoryFilter);
+            }
+            if (approvalBasis === "APPROVED") {
+                const approvedSet = new Set(["PMApproved", "Released", "Invoiced"]);
+                enriched = enriched.filter(ts => !ts.id.startsWith("dummy_") && approvedSet.has(ts.approvalStatus));
+            }
+            if (startFilter) {
+                enriched = enriched.filter(ts => !ts.date || ts.date >= startFilter);
+            }
+            if (endFilter) {
+                enriched = enriched.filter(ts => !ts.date || ts.date <= endFilter);
             }
 
             // Sort by date descending
@@ -3869,6 +3522,69 @@ sap.ui.define([
                 billableHours: Math.round(billableHours * 100) / 100,
                 nonBillableHours: Math.round(nonBillableHours * 100) / 100
             });
+
+            // Build Report 2 Pivot Summary (Project x Module x User x Ticket Category Split)
+            const realLogs = enriched.filter(ts => ts.id && !ts.id.startsWith("dummy_"));
+            const mModuleTotals = {};
+            const mPivot = {};
+            realLogs.forEach((row) => {
+                const pName = row.projectName || "Non-Billable";
+                const modName = row.module || (row.isBillable ? "General" : "Non-Billable");
+                const modKey = `${pName}::${modName}`;
+                const hrs = parseFloat(row.hours) || 0;
+                mModuleTotals[modKey] = (mModuleTotals[modKey] || 0) + hrs;
+
+                const pivotKey = `${modKey}::${row.employeeId || row.employeeName}`;
+                if (!mPivot[pivotKey]) {
+                    mPivot[pivotKey] = {
+                        projectName: pName,
+                        module: modName,
+                        employeeId: row.employeeId,
+                        employeeName: row.employeeName,
+                        resourcePoolType: row.resourcePoolType || "Dedicated",
+                        incidentHours: 0,
+                        crHours: 0,
+                        eventHours: 0,
+                        problemHours: 0,
+                        nonTicketHours: 0,
+                        totalHours: 0,
+                        billableHours: 0,
+                        ticketSet: new Set()
+                    };
+                }
+                const entry = mPivot[pivotKey];
+                const cat = row.ticketCategory || "Non-Ticket";
+                if (cat === "Incident") entry.incidentHours += hrs;
+                else if (cat === "Change Request") entry.crHours += hrs;
+                else if (cat === "Event Management") entry.eventHours += hrs;
+                else if (cat === "Problem Management") entry.problemHours += hrs;
+                else entry.nonTicketHours += hrs;
+
+                entry.totalHours += hrs;
+                if (row.isBillable) entry.billableHours += hrs;
+                if (row.ticketNo) entry.ticketSet.add(row.ticketNo);
+            });
+
+            const aReport2Pivot = Object.keys(mPivot).map((k) => {
+                const p = mPivot[k];
+                const modTotal = mModuleTotals[`${p.projectName}::${p.module}`] || 0;
+                return {
+                    projectName: p.projectName,
+                    module: p.module,
+                    employeeName: p.employeeName,
+                    resourcePoolType: p.resourcePoolType,
+                    incidentHours: Math.round(p.incidentHours * 100) / 100,
+                    crHours: Math.round(p.crHours * 100) / 100,
+                    eventHours: Math.round(p.eventHours * 100) / 100,
+                    problemHours: Math.round(p.problemHours * 100) / 100,
+                    nonTicketHours: Math.round(p.nonTicketHours * 100) / 100,
+                    totalHours: Math.round(p.totalHours * 100) / 100,
+                    billableHours: Math.round(p.billableHours * 100) / 100,
+                    distinctTickets: p.ticketSet.size,
+                    moduleSharePct: modTotal > 0 ? Math.round((p.totalHours / modTotal) * 100) : 0
+                };
+            });
+            oModel.setProperty("/report2PivotRows", aReport2Pivot);
         },
 
         onTimesheetFilterChange: function () {
@@ -3876,7 +3592,9 @@ sap.ui.define([
         },
 
         onClearTimesheetFilters: function () {
-            this.getView().getModel().setProperty("/timesheetFilters", { projectId: "", employeeId: "", status: "" });
+            this.getView().getModel().setProperty("/timesheetFilters", {
+                projectId: "", employeeId: "", status: "", category: "__ALL__", approvalBasis: "ALL", startDate: "", endDate: ""
+            });
             this._computeTimesheetData();
         },
 
@@ -3955,6 +3673,9 @@ sap.ui.define([
             const oModel = this.getView().getModel();
             oModel.setProperty("/newTicket", {
                 date: this._formatDateForOData(new Date()),
+                category: "Incident",
+                severity: "P3",
+                slaDueDate: "",
                 projectId: "",
                 priority: "Medium",
                 plannedHours: "",
@@ -4000,6 +3721,9 @@ sap.ui.define([
                 const oPayload = {
                     project_ID: oNewTicket.projectId,
                     date: oNewTicket.date,
+                    category: oNewTicket.category || "Incident",
+                    severity: oNewTicket.severity || "P3",
+                    slaDueDate: oNewTicket.slaDueDate || null,
                     module: oNewTicket.module,
                     ticketNo: oNewTicket.ticketNo,
                     description: oNewTicket.description,
@@ -4614,6 +4338,940 @@ sap.ui.define([
                 MessageToast.show("Failed to import tickets to backend service.");
             }
         },
+
+        // ============================================================
+        // 23 Dec Dashboards & 28 Dec Governance / Reports Engine
+        // ============================================================
+
+        _round2: function (val) {
+            return Math.round((Number(val) || 0) * 100) / 100;
+        },
+
+        _getDashboardPeriodBounds: function (oModel) {
+            const df = oModel.getProperty("/dashboardFilters") || {};
+            const preset = df.periodPreset || "ALL";
+            if (preset === "CUSTOM") {
+                return { start: df.startDate || "", end: df.endDate || "" };
+            }
+            if (/^\d{4}-\d{2}$/.test(preset)) {
+                return { start: `${preset}-01`, end: `${preset}-31` };
+            }
+            return { start: "", end: "" };
+        },
+
+        _computeDashboardsAndGovernance: function () {
+            const oModel = this.getView().getModel();
+            const d = oModel.getData() || {};
+            const projects = d.projects || [];
+            const resources = d.resources || [];
+            const allocations = d.allocations || [];
+            const workLogs = d.workLogs || [];
+            const eDiary = d.eDiaryView || [];
+            const tickets = d.tickets || [];
+            const timesheets = d.timesheets || [];
+            const approvalTasks = d.approvalTasks || [];
+            const approverInbox = d.approverInboxRows || [];
+            const rawModBudget = d.rawReportModuleBudget || [];
+            const idbRows = d.interDeptBillableRows || [];
+            const filters = d.filters || {};
+
+            const projFilter = filters.projectId === "__ALL__" ? "" : (filters.projectId || "");
+            const resFilter = filters.resourceId === "__ALL__" ? "" : (filters.resourceId || "");
+            const bounds = this._getDashboardPeriodBounds(oModel);
+
+            const inPeriod = (dt) => {
+                if (!dt) return !bounds.start && !bounds.end;
+                if (bounds.start && dt < bounds.start) return false;
+                if (bounds.end && dt > bounds.end) return false;
+                return true;
+            };
+
+            const filteredLogs = eDiary.filter((l) => {
+                if (projFilter && l.projectId !== projFilter) return false;
+                if (resFilter && l.employeeId !== resFilter) return false;
+                return inPeriod(l.date);
+            });
+
+            const filteredTickets = tickets.filter((t) => {
+                if (projFilter && t.projectId !== projFilter) return false;
+                if (resFilter && t.resourceId !== resFilter && t.onBehalfOfId !== resFilter) return false;
+                return inPeriod(t.date);
+            });
+
+            // Ticket Category KPI counts (always separated)
+            const catSummary = { Incident: 0, ChangeRequest: 0, EventManagement: 0, ProblemManagement: 0 };
+            tickets.forEach((t) => {
+                const cat = t.category || "Incident";
+                if (cat === "Change Request") catSummary.ChangeRequest += 1;
+                else if (cat === "Event Management") catSummary.EventManagement += 1;
+                else if (cat === "Problem Management") catSummary.ProblemManagement += 1;
+                else catSummary.Incident += 1;
+            });
+            oModel.setProperty("/ticketCategorySummary", catSummary);
+
+            // Report 5: Module Budget vs Actual (RAG)
+            const modRows = rawModBudget
+                .filter((m) => !projFilter || m.projectId === projFilter)
+                .map((m) => {
+                    const proj = projects.find((p) => p.id === m.projectId);
+                    const warnPct = (proj && proj.warnThresholdPct) || 80;
+                    const critPct = (proj && proj.criticalThresholdPct) || 100;
+                    const bud = Number(m.budgetedHours) || 0;
+                    const act = Number(m.actualHours) || 0;
+                    const pct = bud > 0 ? Math.round((act / bud) * 100) : 0;
+                    const ragState = pct >= critPct ? "Error" : (pct >= warnPct ? "Warning" : "Success");
+                    return {
+                        ...m,
+                        budgetedHours: this._round2(bud),
+                        actualHours: this._round2(act),
+                        billableHours: this._round2(m.billableHours),
+                        varianceHours: this._round2(act - bud),
+                        consumedPct: pct,
+                        ragState
+                    };
+                });
+            oModel.setProperty("/analytics/moduleBudgetRows", modRows);
+
+            // 1. Consultant Dashboard
+            const curDash = d.dashboards || {};
+            const selEmpId = resFilter || curDash.consultantId || (resources[0] && resources[0].id) || "";
+            if (curDash.consultantId !== selEmpId && selEmpId) {
+                oModel.setProperty("/dashboards/consultantId", selEmpId);
+            }
+            const cLogs = eDiary.filter((l) => l.employeeId === selEmpId && inPeriod(l.date));
+            const cSheets = timesheets.filter((s) => s.employee_ID === selEmpId);
+            const cLatestSheet = cSheets[cSheets.length - 1];
+            const cBillable = this._round2(cLogs.filter((l) => l.isBillable).reduce((s, l) => s + (l.hours || 0), 0));
+            const cNonBill = this._round2(cLogs.filter((l) => !l.isBillable).reduce((s, l) => s + (l.hours || 0), 0));
+            const cTotal = this._round2(cBillable + cNonBill);
+            const cExpected = (cLatestSheet && Number(cLatestSheet.expectedHours)) || 40;
+            const cUtilPct = cExpected > 0 ? Math.round((cTotal / cExpected) * 100) : 0;
+
+            const cTicketStats = {
+                Incident: { tickets: new Set(), hrs: 0 },
+                "Change Request": { tickets: new Set(), hrs: 0 },
+                "Event Management": { tickets: new Set(), hrs: 0 },
+                "Problem Management": { tickets: new Set(), hrs: 0 }
+            };
+            const hoursByTicketId = {};
+            eDiary.forEach((l) => {
+                if (l.ticketId) hoursByTicketId[l.ticketId] = (hoursByTicketId[l.ticketId] || 0) + (l.hours || 0);
+            });
+            cLogs.forEach((l) => {
+                const cat = l.ticketCategory;
+                if (cTicketStats[cat] && l.ticketId) {
+                    cTicketStats[cat].tickets.add(l.ticketId);
+                    cTicketStats[cat].hrs += l.hours || 0;
+                }
+            });
+
+            const todayMs = Date.now();
+            const calcAgeDays = (dtStr) => {
+                if (!dtStr) return 0;
+                const ms = Date.parse(dtStr);
+                return isNaN(ms) ? 0 : Math.max(0, Math.round((todayMs - ms) / 86400000));
+            };
+            const cMyTickets = tickets
+                .filter((t) => t.resourceId === selEmpId || t.onBehalfOfId === selEmpId)
+                .map((t) => ({
+                    ...t,
+                    ageDays: calcAgeDays(t.createdDate || t.date),
+                    loggedHours: this._round2(hoursByTicketId[t.id] || 0)
+                }));
+            const cResolvedHrs = cMyTickets.filter((t) => t.status === "Closed" || t.status === "Resolved").map((t) => t.loggedHours);
+            const pResolvedHrs = tickets.filter((t) => t.status === "Closed" || t.status === "Resolved").map((t) => hoursByTicketId[t.id] || 0);
+            const avg = (arr) => (arr.length ? this._round2(arr.reduce((a, b) => a + b, 0) / arr.length) : 0);
+
+            const cAllocs = allocations
+                .filter((a) => a.resourceId === selEmpId)
+                .map((a) => {
+                    const proj = projects.find((p) => p.id === a.projectId);
+                    const modMatch = modRows.find((m) => m.projectId === a.projectId && m.moduleCode === a.role);
+                    const remHrs = modMatch ? this._round2(modMatch.budgetedHours - modMatch.actualHours) : a.hours;
+                    return {
+                        projectName: proj ? proj.name : a.projectId,
+                        role: a.role,
+                        allocationPercent: a.allocationPercent || 100,
+                        hours: a.hours,
+                        remainingModuleHours: remHrs
+                    };
+                });
+
+            oModel.setProperty("/dashboards/consultant", {
+                timesheetStatus: (cLatestSheet && cLatestSheet.status) || "Draft",
+                utilizationDisplay: `${cUtilPct}% (${cTotal}h / ${cExpected}h)`,
+                billableHours: cBillable,
+                nonBillableHours: cNonBill,
+                catIncidentCount: cTicketStats.Incident.tickets.size,
+                catIncidentHours: this._round2(cTicketStats.Incident.hrs),
+                catCRCount: cTicketStats["Change Request"].tickets.size,
+                catCRHours: this._round2(cTicketStats["Change Request"].hrs),
+                catEventCount: cTicketStats["Event Management"].tickets.size,
+                catEventHours: this._round2(cTicketStats["Event Management"].hrs),
+                catProblemCount: cTicketStats["Problem Management"].tickets.size,
+                catProblemHours: this._round2(cTicketStats["Problem Management"].hrs),
+                avgResolutionHours: avg(cResolvedHrs),
+                practiceAvgResolutionHours: avg(pResolvedHrs),
+                myTickets: cMyTickets,
+                myAllocations: cAllocs
+            });
+
+            // 2. Project & Module Dashboard
+            const approvedStates = new Set(["PMApproved", "Released", "Invoiced"]);
+            const billableApproved = this._round2(
+                filteredLogs.filter((l) => l.isBillable && approvedStates.has(l.approvalStatus)).reduce((s, l) => s + (l.hours || 0), 0)
+            );
+            const unreleasedBillable = this._round2(
+                filteredLogs.filter((l) => l.isBillable && l.approvalStatus === "PMApproved").reduce((s, l) => s + (l.hours || 0), 0)
+            );
+            const pendingTasksCount = approverInbox.filter((t) => t.decision === "Pending" && (!projFilter || t.projectId === projFilter)).length;
+            const overThresholdCount = modRows.filter((m) => m.ragState === "Warning" || m.ragState === "Error").length;
+
+            const categories = ["Incident", "Change Request", "Event Management", "Problem Management"];
+            const catAgeingRows = categories.map((cat) => {
+                const sub = filteredTickets.filter((t) => (t.category || "Incident") === cat);
+                const row = {
+                    category: cat,
+                    openCount: 0,
+                    inProgressCount: 0,
+                    closedCount: 0,
+                    b0_2: 0,
+                    b3_7: 0,
+                    b8_15: 0,
+                    b15Plus: 0,
+                    loggedHours: 0
+                };
+                sub.forEach((t) => {
+                    const st = t.status || "Open";
+                    if (st === "Closed" || st === "Resolved") row.closedCount += 1;
+                    else if (st === "In Progress") row.inProgressCount += 1;
+                    else row.openCount += 1;
+
+                    const age = calcAgeDays(t.createdDate || t.date);
+                    if (age <= 2) row.b0_2 += 1;
+                    else if (age <= 7) row.b3_7 += 1;
+                    else if (age <= 15) row.b8_15 += 1;
+                    else row.b15Plus += 1;
+
+                    row.loggedHours += hoursByTicketId[t.id] || 0;
+                });
+                row.loggedHours = this._round2(row.loggedHours);
+                return row;
+            });
+
+            oModel.setProperty("/dashboards/pm", {
+                billableApprovedHours: billableApproved,
+                pendingApprovalsCount: pendingTasksCount,
+                unreleasedBillableHours: unreleasedBillable,
+                overThresholdModulesCount: overThresholdCount,
+                categoryAgeingRows: catAgeingRows
+            });
+
+            // 3. Practice / PMO Dashboard
+            const poolRiskRows = resources.map((r) => {
+                const rAllocs = allocations.filter((a) => a.resourceId === r.id);
+                const totalAllocPct = rAllocs.reduce((s, a) => s + (Number(a.allocationPercent) || 100), 0);
+                const projNames = Array.from(new Set(rAllocs.map((a) => {
+                    const p = projects.find((pr) => pr.id === a.projectId);
+                    return p ? p.name : a.projectId;
+                })));
+                return {
+                    id: r.id,
+                    name: r.name,
+                    appRole: r.appRole || "Consultant",
+                    homeDepartmentId: r.homeDepartmentId || "—",
+                    resourcePoolType: r.resourcePoolType || "Dedicated",
+                    projectsAssigned: projNames.join(", ") || "Bench",
+                    totalAllocPercent: this._round2(totalAllocPct)
+                };
+            });
+
+            let ragGreen = 0, ragAmber = 0, ragRed = 0;
+            const projCatMatrix = projects.map((p) => {
+                const pLogs = eDiary.filter((l) => l.projectId === p.id && inPeriod(l.date));
+                const acc = {
+                    projectId: p.id,
+                    projectName: p.name,
+                    owningDepartmentId: p.owningDepartmentId || "—",
+                    incidentHours: 0,
+                    crHours: 0,
+                    eventHours: 0,
+                    problemHours: 0,
+                    nonTicketHours: 0,
+                    billableHours: 0
+                };
+                pLogs.forEach((l) => {
+                    const h = l.hours || 0;
+                    const c = l.ticketCategory || "Non-Ticket";
+                    if (c === "Incident") acc.incidentHours += h;
+                    else if (c === "Change Request") acc.crHours += h;
+                    else if (c === "Event Management") acc.eventHours += h;
+                    else if (c === "Problem Management") acc.problemHours += h;
+                    else acc.nonTicketHours += h;
+                    if (l.isBillable) acc.billableHours += h;
+                });
+                const pMods = modRows.filter((m) => m.projectId === p.id);
+                const maxPct = pMods.length ? Math.max(...pMods.map((m) => m.consumedPct)) : 0;
+                if (maxPct >= (p.criticalThresholdPct || 100)) ragRed += 1;
+                else if (maxPct >= (p.warnThresholdPct || 80)) ragAmber += 1;
+                else ragGreen += 1;
+                return {
+                    ...acc,
+                    incidentHours: this._round2(acc.incidentHours),
+                    crHours: this._round2(acc.crHours),
+                    eventHours: this._round2(acc.eventHours),
+                    problemHours: this._round2(acc.problemHours),
+                    nonTicketHours: this._round2(acc.nonTicketHours),
+                    billableHours: this._round2(acc.billableHours)
+                };
+            });
+
+            const totalPracHours = eDiary.reduce((s, l) => s + (l.hours || 0), 0);
+            const totalPracBillable = eDiary.filter((l) => l.isBillable).reduce((s, l) => s + (l.hours || 0), 0);
+            const pracCap = Math.max(1, resources.length * 40);
+            const crossDeptRows = idbRows.filter((r) => r.homeDepartmentId && r.projectDepartmentId && r.homeDepartmentId !== r.projectDepartmentId);
+            const idbCharge = this._round2(crossDeptRows.reduce((s, r) => s + (Number(r.internalChargeAmount) || 0), 0));
+            const idbHrs = this._round2(crossDeptRows.reduce((s, r) => s + (Number(r.billableHours) || 0), 0));
+
+            oModel.setProperty("/dashboards/practice", {
+                utilizationPct: Math.round((totalPracHours / pracCap) * 100),
+                billablePct: Math.round((totalPracBillable / pracCap) * 100),
+                ragGreen,
+                ragAmber,
+                ragRed,
+                overAllocatedCount: poolRiskRows.filter((r) => r.totalAllocPercent > 100).length,
+                pendingSheetsCount: timesheets.filter((s) => s.status === "Draft" || s.status === "Rejected").length,
+                interDeptChargeTotal: idbCharge,
+                interDeptHoursTotal: idbHrs,
+                poolRiskRows,
+                projectCategoryMatrix: projCatMatrix
+            });
+
+            this._refreshApproverAndBillingViews(workLogs, resources, projects);
+        },
+
+        _refreshApproverAndBillingViews: function (workLogs, resources, projects) {
+            const oModel = this.getView().getModel();
+            const inbox = oModel.getProperty("/approverInboxRows") || [];
+            const af = oModel.getProperty("/approvalFilters") || {};
+            const inboxFiltered = inbox.filter((t) => {
+                if (af.approverId && af.approverId !== "__ALL__" && t.approverId !== af.approverId && t.delegatedToId !== af.approverId) return false;
+                if (af.decision && af.decision !== "__ALL__" && t.decision !== af.decision) return false;
+                if (af.projectId && af.projectId !== "__ALL__" && t.projectId !== af.projectId) return false;
+                return true;
+            });
+            oModel.setProperty("/approverInboxForDisplay", inboxFiltered);
+
+            const idbRows = oModel.getProperty("/interDeptBillableRows") || [];
+            const crossOnly = oModel.getProperty("/idbCrossDeptOnly");
+            const idbFiltered = crossOnly
+                ? idbRows.filter((r) => r.homeDepartmentId && r.projectDepartmentId && r.homeDepartmentId !== r.projectDepartmentId)
+                : idbRows;
+            oModel.setProperty("/interDeptForDisplay", idbFiltered);
+
+            const bc = oModel.getProperty("/billingControl") || {};
+            const eligibleLogs = (workLogs || []).filter((l) => {
+                if (bc.projectId && l.project_ID !== bc.projectId) return false;
+                if (bc.periodMonth && !String(l.date || "").startsWith(bc.periodMonth)) return false;
+                return l.isBillable && l.approvalStatus === "PMApproved" && !l.billingBatch_ID;
+            });
+            const eligHours = this._round2(eligibleLogs.reduce((s, l) => s + (l.hours || 0), 0));
+            const eligAmt = this._round2(eligibleLogs.reduce((s, l) => {
+                const res = (resources || []).find((r) => r.id === l.employee_ID);
+                return s + (l.hours || 0) * ((res && res.hourlyRate) || 0);
+            }, 0));
+            oModel.setProperty("/billingControl/eligibleHours", eligHours);
+            oModel.setProperty("/billingControl/eligibleAmount", eligAmt);
+            oModel.setProperty("/billingControl/eligibleCount", eligibleLogs.length);
+            if (!bc.projectId && projects && projects[0]) {
+                oModel.setProperty("/billingControl/projectId", projects[0].id);
+            }
+        },
+
+        onDashboardPeriodPresetChange: function () {
+            this._calculateAnalytics();
+        },
+
+        onConsultantDashChange: function () {
+            this._computeDashboardsAndGovernance();
+        },
+
+        onNavigateToMyTimesheet: function () {
+            const oModel = this.getView().getModel();
+            const cId = oModel.getProperty("/dashboards/consultantId");
+            if (cId) {
+                oModel.setProperty("/employeeSelectedResourceId", cId);
+                this._computeEmployeeTasks();
+            }
+            const oTabBar = this.byId("idIconTabBar");
+            if (oTabBar) oTabBar.setSelectedKey("employees");
+        },
+
+        _computeMyTimesheetPeriod: function () {
+            const oModel = this.getView().getModel();
+            const empId = oModel.getProperty("/employeeSelectedResourceId");
+            if (!empId || empId === "__ALL__") return;
+
+            const period = oModel.getProperty("/myTimesheetPeriod") || {};
+            const start = period.periodStart || "2026-03-23";
+            const end = period.periodEnd || "2026-03-29";
+            const eDiary = oModel.getProperty("/eDiaryView") || [];
+            const timesheets = oModel.getProperty("/timesheets") || [];
+
+            const periodLogs = eDiary.filter((l) => l.employeeId === empId && l.date >= start && l.date <= end);
+            const matchedSheet = timesheets.find((s) => s.employee_ID === empId && s.periodStart === start && s.periodEnd === end)
+                || timesheets.find((s) => s.employee_ID === empId && s.periodStart <= end && s.periodEnd >= start);
+            const entered = this._round2(periodLogs.reduce((s, l) => s + (l.hours || 0), 0));
+            const expected = (matchedSheet && Number(matchedSheet.expectedHours)) || 40;
+
+            oModel.setProperty("/myTimesheetPeriod/expectedHours", expected);
+            oModel.setProperty("/myTimesheetPeriod/enteredHours", entered);
+            oModel.setProperty("/myTimesheetPeriod/varianceHours", this._round2(entered - expected));
+            oModel.setProperty("/myTimesheetPeriod/timesheetStatus", (matchedSheet && matchedSheet.status) || "Draft");
+            oModel.setProperty("/myTimesheetPeriod/timesheetId", (matchedSheet && matchedSheet.ID) || "");
+            oModel.setProperty("/myTimesheetPeriod/draftCount", periodLogs.filter((l) => !l.approvalStatus || l.approvalStatus === "Draft").length);
+            oModel.setProperty("/myTimesheetPeriod/rejectedCount", periodLogs.filter((l) => l.approvalStatus === "Rejected").length);
+            oModel.setProperty("/myTimesheetPeriod/logs", periodLogs);
+        },
+
+        _callServiceAction: async function (sActionName, oPayload) {
+            if (typeof fetch !== "function") {
+                throw new Error("Fetch API unavailable in this environment");
+            }
+            const oODataModel = this._getODataModel();
+            const sServiceUrl = (oODataModel && oODataModel.getServiceUrl && oODataModel.getServiceUrl()) || "/browse/";
+            const sUrl = sServiceUrl.replace(/\/$/, "") + "/" + sActionName;
+            const oResp = await fetch(sUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Accept: "application/json" },
+                body: JSON.stringify(oPayload || {})
+            });
+            const oJson = await oResp.json().catch(() => ({}));
+            if (!oResp.ok) {
+                const sMsg = (oJson && oJson.error && oJson.error.message) || ("Action " + sActionName + " failed (" + oResp.status + ")");
+                throw new Error(sMsg);
+            }
+            return oJson;
+        },
+
+        onSubmitMyTimesheet: async function () {
+            const oModel = this.getView().getModel();
+            const empId = oModel.getProperty("/employeeSelectedResourceId");
+            const p = oModel.getProperty("/myTimesheetPeriod") || {};
+            if (!empId || empId === "__ALL__") {
+                MessageToast.show("Select a specific employee first.");
+                return;
+            }
+            try {
+                await this._callServiceAction("submitTimesheet", {
+                    employeeId: empId,
+                    periodStart: p.periodStart,
+                    periodEnd: p.periodEnd,
+                    periodType: "Weekly"
+                });
+                MessageToast.show("Timesheet submitted for Module Lead / PM approval.");
+                await this._loadBackendData();
+            } catch (e) {
+                MessageBox.error(e.message || "Failed to submit timesheet");
+            }
+        },
+
+        onRecallMyTimesheet: async function () {
+            const oModel = this.getView().getModel();
+            const empId = oModel.getProperty("/employeeSelectedResourceId");
+            const p = oModel.getProperty("/myTimesheetPeriod") || {};
+            if (!p.timesheetId) {
+                MessageToast.show("No active submitted timesheet in selected period.");
+                return;
+            }
+            try {
+                await this._callServiceAction("recallTimesheet", {
+                    timesheetId: p.timesheetId,
+                    employeeId: empId,
+                    reason: "Consultant recalled for edit"
+                });
+                MessageToast.show("Timesheet recalled to Draft.");
+                await this._loadBackendData();
+            } catch (e) {
+                MessageBox.error(e.message || "Failed to recall timesheet");
+            }
+        },
+
+        onApprovalFilterChange: function () {
+            const oModel = this.getView().getModel();
+            this._refreshApproverAndBillingViews(
+                oModel.getProperty("/workLogs"),
+                oModel.getProperty("/resources"),
+                oModel.getProperty("/projects")
+            );
+        },
+
+        onApproveTask: async function (oEvent) {
+            const oTask = oEvent.getSource().getBindingContext().getObject();
+            const oModel = this.getView().getModel();
+            const selApprover = oModel.getProperty("/approvalFilters/approverId");
+            const actorId = (selApprover && selApprover !== "__ALL__") ? selApprover : (oTask.approverId || "R004");
+            try {
+                await this._callServiceAction("decideApprovalTask", {
+                    taskId: oTask.ID,
+                    approverId: actorId,
+                    decision: "Approved",
+                    reason: "Approved via Approver Inbox"
+                });
+                MessageToast.show("Entry approved.");
+                await this._loadBackendData();
+            } catch (e) {
+                MessageBox.error(e.message || "Approval failed");
+            }
+        },
+
+        _openGovernanceDialog: function (oConfig) {
+            const oModel = this.getView().getModel();
+            oModel.setProperty("/governanceDialog", Object.assign({
+                mode: "",
+                title: "Confirm Action",
+                subtitle: "",
+                confirmText: "Confirm",
+                destructive: false,
+                showInput: false,
+                inputLabel: "",
+                inputValue: "",
+                inputPlaceholder: "",
+                showReason: true,
+                reasonLabel: "Reason",
+                reasonRequired: true,
+                reasonPlaceholder: "Enter reason...",
+                reason: "",
+                contextData: null
+            }, oConfig));
+            this._openDialog("GovernanceActionDialog");
+        },
+
+        onOpenRejectTaskDialog: function (oEvent) {
+            const oTask = oEvent.getSource().getBindingContext().getObject();
+            this._openGovernanceDialog({
+                mode: "rejectTask",
+                title: "Reject Timesheet Entry",
+                subtitle: `${oTask.employeeName} · ${oTask.projectName} (${oTask.workLogHours}h)`,
+                confirmText: "Reject Entry",
+                destructive: true,
+                showInput: false,
+                showReason: true,
+                reasonLabel: "Rejection Reason (Mandatory)",
+                reasonRequired: true,
+                reasonPlaceholder: "Specify missing ticket notes or corrections needed...",
+                contextData: oTask
+            });
+        },
+
+        onOpenInvoiceBatchDialog: function (oEvent) {
+            const oBatch = oEvent.getSource().getBindingContext().getObject();
+            this._openGovernanceDialog({
+                mode: "invoiceBatch",
+                title: `Mark Billing Batch ${oBatch.batchNumber} Invoiced`,
+                subtitle: `${oBatch.projectName} · ${oBatch.totalHours}h (${oBatch.currency} ${oBatch.totalAmount})`,
+                confirmText: "Mark Invoiced",
+                destructive: false,
+                showInput: true,
+                inputLabel: "ERP Invoice Number",
+                inputPlaceholder: "e.g. INV-2026-901",
+                showReason: false,
+                reasonRequired: false,
+                contextData: oBatch
+            });
+        },
+
+        onOpenReturnBatchDialog: function (oEvent) {
+            const oBatch = oEvent.getSource().getBindingContext().getObject();
+            this._openGovernanceDialog({
+                mode: "returnBatch",
+                title: `Return Batch ${oBatch.batchNumber} to PM`,
+                subtitle: `${oBatch.projectName} · Unlocks hours back to PMApproved`,
+                confirmText: "Return to PM",
+                destructive: true,
+                showInput: false,
+                showReason: true,
+                reasonLabel: "Return Reason (Mandatory)",
+                reasonRequired: true,
+                reasonPlaceholder: "Explain invoice adjustment needed...",
+                contextData: oBatch
+            });
+        },
+
+        onOpenUnlockPeriodDialog: function (oEvent) {
+            const oLock = oEvent.getSource().getBindingContext().getObject();
+            this._openGovernanceDialog({
+                mode: "unlockPeriod",
+                title: `Unlock Closed Period (${oLock.periodMonth})`,
+                subtitle: "Reopening a closed month is audit-logged.",
+                confirmText: "Unlock Period",
+                destructive: false,
+                showInput: false,
+                showReason: true,
+                reasonLabel: "Audit Reason for Reopening",
+                reasonRequired: true,
+                reasonPlaceholder: "e.g. Approved retrospective client adjustment",
+                contextData: oLock
+            });
+        },
+
+        onConfirmGovernanceAction: async function () {
+            const oModel = this.getView().getModel();
+            const g = oModel.getProperty("/governanceDialog") || {};
+            if (g.reasonRequired && (!g.reason || !g.reason.trim())) {
+                MessageToast.show("Please enter a reason.");
+                return;
+            }
+            if (g.showInput && (!g.inputValue || !g.inputValue.trim())) {
+                MessageToast.show("Please fill the required field.");
+                return;
+            }
+            try {
+                if (g.mode === "rejectTask") {
+                    const selApp = oModel.getProperty("/approvalFilters/approverId");
+                    const actorId = (selApp && selApp !== "__ALL__") ? selApp : (g.contextData.approverId || "R004");
+                    await this._callServiceAction("decideApprovalTask", {
+                        taskId: g.contextData.ID,
+                        approverId: actorId,
+                        decision: "Rejected",
+                        reason: g.reason.trim()
+                    });
+                    MessageToast.show("Entry rejected and consultant notified.");
+                } else if (g.mode === "invoiceBatch") {
+                    await this._callServiceAction("updateBillingBatchStatus", {
+                        batchId: g.contextData.id,
+                        status: "Invoiced",
+                        invoiceNumber: g.inputValue.trim(),
+                        actorId: "PMO"
+                    });
+                    MessageToast.show("Batch marked Invoiced.");
+                } else if (g.mode === "returnBatch") {
+                    await this._callServiceAction("updateBillingBatchStatus", {
+                        batchId: g.contextData.id,
+                        status: "ReturnedToPM",
+                        reason: g.reason.trim(),
+                        actorId: "PMO"
+                    });
+                    MessageToast.show("Batch returned to PM.");
+                } else if (g.mode === "unlockPeriod") {
+                    await this._callServiceAction("unlockPeriod", {
+                        periodMonth: g.contextData.periodMonth,
+                        actorId: "R005",
+                        reason: g.reason.trim()
+                    });
+                    MessageToast.show(`Period ${g.contextData.periodMonth} unlocked.`);
+                }
+                this.onCloseGovernanceActionDialog();
+                await this._loadBackendData();
+            } catch (e) {
+                MessageBox.error(e.message || "Operation failed");
+            }
+        },
+
+        onCloseGovernanceActionDialog: function () {
+            const oDlg = this.byId("GovernanceActionDialog");
+            if (oDlg) oDlg.close();
+        },
+
+        onRunMissingTimesheetCheck: async function () {
+            const oModel = this.getView().getModel();
+            const scan = oModel.getProperty("/defaulterScan") || {};
+            try {
+                const res = await this._callServiceAction("runMissingTimesheetCheck", {
+                    periodStart: scan.periodStart,
+                    periodEnd: scan.periodEnd,
+                    minExpectedHours: parseFloat(scan.minExpectedHours) || 40,
+                    actorId: "PMO"
+                });
+                oModel.setProperty("/defaulterScan/defaulters", res.defaulters || []);
+                MessageToast.show(`Missing timesheet check completed: ${res.defaulterCount || 0} defaulter(s) notified.`);
+                await this._loadBackendData();
+            } catch (e) {
+                MessageBox.error(e.message || "Failed to check defaulters");
+            }
+        },
+
+        onBillingFilterChange: function () {
+            const oModel = this.getView().getModel();
+            this._refreshApproverAndBillingViews(
+                oModel.getProperty("/workLogs"),
+                oModel.getProperty("/resources"),
+                oModel.getProperty("/projects")
+            );
+        },
+
+        onToggleIdbFilter: function () {
+            this.onBillingFilterChange();
+        },
+
+        onReleaseBillingBatch: async function () {
+            const oModel = this.getView().getModel();
+            const bc = oModel.getProperty("/billingControl") || {};
+            if (!bc.projectId || !bc.periodMonth) {
+                MessageToast.show("Select Project and Period (YYYY-MM) first.");
+                return;
+            }
+            try {
+                const res = await this._callServiceAction("releaseBillingBatch", {
+                    projectId: bc.projectId,
+                    periodMonth: bc.periodMonth,
+                    releasedById: "R004",
+                    workLogIds: []
+                });
+                MessageToast.show(`Released batch ${res.batchNumber} (${res.totalHours}h).`);
+                await this._loadBackendData();
+            } catch (e) {
+                MessageBox.error(e.message || "Failed to release billing batch");
+            }
+        },
+
+        _exportDataset: async function (sFormat, sFileBase, sTitle, aColumns, aRows) {
+            if (typeof document === "undefined") return;
+            const rows = aRows || [];
+            if (!rows.length) {
+                MessageToast.show("No rows to export.");
+                return;
+            }
+
+            if (sFormat === "pdf") {
+                const ths = aColumns.map((c) => `<th style="border:1px solid #d1d5db;padding:6px;background:#f3f4f6;text-align:left;">${c.label}</th>`).join("");
+                const trs = rows.map((r) => `<tr>${aColumns.map((c) => `<td style="border:1px solid #e5e7eb;padding:6px;">${r[c.key] ?? ""}</td>`).join("")}</tr>`).join("");
+                const win = window.open("", "_blank");
+                if (win) {
+                    win.document.write(`<html><head><title>${sTitle}</title></head><body style="font-family:Arial,sans-serif;padding:24px;"><h2>${sTitle}</h2><p style="color:#6b7280;font-size:12px;">Generated: ${new Date().toLocaleString()}</p><table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></body></html>`);
+                    win.document.close();
+                    win.print();
+                } else {
+                    MessageToast.show("Pop-up blocked; allow pop-ups to print/save PDF.");
+                }
+                return;
+            }
+
+            const aPlain = rows.map((r) => {
+                const obj = {};
+                aColumns.forEach((c) => { obj[c.label] = r[c.key] != null ? r[c.key] : ""; });
+                return obj;
+            });
+
+            if (sFormat === "xlsx" && typeof window !== "undefined") {
+                try {
+                    const XLSX = await this._loadXLSXLibrary();
+                    const ws = XLSX.utils.json_to_sheet(aPlain);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, "Report");
+                    XLSX.writeFile(wb, `${sFileBase}.xlsx`);
+                    return;
+                } catch (_) {
+                    // Fall back to CSV if offline
+                }
+            }
+
+            const esc = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+            const header = aColumns.map((c) => esc(c.label)).join(",");
+            const body = rows.map((r) => aColumns.map((c) => esc(r[c.key])).join(",")).join("\n");
+            const blob = new Blob([`${header}\n${body}`], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${sFileBase}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        },
+
+        _getReportSpec: function (sKey) {
+            const d = this.getView().getModel().getData() || {};
+            const specs = {
+                resProj: {
+                    file: "resource-projections",
+                    title: "Resource Projections",
+                    cols: [
+                        { key: "id", label: "ID" }, { key: "name", label: "Resource" }, { key: "type", label: "Type" },
+                        { key: "resourcePoolType", label: "Pool" }, { key: "projectsAssigned", label: "Projects" },
+                        { key: "totalHours", label: "Allocated Hours" }, { key: "totalTaskHours", label: "Task Hours" }
+                    ],
+                    rows: (d.analytics && d.analytics.projectionsByResource) || []
+                },
+                projProj: {
+                    file: "project-projections",
+                    title: "Project Projections",
+                    cols: [
+                        { key: "id", label: "ID" }, { key: "name", label: "Project" }, { key: "status", label: "Status" },
+                        { key: "resourceCount", label: "Resources" }, { key: "budget", label: "Budget" },
+                        { key: "allocatedCost", label: "Consumed Cost" }, { key: "remaining", label: "Remaining" }
+                    ],
+                    rows: (d.analytics && d.analytics.projectionsByProject) || []
+                },
+                consultDash: {
+                    file: "consultant-dashboard-tickets",
+                    title: "Consultant Dashboard - Tickets & Allocations",
+                    cols: [
+                        { key: "ticketNo", label: "Ticket No" }, { key: "category", label: "Category" },
+                        { key: "projectName", label: "Project" }, { key: "module", label: "Module" },
+                        { key: "status", label: "Status" }, { key: "ageDays", label: "Age (Days)" }, { key: "loggedHours", label: "Logged Hrs" }
+                    ],
+                    rows: (d.dashboards && d.dashboards.consultant && d.dashboards.consultant.myTickets) || []
+                },
+                pmDash: {
+                    file: "pm-dashboard-category-ageing",
+                    title: "Project & Module Dashboard - Category Ageing",
+                    cols: [
+                        { key: "category", label: "Category" }, { key: "openCount", label: "Open" },
+                        { key: "inProgressCount", label: "In Progress" }, { key: "closedCount", label: "Closed" },
+                        { key: "b0_2", label: "0-2d" }, { key: "b3_7", label: "3-7d" }, { key: "b8_15", label: "8-15d" },
+                        { key: "b15Plus", label: ">15d" }, { key: "loggedHours", label: "Logged Hrs" }
+                    ],
+                    rows: (d.dashboards && d.dashboards.pm && d.dashboards.pm.categoryAgeingRows) || []
+                },
+                practiceDash: {
+                    file: "practice-dashboard-category-matrix",
+                    title: "Practice / PMO Dashboard - Category Effort Matrix",
+                    cols: [
+                        { key: "projectName", label: "Project" }, { key: "owningDepartmentId", label: "Dept" },
+                        { key: "incidentHours", label: "Incident Hrs" }, { key: "crHours", label: "CR Hrs" },
+                        { key: "eventHours", label: "Event Hrs" }, { key: "problemHours", label: "Problem Hrs" },
+                        { key: "nonTicketHours", label: "Non-Ticket Hrs" }, { key: "billableHours", label: "Billable Total" }
+                    ],
+                    rows: (d.dashboards && d.dashboards.practice && d.dashboards.practice.projectCategoryMatrix) || []
+                },
+                report1: {
+                    file: "report1-user-timesheet",
+                    title: "Report 1: User-Wise Timesheet Report",
+                    cols: [
+                        { key: "date", label: "Date" }, { key: "employeeName", label: "Employee" },
+                        { key: "projectName", label: "Project" }, { key: "module", label: "Module" },
+                        { key: "ticketCategory", label: "Ticket Category" }, { key: "ticketNo", label: "Ticket No" },
+                        { key: "activityType", label: "Activity" }, { key: "hours", label: "Hours" },
+                        { key: "approvalStatus", label: "Approval Status" }, { key: "description", label: "Notes" }
+                    ],
+                    rows: (d.myTimesheetPeriod && d.myTimesheetPeriod.logs) || []
+                },
+                ediary: {
+                    file: "report2-ediary-worklogs",
+                    title: "Report 2: E-Diary & Recorded Time Ledger",
+                    cols: [
+                        { key: "date", label: "Date" }, { key: "employeeName", label: "Employee" },
+                        { key: "projectName", label: "Project" }, { key: "module", label: "Module" },
+                        { key: "ticketNo", label: "Ticket No" }, { key: "ticketCategory", label: "Category" },
+                        { key: "approvalStatus", label: "Approval" }, { key: "hours", label: "Hours" },
+                        { key: "isBillable", label: "Billable" }, { key: "description", label: "Description" }
+                    ],
+                    rows: d.timesheetsForDisplay || []
+                },
+                report2Matrix: {
+                    file: "report2-module-user-matrix",
+                    title: "Report 2 Matrix: Project x Module x User",
+                    cols: [
+                        { key: "projectName", label: "Project" }, { key: "module", label: "Module" },
+                        { key: "employeeName", label: "Consultant" }, { key: "resourcePoolType", label: "Pool" },
+                        { key: "incidentHours", label: "Incident Hrs" }, { key: "crHours", label: "CR Hrs" },
+                        { key: "eventHours", label: "Event Hrs" }, { key: "problemHours", label: "Problem Hrs" },
+                        { key: "nonTicketHours", label: "Non-Ticket Hrs" }, { key: "totalHours", label: "Total Hrs" },
+                        { key: "billableHours", label: "Billable Hrs" }, { key: "distinctTickets", label: "Tickets Worked" },
+                        { key: "moduleSharePct", label: "Module Share %" }
+                    ],
+                    rows: d.report2PivotRows || []
+                },
+                tickets: {
+                    file: "tickets-allocation",
+                    title: "Tickets Allocation",
+                    cols: [
+                        { key: "date", label: "Date" }, { key: "category", label: "Category" },
+                        { key: "projectName", label: "Project" }, { key: "module", label: "Module" },
+                        { key: "ticketNo", label: "Ticket No" }, { key: "priority", label: "Priority" },
+                        { key: "severity", label: "Severity" }, { key: "status", label: "Status" },
+                        { key: "plannedHours", label: "Planned Hrs" }, { key: "resourceName", label: "Resource" }
+                    ],
+                    rows: d.tickets || []
+                },
+                approvals: {
+                    file: "approver-inbox",
+                    title: "Approver Inbox",
+                    cols: [
+                        { key: "level", label: "Level" }, { key: "employeeName", label: "Consultant" },
+                        { key: "projectName", label: "Project" }, { key: "moduleCode", label: "Module" },
+                        { key: "workLogDate", label: "Date" }, { key: "workLogHours", label: "Hours" },
+                        { key: "approverName", label: "Approver" }, { key: "decision", label: "Decision" }
+                    ],
+                    rows: d.approverInboxForDisplay || []
+                },
+                defaulters: {
+                    file: "missing-timesheets-defaulters",
+                    title: "Missing Timesheets Defaulters",
+                    cols: [
+                        { key: "employeeId", label: "Employee ID" }, { key: "employeeName", label: "Consultant" },
+                        { key: "expectedHours", label: "Expected Hrs" }, { key: "loggedHours", label: "Logged Hrs" },
+                        { key: "missingHours", label: "Missing Hrs" }
+                    ],
+                    rows: (d.defaulterScan && d.defaulterScan.defaulters) || []
+                },
+                report3: {
+                    file: "report3-billing-batches",
+                    title: "Report 3: Released & Invoiced Billing Batches",
+                    cols: [
+                        { key: "batchNumber", label: "Batch #" }, { key: "projectName", label: "Project" },
+                        { key: "periodMonth", label: "Month" }, { key: "totalHours", label: "Hours" },
+                        { key: "totalAmount", label: "Amount" }, { key: "currency", label: "Currency" },
+                        { key: "status", label: "Status" }, { key: "invoiceNumber", label: "Invoice #" }
+                    ],
+                    rows: d.billingBatches || []
+                },
+                report4: {
+                    file: "report4-interdept-billable",
+                    title: "Report 4: Inter-Departmental Billable Hours (IDB)",
+                    cols: [
+                        { key: "employeeName", label: "Employee" }, { key: "resourcePoolType", label: "Pool" },
+                        { key: "homeDepartmentName", label: "Home Dept" }, { key: "projectName", label: "Billable Project" },
+                        { key: "projectDepartmentName", label: "Owner Dept" }, { key: "billableHours", label: "Billable Hrs" },
+                        { key: "transferRate", label: "Transfer Rate" }, { key: "internalChargeAmount", label: "Internal Charge" }
+                    ],
+                    rows: d.interDeptForDisplay || []
+                },
+                report5: {
+                    file: "report5-module-budget-actual",
+                    title: "Report 5: Module Budgeted vs. Actual Hours",
+                    cols: [
+                        { key: "projectName", label: "Project" }, { key: "moduleCode", label: "Module" },
+                        { key: "moduleLeadName", label: "Module Lead" }, { key: "budgetedHours", label: "Budgeted Hrs" },
+                        { key: "actualHours", label: "Actual Hrs" }, { key: "billableHours", label: "Billable Hrs" },
+                        { key: "varianceHours", label: "Variance Hrs" }, { key: "consumedPct", label: "Consumed %" }
+                    ],
+                    rows: (d.analytics && d.analytics.moduleBudgetRows) || []
+                }
+            };
+            return specs[sKey];
+        },
+
+        _exportReport: function (sKey, sFormat) {
+            const spec = this._getReportSpec(sKey);
+            if (spec) {
+                this._exportDataset(sFormat, spec.file, spec.title, spec.cols, spec.rows);
+            }
+        },
+
+        onExportResourceProjections: function () { this._exportReport("resProj", "csv"); },
+        onExportProjectProjections: function () { this._exportReport("projProj", "csv"); },
+        onExportConsultantDashboardCSV: function () { this._exportReport("consultDash", "csv"); },
+        onExportConsultantDashboardPDF: function () { this._exportReport("consultDash", "pdf"); },
+        onExportPmDashboardCSV: function () { this._exportReport("pmDash", "csv"); },
+        onExportPmDashboardPDF: function () { this._exportReport("pmDash", "pdf"); },
+        onExportPracticeDashboardCSV: function () { this._exportReport("practiceDash", "csv"); },
+        onExportPracticeDashboardPDF: function () { this._exportReport("practiceDash", "pdf"); },
+        onExportReport1CSV: function () { this._exportReport("report1", "csv"); },
+        onExportReport1PDF: function () { this._exportReport("report1", "pdf"); },
+        onExportEDiaryCSV: function () { this._exportReport("ediary", "csv"); },
+        onExportEDiaryPDF: function () { this._exportReport("ediary", "pdf"); },
+        onExportReport2MatrixCSV: function () { this._exportReport("report2Matrix", "csv"); },
+        onExportTicketsCSV: function () { this._exportReport("tickets", "csv"); },
+        onExportApprovalsCSV: function () { this._exportReport("approvals", "csv"); },
+        onExportDefaultersCSV: function () { this._exportReport("defaulters", "csv"); },
+        onExportBillingBatchesCSV: function () { this._exportReport("report3", "csv"); },
+        onExportBillingBatchesPDF: function () { this._exportReport("report3", "pdf"); },
+        onExportIdbCSV: function () { this._exportReport("report4", "csv"); },
+        onExportIdbPDF: function () { this._exportReport("report4", "pdf"); },
+        onExportReport5CSV: function () { this._exportReport("report5", "csv"); },
+        onExportReport5PDF: function () { this._exportReport("report5", "pdf"); },
 
         formatDecimal: function (value) {
             if (value === null || value === undefined) return "0.00";

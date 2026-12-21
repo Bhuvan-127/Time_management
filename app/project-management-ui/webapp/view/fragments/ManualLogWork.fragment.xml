@@ -4,11 +4,10 @@
     xmlns:f="sap.ui.layout.form"
     xmlns:layout="sap.ui.layout">
 
-    <Dialog id="ManualLogWorkDialog" title="Manual Work Entry" contentWidth="36rem" height="auto">
+    <Dialog id="ManualLogWorkDialog" title="Manual Work Entry" contentWidth="38rem" height="auto">
         <content>
             <VBox class="dialogBody">
 
-                <!-- Dropdowns for Manual Selection -->
                 <VBox width="100%" class="dialogFieldGroup" visible="{= ${/newManualWorkLog/isBillable}}">
                     <Label text="Project" class="customLabel" required="true" />
                     <VBox class="selectFloatWrap" renderType="Bare" width="100%">
@@ -19,33 +18,48 @@
                     </VBox>
                 </VBox>
 
-               <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
-                    <Label text="Module Name" class="customLabel" required="true" />
-                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                        <Select selectedKey="{/newManualWorkLog/modules}" items="{/analytics/enrichedResources}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                            <core:Item key="{ID}" text="{roles}" />
-                        </Select>
-                        <Text text="Select module" visible="{= !${/newManualWorkLog/modules} }" class="selectFloatPlaceholder" />
+                <HBox class="dialogFieldRow" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
+                    <VBox width="100%">
+                        <Label text="SAP Module" class="customLabel" />
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newManualWorkLog/module}" items="{/availableRoles}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{}" text="{}" />
+                            </Select>
+                            <Text text="Select module" visible="{= !${/newManualWorkLog/module} }" class="selectFloatPlaceholder" />
+                        </VBox>
                     </VBox>
-                </VBox>
-
-                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
-                    <Label text="Ticket" class="customLabel" required="true" />
-                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                        <Select selectedKey="{/newManualWorkLog/taskId}" items="{/tickets}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                            <core:Item key="{ID}" text="{ticketNo}" />
+                    <VBox width="100%">
+                        <Label text="Activity Type" class="customLabel" />
+                        <Select selectedKey="{/newManualWorkLog/activityType}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Ticket work" text="Ticket Work" />
+                            <core:Item key="Project work" text="Project Work" />
+                            <core:Item key="Documentation" text="Documentation" />
+                            <core:Item key="Testing" text="Testing" />
+                            <core:Item key="Support" text="Support / Monitoring" />
                         </Select>
-                        <Text text="Select ticket" visible="{= !${/newManualWorkLog/taskId} }" class="selectFloatPlaceholder" />
                     </VBox>
-                </VBox>
+                </HBox>
 
-                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
-                    <Label text="Ticket Description" class="customLabel" required="true" />
-                     <TextArea value="{/newManualWorkLog/description}" rows="3" width="100%" class="customInput" placeholder="What did you accomplish?" />
-                    <!-- <Select selectedKey="{/newManualWorkLog/taskId}" items="{path: '/manualTasks'}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                        <core:Item key="{id}" text="{name} ({phaseName})" />
-                    </Select> -->
-                </VBox>
+                <HBox class="dialogFieldRow" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
+                    <VBox width="100%">
+                        <Label text="ITSM Ticket (Incident / CR / Event / Problem)" class="customLabel" />
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newManualWorkLog/ticketId}" items="{/manualTickets}" forceSelection="false" change="onManualTicketChange" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{ticketNo} · {category}" />
+                            </Select>
+                            <Text text="Select ticket (if ticket work)" visible="{= !${/newManualWorkLog/ticketId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Project WBS Task (Optional)" class="customLabel" />
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newManualWorkLog/taskId}" items="{path: '/manualTasks'}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{name} ({phaseName})" />
+                            </Select>
+                            <Text text="Select WBS task" visible="{= !${/newManualWorkLog/taskId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                </HBox>
 
                 <HBox class="dialogFieldRow">
                     <VBox width="100%">
@@ -53,8 +67,8 @@
                         <DatePicker value="{/newManualWorkLog/date}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy" width="100%" class="customInput" />
                     </VBox>
                     <VBox width="100%">
-                        <Label text="Hours Worked" class="customLabel" required="true" />
-                        <Input value="{/newManualWorkLog/hours}" type="Number" placeholder="e.g. 4" width="100%" class="customInput" />
+                        <Label text="Hours Worked (0.25 step, max 24h)" class="customLabel" required="true" />
+                        <Input value="{/newManualWorkLog/hours}" type="Number" placeholder="e.g. 4.5" width="100%" class="customInput" />
                     </VBox>
                 </HBox>
 
@@ -76,8 +90,13 @@
                     </VBox>
                 </VBox>
 
+                <VBox width="100%" class="dialogFieldGroup" visible="{= parseFloat(${/newManualWorkLog/hours}) > 8 }">
+                    <Label text="Overtime / Shift Reason" class="customLabel" />
+                    <Input value="{/newManualWorkLog/overtimeReason}" placeholder="Reason for hours > 8h or weekend shift..." width="100%" class="customInput" />
+                </VBox>
+
                 <VBox width="100%" class="dialogFieldGroup">
-                    <Label text="Notes" class="customLabel" required="true" />
+                    <Label text="Work Summary / Notes" class="customLabel" required="true" />
                     <TextArea value="{/newManualWorkLog/description}" rows="3" width="100%" class="customInput" placeholder="What did you accomplish?" />
                 </VBox>
 

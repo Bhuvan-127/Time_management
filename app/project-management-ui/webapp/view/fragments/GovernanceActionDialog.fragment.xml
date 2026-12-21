@@ -1,0 +1,26 @@
+<core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core">
+    <Dialog id="GovernanceActionDialog" title="{/governanceDialog/title}" contentWidth="32rem">
+        <content>
+            <VBox class="dialogBody">
+                <Text text="{/governanceDialog/subtitle}" class="lightText sapUiSmallMarginBottom" visible="{= !!${/governanceDialog/subtitle} }" />
+
+                <VBox class="dialogFieldGroup" visible="{= !!${/governanceDialog/showInput} }">
+                    <Label text="{/governanceDialog/inputLabel}" required="true" class="customLabel" />
+                    <Input value="{/governanceDialog/inputValue}" placeholder="{/governanceDialog/inputPlaceholder}" width="100%" class="customInput" />
+                </VBox>
+
+                <VBox class="dialogFieldGroup" visible="{= !!${/governanceDialog/showReason} }">
+                    <Label text="{/governanceDialog/reasonLabel}" required="{= !!${/governanceDialog/reasonRequired} }" class="customLabel" />
+                    <TextArea value="{/governanceDialog/reason}" rows="3" width="100%" placeholder="{/governanceDialog/reasonPlaceholder}" class="customInput" />
+                </VBox>
+            </VBox>
+        </content>
+        <footer>
+            <Toolbar>
+                <ToolbarSpacer />
+                <Button text="{/governanceDialog/confirmText}" press="onConfirmGovernanceAction" class="{= ${/governanceDialog/destructive} ? 'customRejectBtn' : 'customPrimaryBtn' }" />
+                <Button text="Cancel" press="onCloseGovernanceActionDialog" class="customCancelBtn" />
+            </Toolbar>
+        </footer>
+    </Dialog>
+</core:FragmentDefinition>

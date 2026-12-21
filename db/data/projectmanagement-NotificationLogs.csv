@@ -1,0 +1,4 @@
+ID,triggerType,recipient_ID,channel,subject,message,status,sentAt,readAt,relatedEntityId
+94000000-0000-4000-8000-000000000001,BillableReleased,R004,Email,Billing Batch BILL-202603-P001 Invoiced,Invoice INV-90012 generated for S/4HANA Core Migration (40.00 hrs).,Read,2026-04-02T10:05:00Z,2026-04-02T10:30:00Z,91000000-0000-4000-8000-000000000001
+94000000-0000-4000-8000-000000000002,Budget80,R004,InApp,P001 ABAP Module Reached 80% Planned Effort,ABAP module reached 80% threshold on S/4HANA Core Migration.,Sent,2026-03-23T12:00:00Z,,P001
+94000000-0000-4000-8000-000000000003,DailyMissing,R002,Teams,Pending Timesheet Draft 2026-04-10,Please complete and submit your weekly timesheet hours.,Sent,2026-04-10T18:00:00Z,,50000000-0000-4000-8000-000000000004

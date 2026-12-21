@@ -1,0 +1,4 @@
+ID,name,costCenter,head_ID,defaultTransferRate
+DEPT-SAP,SAP Functional & ABAP Practice,CC-SAP-100,R004,95.00
+DEPT-BTP,SAP BTP & Cloud Engineering,CC-BTP-200,R001,105.00
+DEPT-BASIS,Basis Security & AMS Ops,CC-AMS-300,R005,85.00

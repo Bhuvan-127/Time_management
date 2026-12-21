@@ -147,25 +147,38 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         assert.equal(manifestRes.json['sap.app'].dataSources.mainService.uri, '/browse/');
     });
 
-    it('exposes OData V4 $metadata with all 13 expected entity sets', async () => {
+    it('exposes OData V4 $metadata with all expected entity sets', async () => {
         const res = await httpJson(app, '/browse/$metadata', {
             headers: { Accept: 'application/xml' }
         });
         assert.equal(res.status, 200);
         const expectedSets = [
+            'Departments',
+            'Customers',
             'Projects',
             'Resources',
             'Allocations',
             'ProjectRoles',
+            'ProjectModules',
+            'BudgetLines',
+            'ShiftDefinitions',
+            'EmployeeRosters',
+            'CalendarsAndLeaves',
             'ResourceRoles',
-            'Templates',
-            'TemplatePhases',
-            'TemplateTasks',
-            'WBSTasks',
+            'ProjectTasks',
             'WorkLogs',
             'Tickets',
+            'Timesheets',
+            'BillingBatches',
+            'ApprovalTasks',
+            'PeriodLocks',
+            'NotificationLogs',
+            'AuditLogs',
             'EDiaryView',
-            'Analytics_Cost_Consumption'
+            'Report_Module_Budget_Actual',
+            'Report_InterDept_Billable',
+            'Report_Ticket_Category_Summary',
+            'ApproverInboxView'
         ];
         for (const entitySet of expectedSets) {
             assert.ok(
@@ -182,28 +195,20 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             allocations,
             projectRoles,
             resourceRoles,
-            templates,
-            templatePhases,
-            templateTasks,
-            wbsTasks,
+            projectTasks,
             workLogs,
             eDiary,
-            tickets,
-            analytics
+            tickets
         ] = await Promise.all([
             httpJson(app, '/browse/Projects'),
             httpJson(app, '/browse/Resources'),
             httpJson(app, '/browse/Allocations'),
             httpJson(app, '/browse/ProjectRoles'),
             httpJson(app, '/browse/ResourceRoles'),
-            httpJson(app, '/browse/Templates'),
-            httpJson(app, '/browse/TemplatePhases'),
-            httpJson(app, '/browse/TemplateTasks'),
-            httpJson(app, '/browse/WBSTasks'),
+            httpJson(app, '/browse/ProjectTasks'),
             httpJson(app, '/browse/WorkLogs'),
             httpJson(app, '/browse/EDiaryView'),
-            httpJson(app, '/browse/Tickets'),
-            httpJson(app, '/browse/Analytics_Cost_Consumption')
+            httpJson(app, '/browse/Tickets')
         ]);
 
         const fs = require('node:fs');
@@ -214,18 +219,16 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
 
         assert.equal(projects.json.value.length, 3);
         assert.equal(resources.json.value.length, expectedResourceCount);
+        assert.ok(resources.json.value.some((r) => r.ID === 'R005'));
         assert.equal(allocations.json.value.length, 7);
         assert.equal(projectRoles.json.value.length, 7);
         assert.equal(resourceRoles.json.value.length, 10);
-        assert.equal(templates.json.value.length, 2);
-        assert.equal(templatePhases.json.value.length, 4);
-        assert.equal(templateTasks.json.value.length, 5);
-        assert.equal(wbsTasks.json.value.length, 7);
+        assert.equal(projectTasks.json.value.length, 7);
         assert.equal(workLogs.json.value.length, 6);
         assert.equal(eDiary.json.value.length, 6);
         assert.equal(tickets.json.value.length, 4);
 
-        const billableEntry = eDiary.json.value.find((row) => row.wbsId !== null);
+        const billableEntry = eDiary.json.value.find((row) => row.taskId !== null);
         assert.ok(billableEntry);
         assert.ok(billableEntry.employeeName);
         assert.ok(billableEntry.taskName);
@@ -233,13 +236,9 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
 
         const nonBillableEntry = eDiary.json.value.find((row) => row.isBillable === false);
         assert.ok(nonBillableEntry);
-        assert.equal(nonBillableEntry.wbsId, null);
+        assert.equal(nonBillableEntry.taskId, null);
         assert.equal(nonBillableEntry.projectName, null);
         assert.ok(nonBillableEntry.employeeName);
-
-        const p1Analytics = analytics.json.value.find((row) => row.projectId === 'P001');
-        assert.ok(p1Analytics);
-        assert.equal(Number(p1Analytics.consumedCost), 45600);
     });
 
     it('supports OData $batch, unquoted UUID PATCH/DELETE, and domain validations', async () => {
@@ -312,37 +311,8 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             body: JSON.stringify({ resource_ID: 'R099', role: 'BTP / CAPM' })
         });
 
-        // 4. Templates -> Phases -> Tasks lifecycle
-        const tplRes = await httpJson(app, '/browse/Templates', {
-            method: 'POST',
-            body: JSON.stringify({ ID: 'TPL_1797414551000', name: 'Smoke Template' })
-        });
-        assert.equal(tplRes.status, 201);
-
-        const phaseRes = await httpJson(app, '/browse/TemplatePhases', {
-            method: 'POST',
-            body: JSON.stringify({
-                template_ID: 'TPL_1797414551000',
-                name: 'Phase 1',
-                sequence: 1
-            })
-        });
-        assert.equal(phaseRes.status, 201);
-
-        const tplTaskRes = await httpJson(app, '/browse/TemplateTasks', {
-            method: 'POST',
-            body: JSON.stringify({
-                phase_ID: phaseRes.json.ID,
-                name: 'Setup Schema',
-                role: 'BTP / CAPM',
-                defaultHours: 8,
-                sequence: 1
-            })
-        });
-        assert.equal(tplTaskRes.status, 201);
-
-        // 5. WBSTasks create + unquoted UUID PATCH (predecessor_ID, reallocation, status)
-        const wbsCreate = await httpJson(app, '/browse/WBSTasks', {
+        // 4. ProjectTasks create + unquoted UUID PATCH (predecessor_ID, reallocation, status)
+        const taskCreate = await httpJson(app, '/browse/ProjectTasks', {
             method: 'POST',
             body: JSON.stringify({
                 project_ID: 'P099',
@@ -358,10 +328,10 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
                 predecessor_ID: '1'
             })
         });
-        assert.equal(wbsCreate.status, 201);
-        const wbsId = wbsCreate.json.ID;
+        assert.equal(taskCreate.status, 201);
+        const taskId = taskCreate.json.ID;
 
-        const wbsPatch = await httpJson(app, `/browse/WBSTasks(${wbsId})`, {
+        const taskPatch = await httpJson(app, `/browse/ProjectTasks(${taskId})`, {
             method: 'PATCH',
             body: JSON.stringify({
                 predecessor_ID: '2',
@@ -369,14 +339,14 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
                 status: 'Working'
             })
         });
-        assert.equal(wbsPatch.status, 200);
-        assert.equal(wbsPatch.json.predecessor_ID, '2');
+        assert.equal(taskPatch.status, 200);
+        assert.equal(taskPatch.json.predecessor_ID, '2');
 
-        // 6. WorkLogs (without project_ID) -> auto-enriches project_ID & appears in EDiaryView
+        // 5. WorkLogs (without project_ID) -> auto-enriches project_ID & appears in EDiaryView
         const logCreate = await httpJson(app, '/browse/WorkLogs', {
             method: 'POST',
             body: JSON.stringify({
-                wbs_ID: wbsId,
+                task_ID: taskId,
                 employee_ID: 'R099',
                 date: '2026-06-02',
                 hours: 2.5,
@@ -397,24 +367,24 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
 
         const eDiaryCheck = await httpJson(
             app,
-            `/browse/EDiaryView?$filter=wbsId eq ${wbsId}`
+            `/browse/EDiaryView?$filter=taskId eq ${taskId}`
         );
         assert.equal(eDiaryCheck.status, 200);
         assert.equal(eDiaryCheck.json.value.length, 1);
         assert.equal(eDiaryCheck.json.value[0].projectName, 'Integration Test Project');
 
-        // 7. Completed task reallocation guard
-        await httpJson(app, `/browse/WBSTasks(${wbsId})`, {
+        // 6. Completed task reallocation guard
+        await httpJson(app, `/browse/ProjectTasks(${taskId})`, {
             method: 'PATCH',
             body: JSON.stringify({ status: 'Completed' })
         });
-        const reallocCompleted = await httpJson(app, `/browse/WBSTasks(${wbsId})`, {
+        const reallocCompleted = await httpJson(app, `/browse/ProjectTasks(${taskId})`, {
             method: 'PATCH',
             body: JSON.stringify({ reallocatedTo_ID: 'R002' })
         });
         assert.equal(reallocCompleted.status, 400);
 
-        // 8. Tickets Create & unquoted UUID DELETE
+        // 7. Tickets Create & unquoted UUID DELETE
         const ticketRes = await httpJson(app, '/browse/Tickets', {
             method: 'POST',
             body: JSON.stringify({
@@ -433,23 +403,18 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         });
         assert.equal(ticketDel.status, 204);
 
-        // 9. Clean up Resource, Template, Project and verify cascade cleanup
+        // 8. Clean up Resource, Project and verify cascade cleanup
         const delRes = await httpJson(app, "/browse/Resources('R099')", { method: 'DELETE' });
         assert.equal(delRes.status, 204);
-
-        const delTpl = await httpJson(app, "/browse/Templates('TPL_1797414551000')", {
-            method: 'DELETE'
-        });
-        assert.equal(delTpl.status, 204);
 
         const delProj = await httpJson(app, "/browse/Projects('P099')", { method: 'DELETE' });
         assert.equal(delProj.status, 204);
 
-        const remainingWbs = await httpJson(app, `/browse/WBSTasks?$filter=project_ID eq 'P099'`);
-        assert.equal(remainingWbs.json.value.length, 0);
+        const remainingTasks = await httpJson(app, `/browse/ProjectTasks?$filter=project_ID eq 'P099'`);
+        assert.equal(remainingTasks.json.value.length, 0);
     });
 
-    it('handles non-billable WorkLogs, Allocations analytics, batch deletes, and CORS preflight', async () => {
+    it('handles non-billable WorkLogs, batch deletes, and CORS preflight', async () => {
         // 1. CORS preflight
         const corsRes = await dispatchToApp(app, 'OPTIONS', '/browse/Projects', {
             headers: { Origin: 'http://localhost:8080' }
@@ -457,11 +422,11 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         assert.equal(corsRes.status, 204);
         assert.equal(corsRes.headers['access-control-allow-origin'], 'http://localhost:8080');
 
-        // 2. Non-billable WorkLog appears in EDiaryView with null wbsId/projectName
+        // 2. Non-billable WorkLog appears in EDiaryView with null taskId/projectName
         const nbRes = await httpJson(app, '/browse/WorkLogs', {
             method: 'POST',
             body: JSON.stringify({
-                wbs_ID: null,
+                task_ID: null,
                 employee_ID: 'R002',
                 date: '2026-06-10',
                 hours: 2.0,
@@ -471,7 +436,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             })
         });
         assert.equal(nbRes.status, 201);
-        assert.equal(nbRes.json.wbs_ID, null);
+        assert.equal(nbRes.json.task_ID, null);
 
         const nbDiary = await httpJson(
             app,
@@ -479,13 +444,13 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         );
         assert.equal(nbDiary.status, 200);
         assert.equal(nbDiary.json.value.length, 1);
-        assert.equal(nbDiary.json.value[0].wbsId, null);
+        assert.equal(nbDiary.json.value[0].taskId, null);
         assert.equal(nbDiary.json.value[0].projectName, null);
         assert.equal(nbDiary.json.value[0].employeeName, 'Priya Nair');
 
         await httpJson(app, `/browse/WorkLogs(${nbRes.json.ID})`, { method: 'DELETE' });
 
-        // 3. Project + Allocation + WBS + Batch delete matching UI onDeleteProjectConfirm
+        // 3. Project + Allocation + ProjectTasks + Batch delete matching UI onDeleteProjectConfirm
         await httpJson(app, '/browse/Projects', {
             method: 'POST',
             body: JSON.stringify({
@@ -504,7 +469,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             method: 'POST',
             body: JSON.stringify({ project_ID: 'P098', resource_ID: 'R001', role: 'ABAP', hours: 50 })
         });
-        const wbsRes = await httpJson(app, '/browse/WBSTasks', {
+        const taskRes = await httpJson(app, '/browse/ProjectTasks', {
             method: 'POST',
             body: JSON.stringify({
                 project_ID: 'P098',
@@ -520,17 +485,13 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             })
         });
 
-        const analyticsRes = await httpJson(app, "/browse/Analytics_Cost_Consumption('P098')");
-        assert.equal(analyticsRes.status, 200);
-        assert.equal(Number(analyticsRes.json.consumedCost), 3500);
-
         const delBatch = await httpJson(app, '/browse/$batch', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({
                 requests: [
                     { id: '1', method: 'DELETE', url: `Allocations(${allocRes.json.ID})` },
-                    { id: '2', method: 'DELETE', url: `WBSTasks(${wbsRes.json.ID})` },
+                    { id: '2', method: 'DELETE', url: `ProjectTasks(${taskRes.json.ID})` },
                     { id: '3', method: 'DELETE', url: `ProjectRoles(${roleRes.json.ID})` },
                     { id: '4', method: 'DELETE', url: "Projects('P098')" }
                 ]
@@ -538,33 +499,6 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         });
         assert.equal(delBatch.status, 200);
         assert.ok(delBatch.json.responses.every((r) => r.status === 204));
-
-        // 4. Template batch delete matching UI onDeleteTemplateConfirm
-        await httpJson(app, '/browse/Templates', {
-            method: 'POST',
-            body: JSON.stringify({ ID: 'TPL_BATCH_DEL', name: 'Batch Del Template' })
-        });
-        const ph = await httpJson(app, '/browse/TemplatePhases', {
-            method: 'POST',
-            body: JSON.stringify({ template_ID: 'TPL_BATCH_DEL', name: 'P1', sequence: 1 })
-        });
-        const tk = await httpJson(app, '/browse/TemplateTasks', {
-            method: 'POST',
-            body: JSON.stringify({ phase_ID: ph.json.ID, name: 'T1', role: 'SD', defaultHours: 8, sequence: 1 })
-        });
-        const tplDelBatch = await httpJson(app, '/browse/$batch', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-                requests: [
-                    { id: '1', method: 'DELETE', url: `TemplateTasks(${tk.json.ID})` },
-                    { id: '2', method: 'DELETE', url: `TemplatePhases(${ph.json.ID})` },
-                    { id: '3', method: 'DELETE', url: "Templates('TPL_BATCH_DEL')" }
-                ]
-            })
-        });
-        assert.equal(tplDelBatch.status, 200);
-        assert.ok(tplDelBatch.json.responses.every((r) => r.status === 204));
 
         // 5. Batch Ticket Import persistence + onBehalfOf_ID update + UI asset check
         const viewXmlRes = await httpJson(app, '/project-management-ui/webapp/view/View1.view.xml');
@@ -644,7 +578,6 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
                 ID: 'P097',
                 name: 'ITSM Mapping Rollout',
                 budget: 50000,
-                estimatedBudget: 62000,
                 startDate: '2026-12-01',
                 endDate: '2026-12-31',
                 scopeModules: 'ABAP, SD',
@@ -658,7 +591,6 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             })
         });
         assert.equal(mapProjRes.status, 201);
-        assert.equal(Number(mapProjRes.json.estimatedBudget), 62000);
         assert.equal(mapProjRes.json.scopeModules, 'ABAP, SD');
         assert.equal(mapProjRes.json.scopeCoverage, 'L2 Support, L3 Support');
         assert.equal(Number(mapProjRes.json.budgetedFtes), 3.5);

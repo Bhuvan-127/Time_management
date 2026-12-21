@@ -1,13 +1,20 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:layout="sap.ui.layout">
-    <Dialog id="CreateResourceDialog" title="{= ${/editingResourceId} ? 'Edit Resource' : 'Define New Resource' }" contentWidth="32rem">
+    <Dialog id="CreateResourceDialog" title="{= ${/editingResourceId} ? 'Edit Resource' : 'Define New Resource' }" contentWidth="38rem">
         <content>
             <VBox class="dialogBody">
-                
+
                 <HBox class="dialogFieldRow">
                     <VBox width="100%">
                         <Label text="Resource Name" required="true" class="customLabel"/>
                         <Input value="{/newResource/name}" placeholder="e.g. John Doe" width="100%" class="customInput" />
                     </VBox>
+                    <VBox width="100%">
+                        <Label text="Email" class="customLabel"/>
+                        <Input value="{/newResource/email}" placeholder="name@enterprise.com" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogThreeColRow">
                     <VBox width="100%">
                         <Label text="Resource Type" required="true" class="customLabel"/>
                         <Select selectedKey="{/newResource/type}" change="onResTypeChange" width="100%" class="customInput forceWhiteSelect">
@@ -15,11 +22,43 @@
                             <core:Item key="Contract" text="Contract" />
                         </Select>
                     </VBox>
+                    <VBox width="100%">
+                        <Label text="Home Department" class="customLabel"/>
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newResource/homeDepartmentId}" items="{path: '/departments', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{name}" />
+                            </Select>
+                            <Text text="Select department" visible="{= !${/newResource/homeDepartmentId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="App Role" class="customLabel"/>
+                        <Select selectedKey="{/newResource/appRole}" forceSelection="false" width="100%" class="customInput forceWhiteSelect">
+                            <core:Item key="Consultant" text="Consultant" />
+                            <core:Item key="Module Lead" text="Module Lead" />
+                            <core:Item key="Project Manager" text="Project Manager" />
+                            <core:Item key="Practice Head" text="Practice Head" />
+                            <core:Item key="PMO" text="PMO" />
+                            <core:Item key="Dept Manager" text="Dept Manager" />
+                            <core:Item key="Admin" text="Admin" />
+                        </Select>
+                    </VBox>
                 </HBox>
-                
+
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Grade / Level" class="customLabel"/>
+                        <Input value="{/newResource/grade}" placeholder="e.g. L4-Senior" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Internal Transfer Rate ($/hr)" class="customLabel"/>
+                        <Input value="{/newResource/transferRate}" type="Number" placeholder="e.g. 95" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+
                 <VBox class="dialogFieldGroup">
                     <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
-                        <Label text="Roles / Titles" required="true" class="customLabel"/>
+                        <Label text="Roles / Modules" required="true" class="customLabel"/>
                         <HBox alignItems="Center">
                             <Input value="{/newCustomRole}" placeholder="New Role..." width="8.5rem" class="customInput textXsInput sapUiTinyMarginEnd" />
                             <Button text="+" press="onAddCustomRole" class="darkGreyBtn" tooltip="Add custom role" />
@@ -27,10 +66,10 @@
                     </HBox>
 
                     <VBox class="rolesCheckboxContainer">
-                        <MultiComboBox 
-                            items="{/availableRoles}" 
-                            selectedKeys="{/newResource/roles}" 
-                            placeholder="Select Roles..." 
+                        <MultiComboBox
+                            items="{/availableRoles}"
+                            selectedKeys="{/newResource/roles}"
+                            placeholder="Select Roles..."
                             width="100%"
                             class="customInput">
                             <core:Item key="{}" text="{}" />

@@ -1,0 +1,5 @@
+ID,name,startTime,endTime,breakMinutes,standardHours,timezone,overtimeMultiplier,weekendMultiplier,holidayMultiplier
+GENERAL,General Business Shift,09:00,18:00,60,8.00,UTC,1.50,2.00,2.00
+EARLY,Early CET Support Shift,06:00,15:00,60,8.00,CET,1.50,2.00,2.00
+LATE,Late Americas Shift,14:00,23:00,60,8.00,EST,1.50,2.00,2.00
+NIGHT,24x7 Overnight Monitoring,22:00,07:00,60,8.00,UTC,1.75,2.00,2.50

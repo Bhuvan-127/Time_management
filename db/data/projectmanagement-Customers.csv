@@ -1,0 +1,4 @@
+ID,name,country,contractRef,poNumber,invoiceTemplateType
+CUST-001,EuroChem Global AG,DE,MSA-EC-2026-01,PO-45009812,Detailed_Ticket
+CUST-002,Pacific Retail Holdings,US,MSA-PR-2026-04,PO-77001420,Standard
+CUST-003,Nordic Manufacturing Plc,SE,MSA-NM-2026-09,PO-91003344,Timesheet_Summary

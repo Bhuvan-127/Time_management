@@ -1769,3 +1769,100 @@ span.ganttBarText {
 .customPadding {
     padding: 16px;
 }
+
+
+/* ============================================================
+   23 Dec Dashboards & 28 Dec Reports / Governance Enhancements
+   ============================================================ */
+
+.poolSharedBadge {
+    display: inline-block;
+    background-color: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 4px;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.72rem !important;
+    font-weight: 600;
+    color: #92400e !important;
+}
+
+.poolDedicatedBadge {
+    display: inline-block;
+    background-color: #e0f2fe;
+    border: 1px solid #bae6fd;
+    border-radius: 4px;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.72rem !important;
+    font-weight: 600;
+    color: #0369a1 !important;
+}
+
+.catBadgeIncident {
+    background-color: #fee2e2;
+    color: #991b1b !important;
+    border: 1px solid #fecaca;
+    border-radius: 4px;
+    padding: 0.12rem 0.45rem;
+    font-size: 0.72rem !important;
+    font-weight: 600;
+}
+
+.catBadgeCR {
+    background-color: #e0e7ff;
+    color: #3730a3 !important;
+    border: 1px solid #c7d2fe;
+    border-radius: 4px;
+    padding: 0.12rem 0.45rem;
+    font-size: 0.72rem !important;
+    font-weight: 600;
+}
+
+.catBadgeEvent {
+    background-color: #ecfdf5;
+    color: #065f46 !important;
+    border: 1px solid #a7f3d0;
+    border-radius: 4px;
+    padding: 0.12rem 0.45rem;
+    font-size: 0.72rem !important;
+    font-weight: 600;
+}
+
+.catBadgeProblem {
+    background-color: #fef3c7;
+    color: #92400e !important;
+    border: 1px solid #fde68a;
+    border-radius: 4px;
+    padding: 0.12rem 0.45rem;
+    font-size: 0.72rem !important;
+    font-weight: 600;
+}
+
+.sectionCard {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.customRejectBtn.sapMBtn {
+    height: auto !important;
+    padding: 0 !important;
+}
+
+.customRejectBtn .sapMBtnInner {
+    background-color: #dc2626 !important;
+    border-color: #dc2626 !important;
+    color: #ffffff !important;
+    border-radius: 6px !important;
+    font-weight: 600 !important;
+}
+
+.customRejectBtn:hover .sapMBtnInner {
+    background-color: #b91c1c !important;
+}
+
+.exportBtnGroup {
+    gap: 0.4rem;
+}

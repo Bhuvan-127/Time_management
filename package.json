@@ -11,7 +11,7 @@
     "start": "cds-serve",
     "watch": "cds watch",
     "deploy": "cds deploy --to sqlite",
-    "test": "node --test test/odata-contract.test.js test/tickets-import.test.js test/filters.test.js"
+    "test": "node --test test/odata-contract.test.js test/tickets-import.test.js test/filters.test.js test/jan8-workflows.test.js"
   },
   "cds": {
     "requires": {

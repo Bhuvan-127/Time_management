@@ -1,0 +1,4 @@
+ID,periodMonth,entryStatus,approvalStatus,cutoffDate,closedBy_ID,reopenedBy_ID,reopenReason
+93000000-0000-4000-8000-000000000001,2026-02,Closed,Closed,2026-03-03,R004,,Month-end billing finalized
+93000000-0000-4000-8000-000000000002,2026-03,Open,Open,2026-04-03,,,
+93000000-0000-4000-8000-000000000003,2026-06,Open,Open,2026-07-03,,,

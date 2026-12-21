@@ -1,5 +1,5 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:layout="sap.ui.layout">
-    <Dialog id="CreateAllocationDialog" title="Allocate Resource to Project" contentWidth="38rem">
+    <Dialog id="CreateAllocationDialog" title="Allocate Resource to Project" contentWidth="48rem">
         <content>
             <VBox class="dialogBody">
                 <VBox class="dialogFieldGroup">
@@ -17,28 +17,27 @@
                     </VBox>
 
                     <VBox class="slotsOuterContainer" visible="{= ${/newAllocation/projectId} !== '' }">
-                        
+
                         <VBox class="capacityInfoBox sapUiSmallMarginBottom" visible="{= ${/selectedProjectCapacity} > 0 }">
                             <HBox>
                                 <core:Icon src="sap-icon://information" class="infoIconColor sapUiTinyMarginEnd sapUiTinyMarginTop" />
                                 <VBox>
-                                    <Text text="Project Capacity: {/selectedProjectCapacity} standard hours." class="boldText infoTextColor" />
-                                    <Text text="Calculated as 8 hrs/day (excluding weekends) from {path: '/selectedProjectStartDate', formatter: '.formatDate'} to {path: '/selectedProjectEndDate', formatter: '.formatDate'}. Hours assigned beyond this are marked as weekend/overhead." class="infoTextColor textXs sapUiTinyMarginTop" />
+                                    <Text text="Project Capacity: {/selectedProjectCapacity} standard hours ({path: '/selectedProjectStartDate', formatter: '.formatDate'} - {path: '/selectedProjectEndDate', formatter: '.formatDate'})." class="boldText infoTextColor" />
+                                    <Text text="Overlapping allocations above 100% require Practice Head Override checked below." class="infoTextColor textXs sapUiTinyMarginTop" />
                                 </VBox>
                             </HBox>
                         </VBox>
 
                         <VBox items="{/newAllocationSlots}">
                             <HBox class="slotRowBox sapUiTinyMarginBottom" alignItems="Center" width="100%" wrap="Wrap">
-                                <ComboBox selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" visible="{customRole}" class="customInput sapUiTinyMarginEnd" width="8rem" placeholder="Role...">
-                                    <!-- Bind to the current simple role value (same pattern as other fragments) -->
+                                <ComboBox selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" visible="{customRole}" class="customInput sapUiTinyMarginEnd" width="7.5rem" placeholder="Role...">
                                     <core:Item key="{}" text="{}" />
                                 </ComboBox>
-                                
-                                <HBox class="greyRolePill sapUiTinyMarginEnd" visible="{= !${customRole} }" width="8rem" alignItems="Center">
+
+                                <HBox class="greyRolePill sapUiTinyMarginEnd" visible="{= !${customRole} }" width="7.5rem" alignItems="Center">
                                     <Text text="{role}" class="boldText rolePillText" wrapping="false" />
                                 </HBox>
-                                
+
                                 <VBox class="selectFloatWrap sapUiTinyMarginEnd" renderType="Bare">
                                     <layoutData><FlexItemData growFactor="1" /></layoutData>
                                     <Select selectedKey="{resourceId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="customInput">
@@ -46,14 +45,16 @@
                                     </Select>
                                     <Text text="Select resource" visible="{= !${resourceId} }" class="selectFloatPlaceholder" />
                                 </VBox>
-                                
-                                <Input value="{hours}" type="Number" class="customInput sapUiTinyMarginEnd" width="4rem" placeholder="Hrs" />
-                                
+
+                                <Input value="{hours}" type="Number" class="customInput sapUiTinyMarginEnd" width="4rem" placeholder="Hrs" tooltip="Allocated Hours" />
+                                <Input value="{allocationPercent}" type="Number" class="customInput sapUiTinyMarginEnd" width="3.8rem" placeholder="%" tooltip="Allocation %" />
+                                <Input value="{rateOverride}" type="Number" class="customInput sapUiTinyMarginEnd" width="4.2rem" placeholder="Rate" tooltip="Billable Rate Override ($/hr)" />
+                                <CheckBox text="Bill" selected="{isBillable}" class="sapUiTinyMarginEnd" tooltip="Billable" />
+                                <CheckBox text="PH Ovr" selected="{practiceHeadOverride}" class="sapUiTinyMarginEnd" tooltip="Practice Head Over-Allocation Override" />
+
                                 <Button icon="sap-icon://delete" type="Transparent" press="onRemoveAllocSlot" visible="{customRole}" class="actionDelete"/>
                             </HBox>
                         </VBox>
-                        
-                        <!-- <Button text="+ Add Additional Slot" press="onAddAllocSlot" type="Transparent" class="lightBlueTextBtn sapUiTinyMarginTop" /> -->
                     </VBox>
                 </VBox>
             </VBox>

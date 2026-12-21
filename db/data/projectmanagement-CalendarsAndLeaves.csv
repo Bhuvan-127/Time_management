@@ -1,0 +1,4 @@
+ID,recordType,country,project_ID,employee_ID,entryDate,hours,leaveType,status
+42000000-0000-4000-8000-000000000001,Holiday,DE,P001,,2026-04-03,8.00,Good Friday,Approved
+42000000-0000-4000-8000-000000000002,Holiday,US,P002,,2026-05-25,8.00,Memorial Day,Approved
+42000000-0000-4000-8000-000000000003,Leave,US,P002,R002,2026-04-17,8.00,Annual Leave,Approved

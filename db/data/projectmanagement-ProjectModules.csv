@@ -1,0 +1,8 @@
+ID,project_ID,moduleCode,moduleName,scopeText,moduleLead_ID,budgetedHours,supportIncident,supportCR,supportEvent,supportProblem,isBillable
+20000000-0000-4000-8000-000000000001,P001,Project Manager,Project Management Office,"Charter, governance, cutover planning",R004,160.00,false,true,false,false,true
+20000000-0000-4000-8000-000000000002,P001,ABAP,ABAP Custom Extensions,"RICEFW, BAdIs, pricing routines, data migration",R001,240.00,true,true,false,true,true
+20000000-0000-4000-8000-000000000003,P001,SD,Sales & Distribution,"Order-to-cash configuration, pricing ZPR0",R003,200.00,true,true,false,false,true
+20000000-0000-4000-8000-000000000004,P002,BTP / CAPM,BTP CAPM Services,"CDS schema, OData V4 APIs, workflow actions",R001,220.00,true,true,false,false,true
+20000000-0000-4000-8000-000000000005,P002,UI5 / Fiori,SAPUI5 Fiori Portal,"Fiori views, analytics charts, bindings",R002,240.00,false,true,false,false,true
+20000000-0000-4000-8000-000000000006,P003,SD,AMS SD L2/L3 Support,"Order management incidents and CRs",R003,120.00,true,true,true,true,true
+20000000-0000-4000-8000-000000000007,P003,Basis / Security,Basis Security & Monitoring,"Auth objects, batch monitoring, L1/L2 AMS",R005,140.00,true,false,true,true,true

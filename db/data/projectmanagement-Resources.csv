@@ -1,6 +1,6 @@
-ID,name,type,salary,officeCost,overheadCost,hourlyRate
-R001,Aarav Sharma,Full Time,120000.00,12000.00,13600.00,70.00
-R002,Priya Nair,Full Time,115000.00,12000.00,10280.00,66.00
-R003,Marcus Vance,Contract,166400.00,0.00,0.00,80.00
-R004,Elena Rostova,Full Time,135000.00,12000.00,19400.00,80.00
-
+ID,name,email,type,grade,appRole,resourcePoolType,homeDepartment_ID,manager_ID,salary,officeCost,overheadCost,hourlyRate,transferRate,status
+R001,Aarav Sharma,aarav.sharma@enterprise.com,Full Time,L4-Senior,Module Lead,SharedPool,DEPT-BTP,R004,120000.00,12000.00,13600.00,70.00,105.00,Active
+R002,Priya Nair,priya.nair@enterprise.com,Full Time,L3-Consultant,Consultant,Dedicated,DEPT-BTP,R001,115000.00,12000.00,10280.00,66.00,95.00,Active
+R003,Marcus Vance,marcus.vance@external.com,Contract,L4-Specialist,Module Lead,SharedPool,DEPT-SAP,R004,166400.00,0.00,0.00,80.00,110.00,Active
+R004,Elena Rostova,elena.rostova@enterprise.com,Full Time,L6-Director,Project Manager,Dedicated,DEPT-SAP,,135000.00,12000.00,19400.00,80.00,125.00,Active
+R005,Vikram Mehta,vikram.mehta@enterprise.com,Full Time,L5-Lead,Practice Head,Dedicated,DEPT-BASIS,R004,124600.00,12000.00,19400.00,75.00,100.00,Active
