@@ -26,4 +26,15 @@ cds.on('bootstrap', (app) => {
     }
 });
 
+// Auto-deploy schema and seed data on first startup if the SQLite database file is uninitialized
+cds.on('served', async () => {
+    if (!cds.db || cds.db.kind !== 'sqlite') return;
+    const existing = await cds.db.run(
+        "SELECT name FROM sqlite_master WHERE (type = 'table' AND name = 'projectmanagement_Projects') OR (type = 'view' AND name = 'ProjectManagerService_Projects')"
+    );
+    if (!existing || existing.length < 2) {
+        await cds.deploy('*').to(cds.db);
+    }
+});
+
 module.exports = cds.server;

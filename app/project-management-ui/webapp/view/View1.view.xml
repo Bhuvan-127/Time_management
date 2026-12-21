@@ -999,8 +999,8 @@
                                     <Table items="{/employeeTasks}" class="customTable" mode="None">
                                         <columns>
                                             <Column><Text text="Project" class="colText"/></Column>
-                                            <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Phase" class="colText"/></Column>
-                                            <Column><Text text="Task" class="colText"/></Column>
+                                            <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Module / Phase" class="colText"/></Column>
+                                            <Column><Text text="Ticket / Task" class="colText"/></Column>
                                             <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Reassignment" class="colText"/></Column>
                                             <Column hAlign="Center" width="5rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Planned" class="colText"/></Column>
                                             <Column hAlign="Center" width="7rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Time Worked" class="colText"/></Column>
@@ -1012,22 +1012,26 @@
                                                 <cells>
                                                     <VBox>
                                                         <Text text="{projectName}" class="boldText" />
-                                                        <Text text="{path: 'startDate', formatter: '.formatDate'} - {path: 'endDate', formatter: '.formatDate'}" class="textXs lightText" />
+                                                        <Text text="{path: 'date', formatter: '.formatDate'}" visible="{= !!${isTicket} }" class="textXs lightText" />
+                                                        <Text text="{path: 'startDate', formatter: '.formatDate'} - {path: 'endDate', formatter: '.formatDate'}" visible="{= !${isTicket} }" class="textXs lightText" />
                                                     </VBox>
                                                     <Text text="{phaseName}" class="lightText textXs" />
-                                                    <Text text="{name}" class="boldText" />
+                                                    <VBox>
+                                                        <Text text="{name}" class="boldText" />
+                                                        <Text text="{ticketDescription}" visible="{= !!${ticketDescription} }" class="textXs lightText" />
+                                                    </VBox>
                                                     <Text text="{reallocationStatusText}" visible="{= !!${reallocationStatusText}}" class="textXs customBlueText" />
                                                     <Text text="{hours} hrs" class="boldText" />
                                                     <VBox alignItems="Center">
                                                         <Text text="{elapsedDisplay}" class="{= ${isOvertime} ? 'boldText textRed' : 'boldText customBlueText'}" />
                                                         <Text text="{= ${isOvertime} ? 'Overtime' : ''}" visible="{isOvertime}" class="textXs textRed" />
                                                     </VBox>
-                                                    <ObjectStatus text="{status}" state="{= ${status} === 'Completed' ? 'Success' : (${status} === 'Working' ? 'Warning' : (${status} === 'Paused' ? 'Information' : 'None'))}" inverted="true" class="customStatusPill" />
+                                                    <ObjectStatus text="{status}" state="{= ${status} === 'Completed' || ${status} === 'Resolved' || ${status} === 'Closed' ? 'Success' : (${status} === 'Working' || ${status} === 'In Progress' ? 'Warning' : (${status} === 'Paused' ? 'Information' : 'None'))}" inverted="true" class="customStatusPill" />
                                                     <HBox justifyContent="Center" alignItems="Center">
                                                         <Button icon="sap-icon://edit" tooltip="Update Progress" press="onEmployeeTaskEditDialog" type="Transparent" class="sapUiTinyMarginEnd" />
-                                                        <Button icon="sap-icon://begin" tooltip="Start" press="onEmployeeTaskStart" type="Accept" enabled="{= !${isReallocatedToSomeoneElse} &amp;&amp; ${status} !== 'Working' &amp;&amp; ${status} !== 'Completed'}" class="sapUiTinyMarginEnd" />
-                                                        <Button icon="sap-icon://pause" tooltip="Pause" press="onEmployeeTaskPause" type="Attention" enabled="{= !${isReallocatedToSomeoneElse} &amp;&amp; ${status} === 'Working'}" class="sapUiTinyMarginEnd" />
-                                                        <Button icon="sap-icon://stop" tooltip="Complete" press="onEmployeeTaskStop" type="Reject" enabled="{= !${isReallocatedToSomeoneElse} &amp;&amp; ${status} !== 'Completed' &amp;&amp; ${status} !== 'Not Started'}" />
+                                                        <Button icon="sap-icon://begin" tooltip="Start" press="onEmployeeTaskStart" type="Accept" enabled="{= !${isReallocatedToSomeoneElse} &amp;&amp; ${status} !== 'Working' &amp;&amp; ${status} !== 'In Progress' &amp;&amp; ${status} !== 'Completed' &amp;&amp; ${status} !== 'Resolved' &amp;&amp; ${status} !== 'Closed'}" class="sapUiTinyMarginEnd" />
+                                                        <Button icon="sap-icon://pause" tooltip="Pause" press="onEmployeeTaskPause" type="Attention" enabled="{= !${isReallocatedToSomeoneElse} &amp;&amp; (${status} === 'Working' || ${status} === 'In Progress')}" class="sapUiTinyMarginEnd" />
+                                                        <Button icon="sap-icon://stop" tooltip="Complete" press="onEmployeeTaskStop" type="Reject" enabled="{= !${isReallocatedToSomeoneElse} &amp;&amp; ${status} !== 'Completed' &amp;&amp; ${status} !== 'Resolved' &amp;&amp; ${status} !== 'Closed' &amp;&amp; ${status} !== 'Not Started' &amp;&amp; ${status} !== 'Open'}" />
                                                     </HBox>
                                                 </cells>
                                             </ColumnListItem>
@@ -1196,7 +1200,7 @@
                                             <Column hAlign="Begin" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Employee" class="colText" wrapping="false" textAlign="Center"/></Column>
                                             <Column hAlign="Begin" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project / Module" class="colText" wrapping="false" textAlign="Center"/></Column>
                                             <Column hAlign="Center" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Ticket / Category" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Begin"><Text text="Task" class="colText" wrapping="false" textAlign="Center"/></Column>
+                                            <Column visible="false" hAlign="Begin"><Text text="Task" class="colText" wrapping="false" textAlign="Center"/></Column>
                                             <Column hAlign="Center" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Approval" class="colText" wrapping="false" textAlign="Center"/></Column>
                                             <Column hAlign="Center" width="8rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Task Status" class="colText" wrapping="false" textAlign="Center"/></Column>
                                             <Column hAlign="Center" width="5rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Hours" class="colText" wrapping="false" textAlign="Center"/></Column>
@@ -1218,7 +1222,7 @@
                                                     <Text text="{taskName}" class="lightText" />
                                                     <ObjectStatus text="{= ${approvalStatus} || 'Draft' }" state="{= ${approvalStatus} === 'Invoiced' || ${approvalStatus} === 'Released' || ${approvalStatus} === 'PMApproved' ? 'Success' : (${approvalStatus} === 'Rejected' ? 'Error' : (${approvalStatus} === 'Submitted' || ${approvalStatus} === 'MLApproved' ? 'Warning' : 'None')) }" />
                                                     <HBox justifyContent="Center">
-                                                        <ObjectStatus text="{status}" state="{= ${status} === 'Completed' ? 'Success' : (${status} === 'Working' ? 'Warning' : (${status} === 'Paused' ? 'Information' : 'None'))}" inverted="true" class="customStatusPill" />
+                                                        <ObjectStatus text="{status}" state="{= ${status} === 'Completed' || ${status} === 'Resolved' || ${status} === 'Closed' ? 'Success' : (${status} === 'Working' || ${status} === 'In Progress' ? 'Warning' : (${status} === 'Paused' ? 'Information' : 'None'))}" inverted="true" class="customStatusPill" />
                                                     </HBox>
                                                     <Text text="{hours}" class="boldText customBlueText" textAlign="Center" width="100%" />
                                                     <HBox justifyContent="Center">
@@ -1322,9 +1326,27 @@
                                 </VBox>
                             </HBox>
 
+                            <!-- Project Selector -->
+                            <VBox class="kpiCard sapUiSmallMarginBottom" style="padding: 1rem;">
+                                <HBox justifyContent="SpaceBetween" alignItems="End" wrap="Wrap" width="100%">
+                                    <HBox alignItems="End" wrap="Wrap" class="ediaryFilterRow">
+                                        <VBox class="sapUiSmallMarginEnd filterFieldWide">
+                                            <Label text="Select Project" class="filterLabel" />
+                                            <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                                                <Select selectedKey="{/ticketSelectedProjectId}" items="{path: '/ticketProjectFilterOptions'}" forceSelection="false" change="onTicketProjectChange" width="100%" class="forceWhiteSelect">
+                                                    <core:Item key="{id}" text="{name}" />
+                                                </Select>
+                                                <Text text="Select project" visible="{= !${/ticketSelectedProjectId} }" class="selectFloatPlaceholder" />
+                                            </VBox>
+                                        </VBox>
+                                        <Button text="Clear" press="onClearTicketProjectFilter" type="Transparent" class="clearBtn" visible="{= !!${/ticketSelectedProjectId} }" />
+                                    </HBox>
+                                </HBox>
+                            </VBox>
+
                             <!-- Tickets Table -->
-                            <VBox class="customPanel" style="overflow-x: auto;" visible="{= ${/tickets}.length > 0}">
-                                <Table items="{/tickets}" class="customTable" mode="None">
+                            <VBox class="customPanel" style="overflow-x: auto;" visible="{= ${/ticketsForDisplay}.length > 0}">
+                                <Table items="{/ticketsForDisplay}" class="customTable" mode="None">
                                     <columns>
                                         <Column width="6.5rem"><Text text="Date" class="colText"/></Column>
                                         <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Category" class="colText"/></Column>
@@ -1366,9 +1388,9 @@
                             </VBox>
 
                             <!-- Empty State -->
-                            <VBox visible="{= ${/tickets}.length === 0 }" class="kpiCard" style="background-color: #f9fafb; padding: 2rem; align-items: center; justify-content: center; min-height: 200px;">
+                            <VBox visible="{= ${/ticketsForDisplay}.length === 0 }" class="kpiCard" style="background-color: #f9fafb; padding: 2rem; align-items: center; justify-content: center; min-height: 200px;">
                                 <core:Icon src="sap-icon://sys-monitor" size="3rem" color="#d1d5db" class="sapUiSmallMarginBottom" />
-                                <Text text="No tickets allocated yet." class="boldText" />
+                                <Text text="{= ${/ticketSelectedProjectId} &amp;&amp; ${/ticketSelectedProjectId} !== '__ALL__' ? 'No tickets allocated for this project yet.' : 'No tickets allocated yet.' }" class="boldText" />
                                 <Text text="Click '+ Add Ticket' or 'Import' to add tickets." class="lightText textXs sapUiTinyMarginTop" />
                             </VBox>
 

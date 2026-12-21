@@ -7,10 +7,15 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function loadView1ControllerPrototype() {
-    const controllerPath = path.resolve(
+    const siblingPath = path.resolve(
         __dirname,
         '../../project-management-ui/webapp/controller/View1.controller.js'
     );
+    const embeddedPath = path.resolve(
+        __dirname,
+        '../app/project-management-ui/webapp/controller/View1.controller.js'
+    );
+    const controllerPath = fs.existsSync(siblingPath) ? siblingPath : embeddedPath;
     const code = fs.readFileSync(controllerPath, 'utf8');
     let proto = null;
 

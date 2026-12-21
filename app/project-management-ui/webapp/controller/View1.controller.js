@@ -154,6 +154,16 @@ sap.ui.define([
                     headers: [],
                     rows: []
                 },
+                ticketImportReviewDialog: {
+                    summaryTitle: "",
+                    hasNewModules: false,
+                    multiProjectModules: false,
+                    addModulesDecision: "add",
+                    newModules: [],
+                    hasUnmatchedResources: false,
+                    unmatchedResources: [],
+                    employeeOptions: []
+                },
                 newResource: { roles: [] },
                 newAllocation: { projectId: "" },
                 newAllocationSlots: [],
@@ -178,6 +188,9 @@ sap.ui.define([
                 rawReportTicketCat: [],
 
                 tickets: [],
+                ticketsForDisplay: [],
+                ticketSelectedProjectId: "",
+                ticketProjectFilterOptions: [{ id: "__ALL__", name: "All" }],
                 ticketCategorySummary: { Incident: 0, ChangeRequest: 0, EventManagement: 0, ProblemManagement: 0 },
                 newTicket: { date: "", category: "Incident", severity: "P3", slaDueDate: "", module: "", ticketNo: "", description: "", priority: "Medium", plannedHours: "", status: "Open", resourceId: "", onBehalfOfId: "" },
 
@@ -621,6 +634,14 @@ sap.ui.define([
                     { id: "__ALL__", name: "All" },
                     ...aResources
                 ]);
+                oViewModel.setProperty("/ticketProjectFilterOptions", [
+                    { id: "__ALL__", name: "All" },
+                    ...aProjects
+                ]);
+                const sSelectedTicketProjId = oViewModel.getProperty("/ticketSelectedProjectId");
+                if (sSelectedTicketProjId && sSelectedTicketProjId !== "__ALL__" && !aProjects.some((p) => p.id === sSelectedTicketProjId)) {
+                    oViewModel.setProperty("/ticketSelectedProjectId", "");
+                }
                 oViewModel.setProperty("/allocations", aAllocations);
                 oViewModel.setProperty("/availableRoles", Array.from(oRoleSet));
                 oViewModel.setProperty("/wbsTasks", aWbsTasks);
@@ -632,6 +653,7 @@ sap.ui.define([
                 this._computeWbsTasks();
                 this._computeTimelineData();
                 this._computeTimesheetData();
+                this._computeTicketsData();
                 if (this.getView().getModel().getProperty("/employeeSelectedResourceId")) {
                     this._computeEmployeeTasks();
                 }
@@ -2861,12 +2883,13 @@ sap.ui.define([
 
             const isAllResources = resourceId === "__ALL__";
             const allTasks = oModel.getProperty("/wbsTasks") || [];
+            const allTickets = oModel.getProperty("/tickets") || [];
             const projects = oModel.getProperty("/projects") || [];
             const workLogs = oModel.getProperty("/workLogs") || [];
             const resources = oModel.getProperty("/resources") || [];
             const timeData = this._getTimeTrackingData();
 
-            const employeeTasks = allTasks
+            const wbsEmployeeTasks = allTasks
                 .filter(t => isAllResources || t.resourceId === resourceId || t.reallocatedToId === resourceId)
                 .map(t => {
                     const proj = projects.find(p => p.id === t.projectId);
@@ -2905,6 +2928,8 @@ sap.ui.define([
 
                     return {
                         ...t,
+                        isTicket: false,
+                        ticketDescription: "",
                         projectName: proj ? proj.name : "Unknown",
                         reallocationStatusText: reallocationStatusText,
                         isReallocatedToSomeoneElse: isReallocatedToSomeoneElse,
@@ -2917,13 +2942,78 @@ sap.ui.define([
                     };
                 });
 
+            const ticketEmployeeTasks = allTickets
+                .filter(t => isAllResources || t.resourceId === resourceId || t.onBehalfOfId === resourceId)
+                .map(t => {
+                    const proj = projects.find(p => p.id === t.projectId);
+                    let reallocationStatusText = "";
+
+                    if (t.onBehalfOfId && t.onBehalfOfId !== t.resourceId) {
+                        const behalfRes = resources.find(r => r.id === t.onBehalfOfId);
+                        const ownerRes = resources.find(r => r.id === t.resourceId);
+                        if (!isAllResources && t.onBehalfOfId === resourceId && t.resourceId !== resourceId) {
+                            reallocationStatusText = "Assigned To: " + (ownerRes ? ownerRes.name : (t.resourceName || "Unassigned"));
+                        } else {
+                            reallocationStatusText = "On Behalf Of: " + (behalfRes ? behalfRes.name : (t.onBehalfOfName || "Unknown"));
+                        }
+                    } else if (isAllResources && !t.resourceId && !t.onBehalfOfId) {
+                        reallocationStatusText = "Unassigned";
+                    }
+
+                    const dbHours = workLogs
+                        .filter(wl => wl.ticket_ID === t.id && (isAllResources || wl.employee_ID === resourceId))
+                        .reduce((s, wl) => s + (wl.hours || 0), 0);
+
+                    const td = timeData[t.id] || {};
+                    const unloggedHours = td.workedHours || 0;
+                    const startedAt = td.startedAt || null;
+                    const ticketStatus = t.status || "Open";
+
+                    let liveHours = dbHours + unloggedHours;
+                    if (startedAt && (ticketStatus === "Working" || ticketStatus === "In Progress")) {
+                        liveHours += (Date.now() - startedAt) / 3600000;
+                    }
+
+                    const plannedHrs = Number(t.plannedHours) || 0;
+                    return {
+                        id: t.id,
+                        isTicket: true,
+                        ticketNo: t.ticketNo || "",
+                        ticketDescription: t.ticketNo ? (t.description || "") : "",
+                        projectId: t.projectId || "",
+                        projectName: proj ? proj.name : (t.projectName || "Unknown"),
+                        date: t.date || "",
+                        startDate: t.date || "",
+                        endDate: t.date || "",
+                        phaseName: t.module || "—",
+                        name: t.ticketNo || t.description || "Ticket",
+                        resourceId: t.resourceId || "",
+                        reallocatedToId: t.onBehalfOfId || "",
+                        onBehalfOfId: t.onBehalfOfId || "",
+                        hours: plannedHrs,
+                        status: ticketStatus,
+                        reallocationStatusText: reallocationStatusText,
+                        isReallocatedToSomeoneElse: false,
+                        workedHours: liveHours,
+                        liveWorkedHours: Math.round(liveHours * 100) / 100,
+                        elapsedDisplay: this._formatElapsed(liveHours),
+                        startedAt: startedAt,
+                        progressPercent: plannedHrs > 0 ? Math.min(100, Math.round((liveHours / plannedHrs) * 100)) : 0,
+                        isOvertime: plannedHrs > 0 && liveHours > plannedHrs
+                    };
+                });
+
+            const employeeTasks = [...wbsEmployeeTasks, ...ticketEmployeeTasks];
             oModel.setProperty("/employeeTasks", employeeTasks);
 
+            const isDoneStatus = (s) => s === "Completed" || s === "Resolved" || s === "Closed";
+            const isActiveStatus = (s) => s === "Working" || s === "In Progress";
+
             // Compute summary
-            const totalPlannedHours = employeeTasks.reduce((s, t) => s + (t.hours || 0), 0);
+            const totalPlannedHours = employeeTasks.reduce((s, t) => s + (Number(t.hours) || 0), 0);
             const totalWorkedHours = employeeTasks.reduce((s, t) => s + (t.liveWorkedHours || 0), 0);
-            const completedCount = employeeTasks.filter(t => t.status === "Completed").length;
-            const inProgressCount = employeeTasks.filter(t => t.status === "Working").length;
+            const completedCount = employeeTasks.filter(t => isDoneStatus(t.status)).length;
+            const inProgressCount = employeeTasks.filter(t => isActiveStatus(t.status)).length;
             const totalCount = employeeTasks.length;
 
             const nonBillableLogs = workLogs.filter(wl => (isAllResources || wl.employee_ID === resourceId) && wl.isBillable === false);
@@ -2940,7 +3030,7 @@ sap.ui.define([
                 totalNonBillableHours: totalNonBillableHours
             });
 
-            if (employeeTasks.some(t => t.status === "Working")) {
+            if (employeeTasks.some(t => isActiveStatus(t.status))) {
                 this._startEmployeeTimer();
             } else {
                 this._stopEmployeeTimer();
@@ -2988,9 +3078,16 @@ sap.ui.define([
                 timeData[task.id] = { workedHours: 0, startedAt: null };
             }
 
-            if (sNewStatus === "Working") {
+            const bIsTicket = Boolean(task.isTicket);
+            let sEffectiveStatus = sNewStatus;
+            if (bIsTicket) {
+                if (sNewStatus === "Working") sEffectiveStatus = "In Progress";
+                else if (sNewStatus === "Completed") sEffectiveStatus = "Resolved";
+            }
+
+            if (sNewStatus === "Working" || sNewStatus === "In Progress") {
                 timeData[task.id].startedAt = now;
-            } else if (sNewStatus === "Paused" || sNewStatus === "Completed") {
+            } else if (sNewStatus === "Paused" || sNewStatus === "Completed" || sNewStatus === "Resolved" || sNewStatus === "Closed") {
                 if (timeData[task.id].startedAt) {
                     const elapsed = (now - timeData[task.id].startedAt) / 3600000;
                     timeData[task.id].workedHours = (timeData[task.id].workedHours || 0) + elapsed;
@@ -3004,24 +3101,39 @@ sap.ui.define([
             const employeeTasks = oModel.getProperty("/employeeTasks") || [];
             const empIdx = employeeTasks.findIndex(t => t.id === task.id);
             if (empIdx > -1) {
-                employeeTasks[empIdx].status = sNewStatus;
+                employeeTasks[empIdx].status = sEffectiveStatus;
                 oModel.setProperty("/employeeTasks", [...employeeTasks]);
             }
 
-            const allTasks = oModel.getProperty("/wbsTasks") || [];
-            const mainIdx = allTasks.findIndex(t => t.id === task.id);
-            if (mainIdx > -1) {
-                allTasks[mainIdx].status = sNewStatus;
-                oModel.setProperty("/wbsTasks", allTasks);
+            if (bIsTicket) {
+                const allTickets = oModel.getProperty("/tickets") || [];
+                const tIdx = allTickets.findIndex(t => t.id === task.id);
+                if (tIdx > -1) {
+                    allTickets[tIdx].status = sEffectiveStatus;
+                    oModel.setProperty("/tickets", [...allTickets]);
+                    this._computeTicketsData();
+                }
+            } else {
+                const allTasks = oModel.getProperty("/wbsTasks") || [];
+                const mainIdx = allTasks.findIndex(t => t.id === task.id);
+                if (mainIdx > -1) {
+                    allTasks[mainIdx].status = sEffectiveStatus;
+                    oModel.setProperty("/wbsTasks", allTasks);
+                }
             }
 
             const oODataModel = this._getODataModel();
+            const sEntityPath = bIsTicket ? ("/Tickets(" + task.id + ")") : ("/ProjectTasks(" + task.id + ")");
             try {
-                const oCtx = oODataModel.bindContext("/ProjectTasks(" + task.id + ")").getBoundContext();
-                oCtx.setProperty("status", sNewStatus);
+                const oBinding = oODataModel.bindContext(sEntityPath);
+                if (typeof oBinding.requestObject === "function") {
+                    await oBinding.requestObject();
+                }
+                const oCtx = oBinding.getBoundContext();
+                oCtx.setProperty("status", sEffectiveStatus);
                 await oODataModel.submitBatch(BATCH_GROUP);
             } catch (e) {
-                console.error("Error updating task status", e);
+                console.error("Error updating task/ticket status", e);
             }
             this._computeEmployeeTasks();
             this._computeTimesheetData();
@@ -3030,16 +3142,24 @@ sap.ui.define([
 
 
         onEmployeeTaskEditDialog: function (oEvent) {
-            const task = oEvent.getSource().getBindingContext().getObject();
+            const task = Object.assign({}, oEvent.getSource().getBindingContext().getObject());
             const oModel = this.getView().getModel();
             
-            // Find existing work log for this task
             const workLogs = oModel.getProperty("/workLogs") || [];
             const selectedEmployeeId = oModel.getProperty("/employeeSelectedResourceId");
             const employeeId = (selectedEmployeeId && selectedEmployeeId !== "__ALL__")
                 ? selectedEmployeeId
-                : (task.reallocatedToId || task.resourceId);
-            const existingLogs = workLogs.filter(wl => wl.task_ID === task.id && wl.employee_ID === employeeId);
+                : (task.isTicket ? (task.resourceId || task.onBehalfOfId) : (task.reallocatedToId || task.resourceId));
+
+            if (!employeeId) {
+                sap.m.MessageToast.show("Please select a resource or assign an employee to this ticket before logging work.");
+                return;
+            }
+
+            const existingLogs = workLogs.filter(wl =>
+                (task.isTicket ? wl.ticket_ID === task.id : wl.task_ID === task.id) &&
+                wl.employee_ID === employeeId
+            );
             existingLogs.sort((a, b) => new Date(b.date) - new Date(a.date));
             const latestLog = existingLogs[0];
 
@@ -3048,7 +3168,7 @@ sap.ui.define([
             task.existingLogId = latestLog ? (latestLog.ID || latestLog.id) : null;
             task.resolvedEmployeeId = employeeId;
 
-            this.getView().getModel().setProperty("/editingEmployeeTask", Object.assign({}, task));
+            this.getView().getModel().setProperty("/editingEmployeeTask", task);
             this._openDialog("EditEmployeeTask");
         },
 
@@ -3065,16 +3185,29 @@ sap.ui.define([
                 return;
             }
 
+            const sEmployeeId = editedTask.resolvedEmployeeId || oModel.getProperty("/employeeSelectedResourceId");
+            if (!sEmployeeId || sEmployeeId === "__ALL__") {
+                sap.m.MessageToast.show("Please select a specific employee before logging work");
+                return;
+            }
+
             const oODataModel = this._getODataModel();
             try {
                 if (editedTask.existingLogId) {
-                    const oBoundCtx = oODataModel.bindContext("/WorkLogs(" + editedTask.existingLogId + ")").getBoundContext();
+                    const oBinding = oODataModel.bindContext("/WorkLogs(" + editedTask.existingLogId + ")");
+                    if (typeof oBinding.requestObject === "function") {
+                        await oBinding.requestObject();
+                    }
+                    const oBoundCtx = oBinding.getBoundContext();
                     oBoundCtx.setProperty("hours", parseFloat(editedTask.logHours) || 0);
                     oBoundCtx.setProperty("description", editedTask.logDescription);
                 } else {
                     this._createEntry(oODataModel, "/WorkLogs", {
-                        task_ID: editedTask.id,
-                        employee_ID: editedTask.resolvedEmployeeId || oModel.getProperty("/employeeSelectedResourceId"),
+                        project_ID: editedTask.projectId || null,
+                        task_ID: editedTask.isTicket ? null : editedTask.id,
+                        ticket_ID: editedTask.isTicket ? editedTask.id : null,
+                        activityType: editedTask.isTicket ? "Ticket work" : "Project work",
+                        employee_ID: sEmployeeId,
                         date: this._formatDateForOData(new Date()),
                         hours: parseFloat(editedTask.logHours) || 0,
                         isBillable: true,
@@ -3138,7 +3271,7 @@ sap.ui.define([
             const selectedEmpId = oModel.getProperty("/employeeSelectedResourceId");
             const activeEmployeeId = (selectedEmpId && selectedEmpId !== "__ALL__")
                 ? selectedEmpId
-                : (task.reallocatedToId || task.resourceId);
+                : (task.isTicket ? (task.resourceId || task.onBehalfOfId) : (task.reallocatedToId || task.resourceId));
             const resources = oModel.getProperty("/resources") || [];
             const activeEmp = resources.find(r => r.id === activeEmployeeId);
 
@@ -3146,12 +3279,14 @@ sap.ui.define([
             oModel.setProperty("/manualTickets", allTickets.filter(t => t.projectId === task.projectId));
 
             oModel.setProperty("/newWorkLog", {
-                taskId: task.id, // Keep track of the task ID 
+                taskId: task.isTicket ? null : task.id,
+                isTicket: Boolean(task.isTicket),
+                itemId: task.id,
                 taskName: task.name,
                 projectName: task.projectName,
                 projectId: task.projectId,
-                ticketId: "",
-                activityType: "Project work",
+                ticketId: task.isTicket ? task.id : "",
+                activityType: task.isTicket ? "Ticket work" : "Project work",
                 employeeId: activeEmployeeId,
                 employeeName: activeEmp ? activeEmp.name : activeEmployeeId,
                 date: todayStr,
@@ -3177,9 +3312,9 @@ sap.ui.define([
             try {
                 this._createEntry(oODataModel, "/WorkLogs", {
                     project_ID: wl.projectId,
-                    task_ID: wl.taskId,
-                    ticket_ID: wl.ticketId || null,
-                    activityType: wl.activityType || "Project work",
+                    task_ID: wl.isTicket ? null : wl.taskId,
+                    ticket_ID: wl.isTicket ? (wl.ticketId || wl.itemId) : (wl.ticketId || null),
+                    activityType: wl.activityType || (wl.isTicket ? "Ticket work" : "Project work"),
                     employee_ID: wl.employeeId,
                     date: this._formatDateForOData(wl.date),
                     hours: parseFloat(wl.hours) || 0,
@@ -3190,15 +3325,18 @@ sap.ui.define([
 
                 await oODataModel.submitBatch(BATCH_GROUP);
 
-                // Clear out local timer if it was logged
+                const sTimerKey = wl.itemId || wl.taskId || wl.ticketId;
                 const timeData = this._getTimeTrackingData();
-                if (timeData[wl.taskId]) {
-                    timeData[wl.taskId].workedHours = 0; // Reset it since it's now in the database
+                if (sTimerKey && timeData[sTimerKey]) {
+                    timeData[sTimerKey].workedHours = 0;
                     this._saveTimeTrackingData(timeData);
                 }
 
                 this.byId("LogWorkDialog").close();
-                this._updateEmployeeTaskStatus({ id: wl.taskId }, "Completed");
+                await this._updateEmployeeTaskStatus(
+                    { id: sTimerKey, isTicket: Boolean(wl.isTicket) },
+                    wl.isTicket ? "Resolved" : "Completed"
+                );
 
                 sap.m.MessageToast.show("Work entry logged successfully");
                 await this._loadBackendData();
@@ -3376,19 +3514,31 @@ sap.ui.define([
             const oModel = this.getView().getModel();
             const eDiaryData = oModel.getProperty("/eDiaryView") || [];
             const wbsTasks = oModel.getProperty("/wbsTasks") || [];
+            const tickets = oModel.getProperty("/tickets") || [];
             const projects = oModel.getProperty("/projects") || [];
             const resources = oModel.getProperty("/resources") || [];
             const filters = oModel.getProperty("/timesheetFilters") || {};
 
-            let enriched = [...eDiaryData];
+            let enriched = eDiaryData.map(log => Object.assign({}, log));
 
             // 1. Inject status into existing logs
             enriched.forEach(log => {
                 log.reallocationStatusText = "";
-                if (!log.taskId) {
-                    log.status = "None"; // Or whatever fits non-billable
-                    log.projectName = "NA";
+                if (!log.taskId && !log.ticketId) {
+                    log.status = "None";
+                    log.projectName = log.projectName || "NA";
                     log.taskName = "NA";
+                } else if (log.ticketId) {
+                    const matchedTicket = tickets.find(t => t.id === log.ticketId);
+                    log.ticketNo = log.ticketNo || (matchedTicket && matchedTicket.ticketNo) || "";
+                    log.ticketCategory = log.ticketCategory || (matchedTicket && matchedTicket.category) || "Incident";
+                    log.module = log.module || (matchedTicket && matchedTicket.module) || "";
+                    log.taskName = log.ticketNo || log.taskName || "NA";
+                    log.status = matchedTicket ? (matchedTicket.status || "Open") : "Open";
+                    if (matchedTicket && matchedTicket.onBehalfOfId && matchedTicket.onBehalfOfId !== matchedTicket.resourceId) {
+                        const behalfRes = resources.find(r => r.id === matchedTicket.onBehalfOfId);
+                        log.reallocationStatusText = "On Behalf Of: " + (behalfRes ? behalfRes.name : (matchedTicket.onBehalfOfName || "Unknown"));
+                    }
                 } else {
                     const matchedTask = wbsTasks.find(t => t.id === log.taskId);
                     log.status = matchedTask ? matchedTask.status : "Unknown";
@@ -3406,7 +3556,7 @@ sap.ui.define([
             });
 
             // 2. Add 'dummy' log rows for assigned tasks that don't have any WorkLogs yet so they show up as 'Not Started' etc.
-            const tasksWithLogs = new Set(enriched.map(log => log.taskId));
+            const tasksWithLogs = new Set(enriched.map(log => log.taskId).filter(Boolean));
             const assignedTasks = wbsTasks.filter(t => t.resourceId);
 
             assignedTasks.forEach(task => {
@@ -3422,7 +3572,7 @@ sap.ui.define([
 
                     enriched.push({
                         id: "dummy_" + task.id,
-                        date: "", // No date since no work logged
+                        date: "",
                         hours: 0,
                         isBillable: true,
                         nonBillableType: "",
@@ -3436,6 +3586,45 @@ sap.ui.define([
                         projectName: proj ? proj.name : task.projectId,
                         status: task.status || "Not Started",
                         reallocationStatusText: dummyReallocStr
+                    });
+                }
+            });
+
+            // 3. Add rows for imported/allocated Tickets that don't have any WorkLogs yet
+            const ticketsWithLogs = new Set(enriched.map(log => log.ticketId).filter(Boolean));
+            tickets.forEach(ticket => {
+                if (!ticketsWithLogs.has(ticket.id)) {
+                    const proj = projects.find(p => p.id === ticket.projectId);
+                    const primaryResId = ticket.resourceId || ticket.onBehalfOfId || "";
+                    const res = primaryResId ? resources.find(r => r.id === primaryResId) : null;
+
+                    let ticketReallocStr = "";
+                    if (ticket.onBehalfOfId && ticket.onBehalfOfId !== ticket.resourceId) {
+                        const behalfRes = resources.find(r => r.id === ticket.onBehalfOfId);
+                        ticketReallocStr = "On Behalf Of: " + (behalfRes ? behalfRes.name : (ticket.onBehalfOfName || "Unknown"));
+                    }
+
+                    enriched.push({
+                        id: "dummy_ticket_" + ticket.id,
+                        date: ticket.date || "",
+                        hours: 0,
+                        isBillable: true,
+                        nonBillableType: "",
+                        description: ticket.description || "",
+                        employeeId: primaryResId,
+                        employeeName: res ? res.name : (ticket.resourceName || "Unassigned"),
+                        taskId: null,
+                        ticketId: ticket.id,
+                        ticketNo: ticket.ticketNo || "",
+                        ticketCategory: ticket.category || "Incident",
+                        module: ticket.module || "",
+                        taskName: ticket.ticketNo || ticket.description || "",
+                        phaseName: ticket.module || "",
+                        projectId: ticket.projectId || "",
+                        projectName: proj ? proj.name : (ticket.projectName || ticket.projectId || "NA"),
+                        status: ticket.status || "Open",
+                        approvalStatus: "Draft",
+                        reallocationStatusText: ticketReallocStr
                     });
                 }
             });
@@ -3669,14 +3858,41 @@ sap.ui.define([
         },
 
         // --- Tickets Allocation Logic ---
+        _getSelectedTicketProjectId: function () {
+            const oModel = this.getView() && this.getView().getModel();
+            const rawProjId = oModel && oModel.getProperty ? oModel.getProperty("/ticketSelectedProjectId") : "";
+            const sProjId = typeof rawProjId === "string" ? rawProjId.trim() : "";
+            return !sProjId || sProjId === "__ALL__" ? "" : sProjId;
+        },
+
+        _computeTicketsData: function () {
+            const oModel = this.getView().getModel();
+            const aTickets = oModel.getProperty("/tickets") || [];
+            const sProjId = this._getSelectedTicketProjectId();
+            const aFiltered = sProjId
+                ? aTickets.filter((t) => t.projectId === sProjId)
+                : [...aTickets];
+            oModel.setProperty("/ticketsForDisplay", aFiltered);
+        },
+
+        onTicketProjectChange: function () {
+            this._computeTicketsData();
+        },
+
+        onClearTicketProjectFilter: function () {
+            this.getView().getModel().setProperty("/ticketSelectedProjectId", "");
+            this._computeTicketsData();
+        },
+
         onOpenAddTicketDialog: function () {
             const oModel = this.getView().getModel();
+            const sPreselectedProjectId = this._getSelectedTicketProjectId();
             oModel.setProperty("/newTicket", {
                 date: this._formatDateForOData(new Date()),
                 category: "Incident",
                 severity: "P3",
                 slaDueDate: "",
-                projectId: "",
+                projectId: sPreselectedProjectId,
                 priority: "Medium",
                 plannedHours: "",
                 status: "Open",
@@ -3756,10 +3972,16 @@ sap.ui.define([
             const aResources = oModel.getProperty("/resources") || [];
             const res = aResources.find(r => r.id === sSelectedKey);
             
-            if (res) {
-                oModel.setProperty(sPath + "/onBehalfOfName", res.name);
-            } else {
-                oModel.setProperty(sPath + "/onBehalfOfName", "");
+            const sNewOnBehalfName = res ? res.name : "";
+            oModel.setProperty(sPath + "/onBehalfOfName", sNewOnBehalfName);
+
+            if (oTicket && oTicket.id) {
+                const aAllTickets = oModel.getProperty("/tickets") || [];
+                const oMasterTicket = aAllTickets.find(t => t.id === oTicket.id);
+                if (oMasterTicket) {
+                    oMasterTicket.onBehalfOfId = sSelectedKey || "";
+                    oMasterTicket.onBehalfOfName = sNewOnBehalfName;
+                }
             }
 
             if (oTicket && oTicket.id) {
@@ -3770,6 +3992,10 @@ sap.ui.define([
                     const oBoundCtx = oBinding.getBoundContext();
                     oBoundCtx.setProperty("onBehalfOf_ID", sSelectedKey || null);
                     await oODataModel.submitBatch(BATCH_GROUP);
+                    this._computeTimesheetData();
+                    if (oModel.getProperty("/employeeSelectedResourceId")) {
+                        this._computeEmployeeTasks();
+                    }
                     MessageToast.show("Ticket updated");
                 } catch (e) {
                     console.error("Error updating ticket onBehalfOf", e);
@@ -4144,7 +4370,9 @@ sap.ui.define([
                 return { id: p.id, label: `${p.id} - ${p.name}${sMatchTag}` };
             });
 
-            const sDefaultProjId = (aMatchedEntries && aMatchedEntries[0] && aMatchedEntries[0].project.id)
+            const sActiveTabProjId = this._getSelectedTicketProjectId();
+            const sDefaultProjId = (sActiveTabProjId && aProjects.some((p) => p.id === sActiveTabProjId) ? sActiveTabProjId : "")
+                || (aMatchedEntries && aMatchedEntries[0] && aMatchedEntries[0].project.id)
                 || aProjects[0].id;
 
             let sHelper = "Select which project should receive these imported tickets.";
@@ -4218,7 +4446,7 @@ sap.ui.define([
             const oMapping = oProj ? oProj.ticketMapping : null;
 
             this.onCloseSelectImportProjectDialog();
-            await this._processImportedTickets(oImportDlg.rows || [], sProjId, oMapping);
+            await this._reviewOrProcessImportedTickets(oImportDlg.rows || [], sProjId, oMapping);
         },
 
         _handleImportedTicketsSpreadsheet: async function (oParsed) {
@@ -4234,17 +4462,18 @@ sap.ui.define([
                 ? oParsed.headers
                 : Object.keys(aRows[0] || {});
 
+            const sActiveTabProjId = this._getSelectedTicketProjectId();
             const bHasExplicitProject = aRows.some((r) =>
                 this._findColumnValue(r, ["project name", "project", "project id", "project_id", "projectname"]) !== ""
             );
             if (bHasExplicitProject) {
-                await this._processImportedTickets(aRows);
+                await this._reviewOrProcessImportedTickets(aRows, sActiveTabProjId || undefined);
                 return;
             }
 
             const aMatched = this._findProjectsMatchingHeaders(aHeaders, aProjects);
-            if (aMatched.length === 1) {
-                await this._processImportedTickets(aRows, aMatched[0].project.id, aMatched[0].ticketMapping);
+            if (aMatched.length === 1 && (!sActiveTabProjId || aMatched[0].project.id === sActiveTabProjId)) {
+                await this._reviewOrProcessImportedTickets(aRows, aMatched[0].project.id, aMatched[0].ticketMapping);
                 return;
             }
 
@@ -4260,20 +4489,56 @@ sap.ui.define([
             });
         },
 
-        _processImportedTickets: async function(dataArray, sDefaultProjectId, oExplicitMapping) {
+        _buildTicketImportPlan: function (dataArray, sDefaultProjectId, oExplicitMapping) {
             const oModel = this.getView().getModel();
             const aProjects = oModel.getProperty("/projects") || [];
             const aResources = oModel.getProperty("/resources") || [];
-            const oODataModel = this._getODataModel();
             const oDefaultProj = sDefaultProjectId ? aProjects.find((p) => p.id === sDefaultProjectId) : null;
             const oExplicitParsed = oExplicitMapping ? this._parseTicketMapping(oExplicitMapping) : null;
 
-            let iCount = 0;
+            const mExistingRolesByProject = {};
+            aProjects.forEach((p) => {
+                const roleSet = new Set();
+                (p.requiredRoles || []).forEach((r) => {
+                    const roleName = (r && typeof r === "object" ? r.role : r) || "";
+                    const norm = String(roleName).trim().toLowerCase();
+                    if (norm) {
+                        roleSet.add(norm);
+                    }
+                });
+                mExistingRolesByProject[p.id] = roleSet;
+            });
 
-            (dataArray || []).forEach(row => {
+            const aItems = [];
+            const mNewModules = new Map();
+            const mUnmatchedResources = new Map();
+
+            const trackUnmatched = (rawStr, matchObj, seenInRow) => {
+                const clean = String(rawStr || "").trim();
+                if (!clean || matchObj) {
+                    return "";
+                }
+                const norm = clean.toLowerCase();
+                if (!mUnmatchedResources.has(norm)) {
+                    mUnmatchedResources.set(norm, {
+                        normKey: norm,
+                        rawName: clean,
+                        ticketCount: 0,
+                        mappedResourceId: "",
+                        comboValue: ""
+                    });
+                }
+                if (!seenInRow.has(norm)) {
+                    mUnmatchedResources.get(norm).ticketCount += 1;
+                    seenInRow.add(norm);
+                }
+                return norm;
+            };
+
+            (dataArray || []).forEach((row) => {
                 const projectStr = this._findColumnValue(row, ["project name", "project", "project id", "project_id", "projectname"]);
                 const projMatch = projectStr
-                    ? aProjects.find(p =>
+                    ? aProjects.find((p) =>
                         (p.id && p.id.toLowerCase() === projectStr.toLowerCase()) ||
                         (p.name && p.name.toLowerCase() === projectStr.toLowerCase()))
                     : oDefaultProj;
@@ -4299,11 +4564,13 @@ sap.ui.define([
                 const resMatch = this._resolveMatchingResource(resourceStr, aResources);
                 const behalfMatch = this._resolveMatchingResource(onBehalfStr, aResources);
                 const priority = this._normalizeImportedPriority(priorityRaw);
+                const cleanModule = String(module || "").trim().substring(0, 100);
+                const targetProj = projMatch || oDefaultProj;
 
                 const oPayload = {
-                    project_ID: projMatch ? projMatch.id : (sDefaultProjectId || null),
+                    project_ID: targetProj ? targetProj.id : (sDefaultProjectId || null),
                     date: this._parseImportedTicketDate(dateRaw),
-                    module: String(module || "").substring(0, 100),
+                    module: cleanModule,
                     ticketNo: String(ticketNo || "").substring(0, 50),
                     description: String(desc || "").substring(0, 500),
                     priority: priority,
@@ -4319,24 +4586,255 @@ sap.ui.define([
                     oPayload.status = String(statusStr || "Open").substring(0, 40);
                 }
 
-                this._createEntry(oODataModel, "/Tickets", oPayload);
-                iCount++;
+                if (targetProj && cleanModule) {
+                    const normMod = cleanModule.toLowerCase();
+                    const existingSet = mExistingRolesByProject[targetProj.id] || new Set();
+                    if (!existingSet.has(normMod)) {
+                        const modKey = targetProj.id + "::" + normMod;
+                        if (!mNewModules.has(modKey)) {
+                            mNewModules.set(modKey, {
+                                key: modKey,
+                                projectId: targetProj.id,
+                                projectName: targetProj.name || targetProj.id,
+                                module: cleanModule,
+                                ticketCount: 0,
+                                selected: true
+                            });
+                        }
+                        mNewModules.get(modKey).ticketCount += 1;
+                    }
+                }
+
+                const seenInRow = new Set();
+                const rawResourceNorm = trackUnmatched(resourceStr, resMatch, seenInRow);
+                const rawOnBehalfNorm = trackUnmatched(onBehalfStr, behalfMatch, seenInRow);
+
+                aItems.push({
+                    payload: oPayload,
+                    rawResourceNorm: rawResourceNorm,
+                    rawOnBehalfNorm: rawOnBehalfNorm
+                });
             });
 
-            if (iCount === 0) {
+            return {
+                items: aItems,
+                defaultProject: oDefaultProj,
+                newModules: Array.from(mNewModules.values()),
+                unmatchedResources: Array.from(mUnmatchedResources.values())
+            };
+        },
+
+        _reviewOrProcessImportedTickets: async function (dataArray, sDefaultProjectId, oExplicitMapping) {
+            const oPlan = this._buildTicketImportPlan(dataArray, sDefaultProjectId, oExplicitMapping);
+            if (oPlan.items.length === 0) {
                 MessageToast.show("No valid tickets found in the file. Please check column headers or project ticket mapping.");
                 return;
             }
 
+            const bNeedsReview = oPlan.newModules.length > 0 || oPlan.unmatchedResources.length > 0;
+            const bCanShowDialog = typeof this.loadFragment === "function";
+            if (bNeedsReview && bCanShowDialog) {
+                this._openTicketImportReviewDialog(oPlan);
+                return;
+            }
+
+            await this._executeTicketImportPlan(oPlan);
+        },
+
+        _openTicketImportReviewDialog: function (oPlan) {
+            const oModel = this.getView().getModel();
+            const aResources = oModel.getProperty("/resources") || [];
+            const aEmployeeOptions = [
+                { id: "__BLANK__", label: "— Keep Blank (Unassigned) —" },
+                ...aResources.map((r) => ({
+                    id: r.id,
+                    label: r.roles && r.roles.length > 0
+                        ? `${r.name} (${r.id} • ${r.roles.join(", ")})`
+                        : `${r.name} (${r.id})`
+                }))
+            ];
+
+            const bMultiProjectModules = new Set(oPlan.newModules.map((m) => m.projectId)).size > 1;
+            const sProjLabel = oPlan.defaultProject ? ` into ${oPlan.defaultProject.name}` : "";
+
+            this._pendingTicketImportPlan = oPlan;
+            oModel.setProperty("/ticketImportReviewDialog", {
+                summaryTitle: `${oPlan.items.length} ticket(s) ready to import${sProjLabel}`,
+                hasNewModules: oPlan.newModules.length > 0,
+                multiProjectModules: bMultiProjectModules,
+                addModulesDecision: "add",
+                newModules: oPlan.newModules.map((m) => Object.assign({}, m)),
+                hasUnmatchedResources: oPlan.unmatchedResources.length > 0,
+                unmatchedResources: oPlan.unmatchedResources.map((u) => Object.assign({}, u)),
+                employeeOptions: aEmployeeOptions
+            });
+
+            this._openDialog("TicketImportReview");
+        },
+
+        onUnmatchedTicketResourceChange: function (oEvent) {
+            const oCombo = oEvent.getSource();
+            const sSelectedKey = oCombo.getSelectedKey();
+            const sValue = (oCombo.getValue() || "").trim();
+            const oCtx = oCombo.getBindingContext();
+            const oModel = this.getView().getModel();
+            const sPath = oCtx && oCtx.getPath();
+
+            if (sSelectedKey === "__BLANK__" || !sValue) {
+                if (sPath) {
+                    oModel.setProperty(sPath + "/mappedResourceId", "");
+                    oModel.setProperty(sPath + "/comboValue", "");
+                }
+                if (typeof oCombo.setSelectedKey === "function") oCombo.setSelectedKey("");
+                if (typeof oCombo.setValue === "function") oCombo.setValue("");
+                if (typeof oCombo.setValueState === "function") oCombo.setValueState("None");
+                return;
+            }
+
+            if (sSelectedKey) {
+                if (typeof oCombo.setValueState === "function") oCombo.setValueState("None");
+                return;
+            }
+
+            const aResources = oModel.getProperty("/resources") || [];
+            const oMatched = this._resolveMatchingResource(sValue, aResources);
+            if (oMatched) {
+                if (sPath) {
+                    oModel.setProperty(sPath + "/mappedResourceId", oMatched.id);
+                }
+                if (typeof oCombo.setSelectedKey === "function") oCombo.setSelectedKey(oMatched.id);
+                if (typeof oCombo.setValueState === "function") oCombo.setValueState("None");
+            } else if (typeof oCombo.setValueState === "function") {
+                oCombo.setValueState("Warning");
+                oCombo.setValueStateText("Select an existing employee from the list or clear to keep blank.");
+            }
+        },
+
+        onCloseTicketImportReviewDialog: function () {
+            this._pendingTicketImportPlan = null;
+            const oDialog = this.byId && this.byId("TicketImportReviewDialog");
+            if (oDialog) {
+                oDialog.close();
+            }
+        },
+
+        onConfirmTicketImportReview: async function () {
+            const oPlan = this._pendingTicketImportPlan;
+            if (!oPlan) {
+                this.onCloseTicketImportReviewDialog();
+                return;
+            }
+
+            const oModel = this.getView().getModel();
+            const oReview = oModel.getProperty("/ticketImportReviewDialog") || {};
+            const aResources = oModel.getProperty("/resources") || [];
+            const mResourceOverrides = {};
+
+            const aUnmatched = oReview.unmatchedResources || [];
+            for (let i = 0; i < aUnmatched.length; i++) {
+                const u = aUnmatched[i];
+                const sMappedId = (u.mappedResourceId || "").trim();
+                const sTyped = (u.comboValue || "").trim();
+
+                if (sMappedId && sMappedId !== "__BLANK__") {
+                    mResourceOverrides[u.normKey] = sMappedId;
+                } else if (!sTyped || sTyped === "— Keep Blank (Unassigned) —") {
+                    mResourceOverrides[u.normKey] = null;
+                } else {
+                    const oFallbackMatch = this._resolveMatchingResource(sTyped, aResources);
+                    if (oFallbackMatch) {
+                        mResourceOverrides[u.normKey] = oFallbackMatch.id;
+                    } else {
+                        MessageToast.show(`Please select an existing employee for "${u.rawName}" or clear the field to keep it blank.`);
+                        return;
+                    }
+                }
+            }
+
+            const aModulesToAdd = oReview.addModulesDecision === "add"
+                ? (oReview.newModules || []).filter((m) => m.selected && m.projectId && m.module)
+                : [];
+
+            this.onCloseTicketImportReviewDialog();
+            await this._executeTicketImportPlan(oPlan, {
+                modulesToAdd: aModulesToAdd,
+                resourceOverrides: mResourceOverrides
+            });
+        },
+
+        _executeTicketImportPlan: async function (oPlan, oOptions) {
+            if (!oPlan || !oPlan.items || oPlan.items.length === 0) {
+                MessageToast.show("No valid tickets found in the file. Please check column headers or project ticket mapping.");
+                return;
+            }
+
+            const oModel = this.getView().getModel();
+            const aProjects = oModel.getProperty("/projects") || [];
+            const oODataModel = this._getODataModel();
+            const aModulesToAdd = (oOptions && oOptions.modulesToAdd) || [];
+            const mResourceOverrides = (oOptions && oOptions.resourceOverrides) || {};
+
+            let iAddedModulesCount = 0;
+            const aAddedRoleNames = [];
+
+            if (aModulesToAdd.length > 0) {
+                const seenProjModule = new Set();
+                aModulesToAdd.forEach((m) => {
+                    const oProj = aProjects.find((p) => p.id === m.projectId);
+                    const bAlreadyOnProj = oProj && (oProj.requiredRoles || []).some(
+                        (r) => String((r && r.role) || "").trim().toLowerCase() === String(m.module).trim().toLowerCase()
+                    );
+                    const dedupKey = m.projectId + "::" + String(m.module).trim().toLowerCase();
+                    if (!bAlreadyOnProj && !seenProjModule.has(dedupKey)) {
+                        seenProjModule.add(dedupKey);
+                        this._createEntry(oODataModel, "/ProjectRoles", {
+                            project_ID: m.projectId,
+                            role: String(m.module).trim().substring(0, 50),
+                            count: 1
+                        });
+                        aAddedRoleNames.push(String(m.module).trim());
+                        iAddedModulesCount++;
+                    }
+                });
+
+                if (aAddedRoleNames.length > 0) {
+                    const aPersisted = this._getPersistedCustomRoles();
+                    this._savePersistedCustomRoles(aPersisted.concat(aAddedRoleNames));
+                }
+            }
+
+            oPlan.items.forEach((item) => {
+                const oPayload = Object.assign({}, item.payload);
+                if (item.rawResourceNorm && Object.prototype.hasOwnProperty.call(mResourceOverrides, item.rawResourceNorm)) {
+                    oPayload.resource_ID = mResourceOverrides[item.rawResourceNorm] || null;
+                }
+                if (item.rawOnBehalfNorm && Object.prototype.hasOwnProperty.call(mResourceOverrides, item.rawOnBehalfNorm)) {
+                    oPayload.onBehalfOf_ID = mResourceOverrides[item.rawOnBehalfNorm] || null;
+                }
+                this._createEntry(oODataModel, "/Tickets", oPayload);
+            });
+
+            const iCount = oPlan.items.length;
+
             try {
                 await oODataModel.submitBatch(BATCH_GROUP);
-                const sProjLabel = oDefaultProj ? ` into ${oDefaultProj.name}` : "";
-                MessageToast.show(`Successfully imported ${iCount} tickets${sProjLabel}.`);
+                const sProjLabel = oPlan.defaultProject ? ` into ${oPlan.defaultProject.name}` : "";
+                const sModuleSuffix = iAddedModulesCount > 0 ? ` and added ${iAddedModulesCount} module(s) to project` : "";
+                MessageToast.show(`Successfully imported ${iCount} tickets${sProjLabel}${sModuleSuffix}.`);
                 await this._loadBackendData();
             } catch (e) {
                 console.error("Error persisting imported tickets", e);
                 MessageToast.show("Failed to import tickets to backend service.");
             }
+        },
+
+        _processImportedTickets: async function(dataArray, sDefaultProjectId, oExplicitMapping, oOptions) {
+            const oPlan = this._buildTicketImportPlan(dataArray, sDefaultProjectId, oExplicitMapping);
+            if (oPlan.items.length === 0) {
+                MessageToast.show("No valid tickets found in the file. Please check column headers or project ticket mapping.");
+                return;
+            }
+            await this._executeTicketImportPlan(oPlan, oOptions);
         },
 
         // ============================================================

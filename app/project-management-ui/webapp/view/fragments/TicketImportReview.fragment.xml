@@ -1,0 +1,91 @@
+﻿<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+
+    <Dialog id="TicketImportReviewDialog" title="Review Ticket Import" contentWidth="40rem">
+        <content>
+            <VBox class="dialogBody">
+                <VBox class="dialogContextCard">
+                    <Text text="{/ticketImportReviewDialog/summaryTitle}" class="boldText textXs" />
+                    <Text text="Review project modules and unrecognized resources before completing the import." class="lightText textXs sapUiTinyMarginTop" />
+                </VBox>
+
+                <!-- Section 1: New Modules not yet on the Project -->
+                <VBox class="dialogFieldGroup" visible="{= !!${/ticketImportReviewDialog/hasNewModules} }">
+                    <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" class="sapUiTinyMarginBottom">
+                        <VBox>
+                            <Label text="Add New Modules to Project?" class="customLabel" />
+                            <Text text="These modules from the file are not currently listed on the target project." class="lightText textXs" />
+                        </VBox>
+                        <SegmentedButton selectedKey="{/ticketImportReviewDialog/addModulesDecision}" class="sapUiTinyMarginTop">
+                            <items>
+                                <SegmentedButtonItem key="add" text="Yes, Add" />
+                                <SegmentedButtonItem key="skip" text="No, Skip" />
+                            </items>
+                        </SegmentedButton>
+                    </HBox>
+
+                    <VBox class="mappingSummaryCard" visible="{= ${/ticketImportReviewDialog/addModulesDecision} === 'add' }">
+                        <Text text="Select the modules to add to the project:" class="boldText textXs sapUiTinyMarginBottom" />
+                        <VBox items="{/ticketImportReviewDialog/newModules}">
+                            <HBox alignItems="Center" justifyContent="SpaceBetween" class="slotRowBox sapUiTinyMarginBottom">
+                                <CheckBox selected="{selected}" text="{module}" />
+                                <HBox alignItems="Center">
+                                    <Text text="{projectName}" class="rolePill sapUiTinyMarginEnd" visible="{= !!${/ticketImportReviewDialog/multiProjectModules} }" />
+                                    <Text text="{ticketCount} ticket(s)" class="lightText textXs" />
+                                </HBox>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+
+                    <VBox class="mappingSummaryCard" visible="{= ${/ticketImportReviewDialog/addModulesDecision} === 'skip' }">
+                        <HBox items="{/ticketImportReviewDialog/newModules}" wrap="Wrap" class="mappingPillRow">
+                            <Text text="{module} ({ticketCount})" class="mappingPill" />
+                        </HBox>
+                        <Text text="Tickets will keep their module text, without adding these modules to the project's required roles." class="lightText textXs sapUiTinyMarginTop" />
+                    </VBox>
+                </VBox>
+
+                <!-- Section 2: Resources not found in Tracker DB -->
+                <VBox class="dialogFieldGroup" visible="{= !!${/ticketImportReviewDialog/hasUnmatchedResources} }">
+                    <Label text="Resources Not Found in Tracker DB" class="customLabel" />
+                    <Text text="Assign each unrecognized resource to an existing employee, or leave blank to keep unassigned." class="lightText textXs sapUiSmallMarginBottom" />
+
+                    <VBox items="{/ticketImportReviewDialog/unmatchedResources}">
+                        <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" class="slotRowBox sapUiTinyMarginBottom">
+                            <VBox class="sapUiSmallMarginEnd">
+                                <layoutData>
+                                    <FlexItemData growFactor="1" minWidth="11rem" />
+                                </layoutData>
+                                <Text text="{rawName}" class="boldText" />
+                                <Text text="Not in Tracker DB • {ticketCount} ticket(s)" class="lightText textXs" />
+                            </VBox>
+                            <VBox>
+                                <layoutData>
+                                    <FlexItemData growFactor="1" minWidth="16rem" />
+                                </layoutData>
+                                <ComboBox
+                                    selectedKey="{mappedResourceId}"
+                                    value="{comboValue}"
+                                    items="{path: '/ticketImportReviewDialog/employeeOptions', templateShareable: true}"
+                                    change="onUnmatchedTicketResourceChange"
+                                    placeholder="Keep blank (or select employee...)"
+                                    width="100%"
+                                    class="customInput">
+                                    <core:Item key="{id}" text="{label}" />
+                                </ComboBox>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                </VBox>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="Confirm &amp; Import" press="onConfirmTicketImportReview" class="customPrimaryBtn" />
+        </beginButton>
+        <endButton>
+            <Button text="Cancel" press="onCloseTicketImportReviewDialog" type="Transparent" class="customCancelBtn" />
+        </endButton>
+    </Dialog>
+
+</core:FragmentDefinition>
