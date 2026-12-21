@@ -623,7 +623,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         assert.equal(patchBehalf.status, 200);
         assert.equal(patchBehalf.json.onBehalfOf_ID, 'R002');
 
-        // 6. Project ticketMapping JSON & mapped Ticket plannedHours/status persistence
+        // 6. Project master scope/FTE/shift/on-call + ticketMapping JSON + mapped Ticket plannedHours/status persistence
         const sampleMappingJson = JSON.stringify({
             fileName: 'sample-tickets-custom-headers.xlsx',
             sampleHeaders: ['IN ID', 'IN Description', 'IN Status', 'IN Priority', 'IN Category', 'IN Created on', 'IN Created by', 'Planned Hours'],
@@ -644,12 +644,28 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
                 ID: 'P097',
                 name: 'ITSM Mapping Rollout',
                 budget: 50000,
+                estimatedBudget: 62000,
                 startDate: '2026-12-01',
                 endDate: '2026-12-31',
+                scopeModules: 'ABAP, SD',
+                scopeCoverage: 'L2 Support, L3 Support',
+                budgetedFtes: 3.5,
+                supportShift: '24/7',
+                clientBusinessShift: '08:00 - 17:00 CET',
+                onCallSupport: true,
+                onCallNotes: 'Weekend P1 escalation',
                 ticketMapping: sampleMappingJson
             })
         });
         assert.equal(mapProjRes.status, 201);
+        assert.equal(Number(mapProjRes.json.estimatedBudget), 62000);
+        assert.equal(mapProjRes.json.scopeModules, 'ABAP, SD');
+        assert.equal(mapProjRes.json.scopeCoverage, 'L2 Support, L3 Support');
+        assert.equal(Number(mapProjRes.json.budgetedFtes), 3.5);
+        assert.equal(mapProjRes.json.supportShift, '24/7');
+        assert.equal(mapProjRes.json.clientBusinessShift, '08:00 - 17:00 CET');
+        assert.equal(mapProjRes.json.onCallSupport, true);
+        assert.equal(mapProjRes.json.onCallNotes, 'Weekend P1 escalation');
         assert.equal(mapProjRes.json.ticketMapping, sampleMappingJson);
 
         const mappedTicketRes = await httpJson(app, '/browse/Tickets', {

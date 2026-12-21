@@ -121,6 +121,17 @@ sap.ui.define([
                 newCustomRole: "",
                 newProject: {
                     requiredRoles: [],
+                    scopeModules: [],
+                    scopeCoverage: [],
+                    budget: "",
+                    estimatedBudget: 0,
+                    estimatedBudgetDisplay: "$0.00",
+                    estimatedBudgetFormula: "Set Start Date, End Date & Roles/FTEs to calculate",
+                    budgetedFtes: "",
+                    supportShift: "",
+                    clientBusinessShift: "",
+                    onCallSupport: false,
+                    onCallNotes: "",
                     ticketMapping: { fileName: "", sampleHeaders: [], mapping: createEmptyTicketMappingFields() },
                     ticketMappingConfigured: false,
                     ticketMappingPreviewItems: [],
@@ -267,12 +278,24 @@ sap.ui.define([
                 } catch (ignore) { }
 
                 const aProjects = aProjectsRaw.map((p) => {
+                    const aScopeModules = this._parseStringArrayField(p.scopeModules);
+                    const aScopeCoverage = this._parseStringArrayField(p.scopeCoverage);
                     return {
                         id: p.ID,
                         name: p.name,
                         budget: Number(p.budget) || 0,
+                        estimatedBudget: Number(p.estimatedBudget) || 0,
                         startDate: p.startDate,
                         endDate: p.endDate,
+                        scopeModules: aScopeModules,
+                        scopeModulesText: aScopeModules.join(", "),
+                        scopeCoverage: aScopeCoverage,
+                        scopeCoverageText: aScopeCoverage.join(", "),
+                        budgetedFtes: Number(p.budgetedFtes) || 0,
+                        supportShift: p.supportShift || "",
+                        clientBusinessShift: p.clientBusinessShift || "",
+                        onCallSupport: Boolean(p.onCallSupport),
+                        onCallNotes: p.onCallNotes || "",
                         templateId: mProjectTemplateMap[p.ID] || "",
                         ticketMapping: this._parseTicketMapping(p.ticketMapping),
                         requiredRoles: mProjRolesByProject[p.ID] || []
@@ -758,6 +781,183 @@ sap.ui.define([
             return nextMapping;
         },
 
+        _parseStringArrayField: function (vRaw) {
+            if (!vRaw) return [];
+            if (Array.isArray(vRaw)) {
+                return vRaw.map((s) => String(s || "").trim()).filter(Boolean);
+            }
+            const sRaw = String(vRaw).trim();
+            if (!sRaw) return [];
+            if (sRaw.startsWith("[")) {
+                try {
+                    const arr = JSON.parse(sRaw);
+                    if (Array.isArray(arr)) {
+                        return arr.map((s) => String(s || "").trim()).filter(Boolean);
+                    }
+                } catch (ignore) { }
+            }
+            return sRaw.split(",").map((s) => s.trim()).filter(Boolean);
+        },
+
+        _serializeStringArrayField: function (aList) {
+            const seen = new Set();
+            return this._parseStringArrayField(aList)
+                .filter((item) => {
+                    if (seen.has(item)) return false;
+                    seen.add(item);
+                    return true;
+                })
+                .join(", ");
+        },
+
+        _getShiftHoursForTimeline: function (sStartDate, sEndDate, sSupportShift) {
+            const weekdaysHours = this.getWorkingHours(sStartDate, sEndDate);
+            const weekdays = weekdaysHours / 8;
+            if (weekdays <= 0) return { hours: 0, label: sSupportShift || "8/5" };
+
+            const sShift = (sSupportShift || "8/5").trim();
+            if (sShift === "16/5") {
+                return { hours: weekdays * 16, label: "16/5" };
+            }
+            if (sShift === "24/5") {
+                return { hours: weekdays * 24, label: "24/5" };
+            }
+            if (sShift === "24/7") {
+                const startMs = this._parseDateOnlyUTC(sStartDate);
+                const endMs = this._parseDateOnlyUTC(sEndDate);
+                const calDays = startMs !== null && endMs !== null && endMs >= startMs
+                    ? Math.floor((endMs - startMs) / 86400000) + 1
+                    : weekdays;
+                return { hours: calDays * 24, label: "24/7" };
+            }
+            return { hours: weekdays * 8, label: "8/5" };
+        },
+
+        _computeEstimatedProjectBudget: function (oProjDraft, aResources) {
+            const oStart = oProjDraft && oProjDraft.startDate;
+            const oEnd = oProjDraft && oProjDraft.endDate;
+            const oShiftInfo = this._getShiftHoursForTimeline(oStart, oEnd, oProjDraft && oProjDraft.supportShift);
+            if (!oShiftInfo.hours) {
+                return {
+                    estimatedBudget: 0,
+                    estimatedBudgetDisplay: "$0.00",
+                    estimatedBudgetFormula: "Set Start Date, End Date & Roles/FTEs to calculate"
+                };
+            }
+
+            const aResList = aResources || [];
+            const aRates = aResList.map((r) => Number(r.hourlyRate) || 0).filter((v) => v > 0);
+            const avgOverallRate = aRates.length > 0
+                ? aRates.reduce((acc, v) => acc + v, 0) / aRates.length
+                : 75;
+
+            const getAvgRateForRole = (sRole) => {
+                const normRole = String(sRole || "").trim().toLowerCase();
+                if (!normRole) return avgOverallRate;
+                const matching = aResList.filter((r) =>
+                    Array.isArray(r.roles) && r.roles.some((rr) => String(rr || "").trim().toLowerCase() === normRole)
+                );
+                const mRates = matching.map((r) => Number(r.hourlyRate) || 0).filter((v) => v > 0);
+                if (mRates.length > 0) {
+                    return mRates.reduce((acc, v) => acc + v, 0) / mRates.length;
+                }
+                return avgOverallRate;
+            };
+
+            const aValidRoles = (oProjDraft.requiredRoles || []).filter((r) => r && r.role && (parseFloat(r.count) || 0) > 0);
+            const fBudgetedFtes = parseFloat(oProjDraft.budgetedFtes) || 0;
+            let baseCost = 0;
+            let basisDesc = "";
+
+            if (aValidRoles.length > 0) {
+                aValidRoles.forEach((r) => {
+                    const count = parseFloat(r.count) || 0;
+                    baseCost += count * getAvgRateForRole(r.role) * oShiftInfo.hours;
+                });
+                const totalRoleHeads = aValidRoles.reduce((acc, r) => acc + (parseFloat(r.count) || 0), 0);
+                basisDesc = `${totalRoleHeads} req resource${totalRoleHeads === 1 ? "" : "s"}`;
+            } else if (fBudgetedFtes > 0) {
+                baseCost = fBudgetedFtes * avgOverallRate * oShiftInfo.hours;
+                basisDesc = `${fBudgetedFtes} FTE @ $${Math.round(avgOverallRate)}/hr`;
+            } else {
+                return {
+                    estimatedBudget: 0,
+                    estimatedBudgetDisplay: "$0.00",
+                    estimatedBudgetFormula: "Select Modules in Scope / Req. Resources or enter Budgeted FTEs"
+                };
+            }
+
+            const bOnCall = Boolean(oProjDraft.onCallSupport);
+            const finalCost = Math.round((bOnCall ? baseCost * 1.15 : baseCost) * 100) / 100;
+            const onCallSuffix = bOnCall ? " + 15% On-Call" : "";
+            return {
+                estimatedBudget: finalCost,
+                estimatedBudgetDisplay: this.formatCurrency(finalCost),
+                estimatedBudgetFormula: `${basisDesc} × ${oShiftInfo.hours}h (${oShiftInfo.label})${onCallSuffix}`
+            };
+        },
+
+        _recalculateProjectEstimatedBudget: function () {
+            const oModel = this.getView().getModel();
+            const oProj = oModel.getProperty("/newProject") || {};
+            const aResources = oModel.getProperty("/resources") || [];
+            const oCalc = this._computeEstimatedProjectBudget(oProj, aResources);
+            oModel.setProperty("/newProject/estimatedBudget", oCalc.estimatedBudget);
+            oModel.setProperty("/newProject/estimatedBudgetDisplay", oCalc.estimatedBudgetDisplay);
+            oModel.setProperty("/newProject/estimatedBudgetFormula", oCalc.estimatedBudgetFormula);
+        },
+
+        onRecalcProjectEstimatedBudget: function (oEvent) {
+            if (oEvent && oEvent.getParameter && oEvent.getSource && oEvent.getSource().isA && oEvent.getSource().isA("sap.m.CheckBox")) {
+                const bSelected = oEvent.getParameter("selected");
+                this.getView().getModel().setProperty("/newProject/onCallSupport", Boolean(bSelected));
+            }
+            this._recalculateProjectEstimatedBudget();
+        },
+
+        onScopeModulesChange: function (oEvent) {
+            const oModel = this.getView().getModel();
+            const oSource = oEvent && oEvent.getSource ? oEvent.getSource() : null;
+            const aSelectedModules = oSource && oSource.getSelectedKeys
+                ? oSource.getSelectedKeys()
+                : this._parseStringArrayField(oModel.getProperty("/newProject/scopeModules"));
+
+            oModel.setProperty("/newProject/scopeModules", aSelectedModules);
+
+            const aExistingRoles = oModel.getProperty("/newProject/requiredRoles") || [];
+            const mExistingByRole = {};
+            const aManualRoles = [];
+
+            aExistingRoles.forEach((r) => {
+                if (!r) return;
+                if (r.role && !mExistingByRole[r.role]) {
+                    mExistingByRole[r.role] = r;
+                }
+                if (!r.autoScoped && (!r.role || !aSelectedModules.includes(r.role))) {
+                    aManualRoles.push(r);
+                }
+            });
+
+            const aSyncedScopeRoles = aSelectedModules.map((sMod) => {
+                const prev = mExistingByRole[sMod];
+                return {
+                    role: sMod,
+                    count: prev ? (parseInt(prev.count, 10) || 1) : 1,
+                    autoScoped: true
+                };
+            });
+
+            oModel.setProperty("/newProject/requiredRoles", aSyncedScopeRoles.concat(aManualRoles));
+            this._recalculateProjectEstimatedBudget();
+        },
+
+        onApplyEstimatedBudget: function () {
+            const oModel = this.getView().getModel();
+            const fEst = Number(oModel.getProperty("/newProject/estimatedBudget")) || 0;
+            oModel.setProperty("/newProject/budget", String(fEst));
+            MessageToast.show("Applied calculated estimate to Project Budget Scope.");
+        },
+
         onAddProject: function () {
             const oModel = this.getView().getModel();
             const aProjects = oModel.getProperty("/projects") || [];
@@ -773,7 +973,25 @@ sap.ui.define([
             const newId = `P${String(maxId + 1).padStart(3, '0')}`;
             oModel.setProperty("/editingProjectId", null);
             const oDraft = this._applyMappingPreviewToNewProject(
-                { id: newId, name: "", budget: null, startDate: "", endDate: "", requiredRoles: [], templateId: "" },
+                {
+                    id: newId,
+                    name: "",
+                    budget: "",
+                    estimatedBudget: 0,
+                    estimatedBudgetDisplay: "$0.00",
+                    estimatedBudgetFormula: "Set Start Date, End Date & Roles/FTEs to calculate",
+                    startDate: "",
+                    endDate: "",
+                    scopeModules: [],
+                    scopeCoverage: [],
+                    budgetedFtes: "",
+                    supportShift: "",
+                    clientBusinessShift: "",
+                    onCallSupport: false,
+                    onCallNotes: "",
+                    requiredRoles: [],
+                    templateId: ""
+                },
                 null
             );
             oModel.setProperty("/newProject", oDraft);
@@ -791,7 +1009,25 @@ sap.ui.define([
                     itemCopy.templateId = mMap[itemCopy.id] || "";
                 } catch (ignore) { }
             }
+            itemCopy.scopeModules = this._parseStringArrayField(itemCopy.scopeModules);
+            itemCopy.scopeCoverage = this._parseStringArrayField(itemCopy.scopeCoverage);
+            itemCopy.budget = itemCopy.budget ? String(itemCopy.budget) : "";
+            itemCopy.budgetedFtes = itemCopy.budgetedFtes ? String(itemCopy.budgetedFtes) : "";
+            itemCopy.supportShift = itemCopy.supportShift || "";
+            itemCopy.clientBusinessShift = itemCopy.clientBusinessShift || "";
+            itemCopy.onCallSupport = Boolean(itemCopy.onCallSupport);
+            itemCopy.onCallNotes = itemCopy.onCallNotes || "";
+            itemCopy.requiredRoles = (itemCopy.requiredRoles || []).map((r) => ({
+                ...r,
+                autoScoped: itemCopy.scopeModules.includes(r.role)
+            }));
+
             this._applyMappingPreviewToNewProject(itemCopy, itemCopy.ticketMapping);
+            const oCalc = this._computeEstimatedProjectBudget(itemCopy, oModel.getProperty("/resources") || []);
+            itemCopy.estimatedBudget = oCalc.estimatedBudget;
+            itemCopy.estimatedBudgetDisplay = oCalc.estimatedBudgetDisplay;
+            itemCopy.estimatedBudgetFormula = oCalc.estimatedBudgetFormula;
+
             // Store original template ID to detect changes on save
             oModel.setProperty("/editingOriginalTemplateId", itemCopy.templateId || "");
             oModel.setProperty("/editingProjectId", itemCopy.id);
@@ -973,16 +1209,25 @@ sap.ui.define([
 
         onAddRoleToProject: function () {
             const roles = this.getView().getModel().getProperty("/newProject/requiredRoles") || [];
-            roles.push({ role: "", count: 1 });
+            roles.push({ role: "", count: 1, autoScoped: false });
             this.getView().getModel().setProperty("/newProject/requiredRoles", roles);
+            this._recalculateProjectEstimatedBudget();
         },
 
         onDeleteRoleFromProject: function (oEvent) {
+            const oModel = this.getView().getModel();
             const path = oEvent.getSource().getBindingContext().getPath();
             const idx = parseInt(path.split("/").pop());
-            const roles = this.getView().getModel().getProperty("/newProject/requiredRoles");
+            const roles = oModel.getProperty("/newProject/requiredRoles") || [];
+            const removed = roles[idx];
             roles.splice(idx, 1);
-            this.getView().getModel().setProperty("/newProject/requiredRoles", roles);
+            oModel.setProperty("/newProject/requiredRoles", roles);
+
+            if (removed && removed.role && removed.autoScoped) {
+                const aScopeModules = (oModel.getProperty("/newProject/scopeModules") || []).filter((m) => m !== removed.role);
+                oModel.setProperty("/newProject/scopeModules", aScopeModules);
+            }
+            this._recalculateProjectEstimatedBudget();
         },
 
         onAddCustomRole: function () {
@@ -1024,13 +1269,30 @@ sap.ui.define([
                 localStorage.setItem("projectTemplateMap", JSON.stringify(mProjectTemplateMap));
 
                 const sSerializedTicketMapping = this._serializeTicketMapping(newProj.ticketMapping);
+                const sScopeModules = this._serializeStringArrayField(newProj.scopeModules);
+                const sScopeCoverage = this._serializeStringArrayField(newProj.scopeCoverage);
+                const fBudgetedFtes = parseFloat(newProj.budgetedFtes) || 0;
+                const sSupportShift = String(newProj.supportShift || "").trim();
+                const sClientBusinessShift = String(newProj.clientBusinessShift || "").trim();
+                const bOnCallSupport = Boolean(newProj.onCallSupport);
+                const sOnCallNotes = bOnCallSupport ? String(newProj.onCallNotes || "").trim() : "";
+                const fManualBudget = parseFloat(newProj.budget) || 0;
+                const fEstimatedBudget = this._computeEstimatedProjectBudget(newProj, oModel.getProperty("/resources") || []).estimatedBudget || 0;
 
                 if (editId) {
                     const oCtx = oODataModel.bindContext(sPathProject).getBoundContext();
                     oCtx.setProperty("name", newProj.name);
-                    oCtx.setProperty("budget", parseFloat(newProj.budget) || 0);
+                    oCtx.setProperty("budget", fManualBudget);
+                    oCtx.setProperty("estimatedBudget", fEstimatedBudget);
                     oCtx.setProperty("startDate", this._formatDateForOData(newProj.startDate));
                     oCtx.setProperty("endDate", this._formatDateForOData(newProj.endDate));
+                    oCtx.setProperty("scopeModules", sScopeModules);
+                    oCtx.setProperty("scopeCoverage", sScopeCoverage);
+                    oCtx.setProperty("budgetedFtes", fBudgetedFtes);
+                    oCtx.setProperty("supportShift", sSupportShift);
+                    oCtx.setProperty("clientBusinessShift", sClientBusinessShift);
+                    oCtx.setProperty("onCallSupport", bOnCallSupport);
+                    oCtx.setProperty("onCallNotes", sOnCallNotes);
                     oCtx.setProperty("ticketMapping", sSerializedTicketMapping);
 
                     const aExistingRoles = await this._loadProjectRolesForProject(oODataModel, sProjectId);
@@ -1051,9 +1313,17 @@ sap.ui.define([
                     this._createEntry(oODataModel, "/Projects", {
                         ID: sProjectId,
                         name: newProj.name,
-                        budget: parseFloat(newProj.budget) || 0,
+                        budget: fManualBudget,
+                        estimatedBudget: fEstimatedBudget,
                         startDate: this._formatDateForOData(newProj.startDate),
                         endDate: this._formatDateForOData(newProj.endDate),
+                        scopeModules: sScopeModules,
+                        scopeCoverage: sScopeCoverage,
+                        budgetedFtes: fBudgetedFtes,
+                        supportShift: sSupportShift,
+                        clientBusinessShift: sClientBusinessShift,
+                        onCallSupport: bOnCallSupport,
+                        onCallNotes: sOnCallNotes,
                         ticketMapping: sSerializedTicketMapping
                     });
                     const requiredRoles = (newProj.requiredRoles || []).filter(r => r && r.role);

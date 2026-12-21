@@ -1,80 +1,145 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:layout="sap.ui.layout" xmlns:u="sap.ui.unified">
-    <Dialog id="CreateProjectDialog" title="{= ${/editingProjectId} ? 'Edit Project' : 'Define New Project' }" contentWidth="34rem">
+    <Dialog id="CreateProjectDialog" title="{= ${/editingProjectId} ? 'Edit Project' : 'Define New Project' }" contentWidth="38rem">
         <content>
-            <ScrollContainer height="100%" vertical="true" horizontal="false">
-                <VBox class="dialogBody">
-                
-                    <VBox class="dialogFieldGroup">
-                        <Label text="Project Name" required="true" class="customLabel"/>
-                        <Input value="{/newProject/name}" placeholder="Enter project name..." width="100%" class="customInput" />
-                    </VBox>
-                    
-                    <VBox class="dialogFieldGroup">
-                        <HBox alignItems="Baseline" class="sapUiTinyMarginBottom">
-                            <Label text="Total Budget ($)" class="customLabel"/>
-                            <Text text="(Optional - Auto Calculated if left blank)" class="lightText textXs sapUiTinyMarginBegin" />
-                        </HBox>
-                        <Input value="{/newProject/budget}" type="Number" placeholder="Auto Calculated from Actuals..." width="100%" class="customInput" />
-                    </VBox>
+            <VBox class="dialogBody">
+            
+                <VBox class="dialogFieldGroup">
+                    <Label text="Project Name" required="true" class="customLabel"/>
+                    <Input value="{/newProject/name}" placeholder="Enter project name..." width="100%" class="customInput" />
+                </VBox>
 
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Start Date" required="true" class="customLabel"/>
+                        <DatePicker value="{/newProject/startDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" change="onRecalcProjectEstimatedBudget" class="customInput w-full" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="End Date" required="true" class="customLabel"/>
+                        <DatePicker value="{/newProject/endDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" change="onRecalcProjectEstimatedBudget" class="customInput w-full" />
+                    </VBox>
+                </HBox>
+
+                <!-- Project Scope: Modules & Coverage -->
+                <VBox class="scopeSectionCard">
+                    <Text text="Project Scope" class="scopeSectionTitle" />
                     <HBox class="dialogFieldRow">
                         <VBox width="100%">
-                            <Label text="Start Date" required="true" class="customLabel"/>
-                            <DatePicker value="{/newProject/startDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" class="customInput w-full" />
+                            <Label text="Modules in Scope" class="customLabel"/>
+                            <MultiComboBox
+                                items="{path: '/availableRoles', templateShareable: true}"
+                                selectedKeys="{/newProject/scopeModules}"
+                                selectionChange="onScopeModulesChange"
+                                selectionFinish="onScopeModulesChange"
+                                placeholder="Select modules..."
+                                width="100%"
+                                class="customInput">
+                                <core:Item key="{}" text="{}" />
+                            </MultiComboBox>
                         </VBox>
                         <VBox width="100%">
-                            <Label text="End Date" required="true" class="customLabel"/>
-                            <DatePicker value="{/newProject/endDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" class="customInput w-full" />
+                            <Label text="Coverage" class="customLabel"/>
+                            <MultiComboBox
+                                selectedKeys="{/newProject/scopeCoverage}"
+                                placeholder="Select coverage..."
+                                width="100%"
+                                class="customInput">
+                                <core:Item key="L1 Support" text="L1 Support" />
+                                <core:Item key="L2 Support" text="L2 Support" />
+                                <core:Item key="L3 Support" text="L3 Support" />
+                                <core:Item key="Build &amp; Enhancements" text="Build &amp; Enhancements" />
+                                <core:Item key="Rollout / Hypercare" text="Rollout / Hypercare" />
+                                <core:Item key="Monitoring" text="Monitoring" />
+                            </MultiComboBox>
                         </VBox>
                     </HBox>
-
-                    <VBox class="dialogFieldGroup">
-                        <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom">
-                            <Label text="Required Resources" class="customLabel"/>
-                            <Button text="+ Add Req" press="onAddRoleToProject" class="lightBlueBtn" />
-                        </HBox>
-
-                        <Text text="No specific resource roles defined." visible="{= ${/newProject/requiredRoles}.length === 0 }" class="lightText italicText sapUiTinyMarginTop" />
-
-                        <VBox items="{/newProject/requiredRoles}" class="sapUiTinyMarginTop">
-                            <HBox alignItems="Center" class="sapUiTinyMarginBottom" width="100%">
-                                <VBox class="selectFloatWrap sapUiTinyMarginEnd" renderType="Bare">
-                                    <layoutData>
-                                        <FlexItemData growFactor="1" />
-                                    </layoutData>
-                                    <Select selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" forceSelection="false" class="customInput forceWhiteSelect" width="100%">
-                                        <core:Item key="{}" text="{}" />
-                                    </Select>
-                                    <Text text="Select role" visible="{= !${role} }" class="selectFloatPlaceholder" />
-                                </VBox>
-                                <Input value="{count}" type="Number" placeholder="Qty" class="customInput sapUiTinyMarginEnd" width="4.5rem" />
-                                <Button icon="sap-icon://delete" press="onDeleteRoleFromProject" type="Transparent" class="actionDelete" tooltip="Remove role" />
-                            </HBox>
-                        </VBox>
-                    </VBox>
-
-                    <VBox class="dialogFieldGroup">
-                        <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
-                            <Label text="Ticket Import Mapping" class="customLabel"/>
-                            <HBox alignItems="Center">
-                                <u:FileUploader id="projectMappingSampleUploader" visible="false" sameFilenameAllowed="true" fileType="xlsx,xls,csv" change="onProjectMappingFileSelected" />
-                                <Button text="Edit Mapping" press="onEditProjectTicketMapping" class="lightBlueBtn sapUiTinyMarginEnd" visible="{= !!${/newProject/ticketMappingConfigured} }" />
-                                <Button text="Upload Sample File" press="onUploadProjectMappingSample" class="compactOutlineBtn" />
-                            </HBox>
-                        </HBox>
-
-                        <Text text="No column mapping configured yet — upload a sample Excel/CSV file to map its headers into our ticket format for this project." visible="{= !${/newProject/ticketMappingConfigured} }" class="lightText italicText sapUiTinyMarginTop" />
-
-                        <VBox class="mappingSummaryCard" visible="{= !!${/newProject/ticketMappingConfigured} }">
-                            <Text text="{/newProject/ticketMappingSummaryText}" class="boldText textXs" />
-                            <HBox items="{/newProject/ticketMappingPreviewItems}" wrap="Wrap" class="sapUiTinyMarginTop mappingPillRow">
-                                <Text text="{label} ← {header}" class="mappingPill" />
-                            </HBox>
-                        </VBox>
-                    </VBox>
-
                 </VBox>
-            </ScrollContainer>
+
+                <!-- Budgeted FTEs, Shift Timings & On-Call Support -->
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Budgeted FTEs (Resources)" class="customLabel"/>
+                        <Input value="{/newProject/budgetedFtes}" type="Number" placeholder="e.g. 4.5" width="100%" liveChange="onRecalcProjectEstimatedBudget" change="onRecalcProjectEstimatedBudget" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Timings / Shift" class="customLabel"/>
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newProject/supportShift}" forceSelection="false" change="onRecalcProjectEstimatedBudget" width="100%" class="forceWhiteSelect">
+                                <core:Item key="8/5" text="8/5 — Standard Business Hours" />
+                                <core:Item key="16/5" text="16/5 — Extended Coverage" />
+                                <core:Item key="24/5" text="24/5 — Weekday Follow-the-Sun" />
+                                <core:Item key="24/7" text="24/7 — Round-the-Clock" />
+                            </Select>
+                            <Text text="Select shift" visible="{= !${/newProject/supportShift} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                </HBox>
+
+                <VBox class="dialogFieldGroup">
+                    <Label text="Client Business Shift" class="customLabel"/>
+                    <Input value="{/newProject/clientBusinessShift}" placeholder="e.g. 09:00 - 18:00 EST / CET" width="100%" class="customInput" />
+                </VBox>
+
+                <VBox class="dialogFieldGroup">
+                    <CheckBox text="On-Call Support Included" selected="{/newProject/onCallSupport}" select="onRecalcProjectEstimatedBudget" />
+                    <Input
+                        value="{/newProject/onCallNotes}"
+                        placeholder="On-call schedule / escalation notes (e.g. Weekends &amp; P1/P2 SLAs)"
+                        width="100%"
+                        class="customInput sapUiTinyMarginTop"
+                        visible="{= !!${/newProject/onCallSupport} }" />
+                </VBox>
+
+                <VBox class="dialogFieldGroup">
+                    <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom">
+                        <Label text="Required Resources" class="customLabel"/>
+                        <Button text="+ Add Req" press="onAddRoleToProject" class="lightBlueBtn" />
+                    </HBox>
+
+                    <Text text="Select Modules in Scope above or click '+ Add Req' to add resource roles." visible="{= ${/newProject/requiredRoles}.length === 0 }" class="lightText italicText sapUiTinyMarginTop" />
+
+                    <VBox items="{/newProject/requiredRoles}" class="sapUiTinyMarginTop">
+                        <HBox alignItems="Center" class="sapUiTinyMarginBottom" width="100%">
+                            <VBox class="selectFloatWrap sapUiTinyMarginEnd" renderType="Bare">
+                                <layoutData>
+                                    <FlexItemData growFactor="1" />
+                                </layoutData>
+                                <Select selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" forceSelection="false" change="onRecalcProjectEstimatedBudget" class="customInput forceWhiteSelect" width="100%">
+                                    <core:Item key="{}" text="{}" />
+                                </Select>
+                                <Text text="Select role" visible="{= !${role} }" class="selectFloatPlaceholder" />
+                            </VBox>
+                            <Input value="{count}" type="Number" placeholder="Qty" liveChange="onRecalcProjectEstimatedBudget" change="onRecalcProjectEstimatedBudget" class="customInput sapUiTinyMarginEnd" width="4.5rem" />
+                            <Button icon="sap-icon://delete" press="onDeleteRoleFromProject" type="Transparent" class="actionDelete" tooltip="Remove role" />
+                        </HBox>
+                    </VBox>
+                </VBox>
+
+                <VBox class="dialogFieldGroup">
+                    <Label text="Project Budget Scope" class="customLabel"/>
+                    <Input value="{/newProject/budget}" type="Number" placeholder="Enter project budget..." width="100%" class="customInput" />
+                </VBox>
+
+                <VBox class="dialogFieldGroup">
+                    <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
+                        <Label text="Ticket Import Mapping" class="customLabel"/>
+                        <HBox alignItems="Center">
+                            <u:FileUploader id="projectMappingSampleUploader" visible="false" sameFilenameAllowed="true" fileType="xlsx,xls,csv" change="onProjectMappingFileSelected" />
+                            <Button text="Edit Mapping" press="onEditProjectTicketMapping" class="lightBlueBtn sapUiTinyMarginEnd" visible="{= !!${/newProject/ticketMappingConfigured} }" />
+                            <Button text="Upload Sample File" press="onUploadProjectMappingSample" class="compactOutlineBtn" />
+                        </HBox>
+                    </HBox>
+
+                    <Text text="No column mapping configured yet — upload a sample Excel/CSV file to map its headers into our ticket format for this project." visible="{= !${/newProject/ticketMappingConfigured} }" class="lightText italicText sapUiTinyMarginTop" />
+
+                    <VBox class="mappingSummaryCard" visible="{= !!${/newProject/ticketMappingConfigured} }">
+                        <Text text="{/newProject/ticketMappingSummaryText}" class="boldText textXs" />
+                        <HBox items="{/newProject/ticketMappingPreviewItems}" wrap="Wrap" class="sapUiTinyMarginTop mappingPillRow">
+                            <Text text="{label} ← {header}" class="mappingPill" />
+                        </HBox>
+                    </VBox>
+                </VBox>
+
+            </VBox>
         </content>
         <beginButton><Button text="{= ${/editingProjectId} ? 'Update' : 'Save' }" press="onSaveProject" class="customPrimaryBtn" /></beginButton>
         <endButton><Button text="Cancel" press="onCloseDialog" type="Transparent" class="customCancelBtn" /></endButton>

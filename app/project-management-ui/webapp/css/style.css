@@ -391,7 +391,16 @@
 .sapMDialog {
     border-radius: 0.75rem !important;
     overflow: hidden !important;
+    max-height: 90vh !important;
+    display: flex !important;
+    flex-direction: column !important;
     box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.14), 0 8px 10px -6px rgba(15, 23, 42, 0.1) !important;
+}
+
+.sapMDialog > header.sapMDialogTitle,
+.sapMDialog > footer,
+.sapMDialog > .sapMDialogFooter {
+    flex-shrink: 0 !important;
 }
 
 .sapMDialog > header.sapMDialogTitle {
@@ -405,11 +414,25 @@
 }
 
 .sapMDialog > .sapMDialogSection {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
     background-color: #ffffff !important;
 }
 
 .sapMDialog .sapMDialogScroll {
     padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+}
+
+.readonlyCalcInput .sapMInputBaseInner,
+.readonlyCalcInput .sapMInputBaseContentWrapper {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
 }
 
 .dialogBody {
@@ -512,6 +535,43 @@
     font-size: 0.75rem !important;
     color: #1e40af !important;
     font-weight: 500;
+}
+
+.scopeSectionCard {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.875rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.scopeSectionTitle {
+    font-size: 0.8125rem !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    margin-bottom: 0.625rem !important;
+}
+
+.shiftBadge {
+    display: inline-block;
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 4px;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.75rem !important;
+    font-weight: 600;
+    color: #1d4ed8 !important;
+}
+
+.onCallBadge {
+    display: inline-block;
+    background-color: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 4px;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.75rem !important;
+    font-weight: 600;
+    color: #047857 !important;
 }
 
 .dialogContextCard {

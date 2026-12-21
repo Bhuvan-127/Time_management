@@ -207,22 +207,36 @@
                             </HBox>
                             <Table items="{/analytics/enrichedProjects}" class="customTable">
                                 <columns>
-                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project ID" class="colText"/></Column>
+                                    <Column width="5.5rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project ID" class="colText"/></Column>
                                     <Column><Text text="Project Name" class="colText"/></Column>
+                                    <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Scope &amp; Coverage" class="colText"/></Column>
+                                    <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Shift &amp; Support" class="colText"/></Column>
                                     <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Timeline" class="colText"/></Column>
                                     <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Req. Roles" class="colText"/></Column>
                                     <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Allocated Resources" class="colText"/></Column>
                                     <!-- <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Template" class="colText"/></Column> -->
-                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Actual Costs" class="colText"/></Column>
-                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Budget" class="colText"/></Column>
+                                    <Column hAlign="End" width="6.5rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Budgeted FTEs" class="colText"/></Column>
+                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Actual Costs" class="colText"/></Column>
+                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project Budget" class="colText"/></Column>
                                     <Column hAlign="Center" width="4rem"></Column>
                                 </columns>
                                 <items>
                                     <ColumnListItem vAlign="Middle">
                                         <cells>
                                             <Text text="{id}" class="boldText" />
-                                            <Text text="{name}" class="lightText"/>
-                                            
+                                            <Text text="{name}" class="boldText"/>
+                                            <VBox>
+                                                <Text text="{= ${scopeModulesText} || 'No modules set' }" class="boldText textXs" />
+                                                <Text text="{scopeCoverageText}" visible="{= !!${scopeCoverageText} }" class="lightText textXs sapUiTinyMarginTop" />
+                                            </VBox>
+                                            <VBox>
+                                                <HBox alignItems="Center" wrap="Wrap" class="mappingPillRow">
+                                                    <Text text="{supportShift}" visible="{= !!${supportShift} }" class="shiftBadge" />
+                                                    <Text text="On-Call" visible="{= !!${onCallSupport} }" class="onCallBadge" />
+                                                </HBox>
+                                                <Text text="{clientBusinessShift}" visible="{= !!${clientBusinessShift} }" class="lightText textXs sapUiTinyMarginTop" />
+                                                <Text text="{onCallNotes}" visible="{= !!${onCallSupport} &amp;&amp; !!${onCallNotes} }" class="lightText textXs" />
+                                            </VBox>
                                             <VBox>
                                                 <Text text="{path: 'startDate', formatter: '.formatDate'} - {path: 'endDate', formatter: '.formatDate'}" class="textXs" />
                                                 <Text text="{standardCapacity} std hrs" class="textXs customBlueText sapUiTinyMarginTop" />
@@ -237,6 +251,7 @@
                                                 </HBox>
                                             </VBox>
                                             <!-- <Text text="{templateName}" class="lightText" /> -->
+                                            <Text text="{= ${budgetedFtes} ? ${budgetedFtes} + ' FTE' : '-' }" class="boldText" />
                                             <Text text="{path: 'actualCost', formatter: '.formatCurrency'}" class="customBlueText" />
                                             <Text text="{path: 'budget', formatter: '.formatCurrency'}" class="boldText" />
                                             <HBox justifyContent="Center">

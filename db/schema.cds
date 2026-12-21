@@ -3,20 +3,28 @@ namespace projectmanagement;
 using { cuid } from '@sap/cds/common';
 
 entity Projects {
-    key ID            : String(10);
-        name          : String(100);
-        budget        : Decimal(15, 2) default 0;
-        startDate     : Date;
-        endDate       : Date;
-        ticketMapping : LargeString;
-        requiredRoles : Composition of many ProjectRoles
-                            on requiredRoles.project = $self;
-        allocations   : Association to many Allocations
-                            on allocations.project = $self;
-        wbsTasks      : Association to many WBSTasks
-                            on wbsTasks.project = $self;
-        tickets       : Association to many Tickets
-                            on tickets.project = $self;
+    key ID                  : String(10);
+        name                : String(100);
+        budget              : Decimal(15, 2) default 0;
+        estimatedBudget     : Decimal(15, 2) default 0;
+        startDate           : Date;
+        endDate             : Date;
+        scopeModules        : String(500);
+        scopeCoverage       : String(500);
+        budgetedFtes        : Decimal(6, 2) default 0;
+        supportShift        : String(40);
+        clientBusinessShift : String(100);
+        onCallSupport       : Boolean default false;
+        onCallNotes         : String(200);
+        ticketMapping       : LargeString;
+        requiredRoles       : Composition of many ProjectRoles
+                                  on requiredRoles.project = $self;
+        allocations         : Association to many Allocations
+                                  on allocations.project = $self;
+        wbsTasks            : Association to many WBSTasks
+                                  on wbsTasks.project = $self;
+        tickets             : Association to many Tickets
+                                  on tickets.project = $self;
 }
 
 entity Resources {

@@ -182,4 +182,59 @@ describe('Global Filter Options ("None" and "All") Across Sections', () => {
         instance.onClearTimesheetFilters();
         assert.equal(model.getProperty('/timesheetsForDisplay').length, 3);
     });
+
+    it('dynamically generates Required Resources from scopeModules and calculates shift-based budget', () => {
+        const model = createMockModel({
+            ...baseState,
+            newProject: {
+                id: 'P99',
+                name: 'Dynamic Scope Test',
+                startDate: '2026-03-02', // Mon-Fri = 5 weekdays (40h at 8/5)
+                endDate: '2026-03-06',
+                scopeModules: [],
+                supportShift: '8/5',
+                budgetedFtes: '',
+                onCallSupport: false,
+                budget: '',
+                estimatedBudget: 0,
+                estimatedBudgetDisplay: '$0.00',
+                estimatedBudgetFormula: '',
+                requiredRoles: []
+            }
+        });
+        const instance = Object.create(controllerProto);
+        instance.getView = () => ({ getModel: () => model });
+        instance.formatCurrency = (v) => '$' + Number(v || 0).toFixed(2);
+
+        // Selecting ABAP ($70/hr) and SD ($80/hr) auto-creates 2 required resources and calculates 8/5 cost
+        instance.onScopeModulesChange({
+            getSource: () => ({ getSelectedKeys: () => ['ABAP', 'SD'] })
+        });
+
+        const reqs = model.getProperty('/newProject/requiredRoles');
+        assert.equal(reqs.length, 2);
+        assert.deepEqual(reqs.map((r) => ({ role: r.role, count: r.count })), [
+            { role: 'ABAP', count: 1 },
+            { role: 'SD', count: 1 }
+        ]);
+        // (70 + 80) * 40h = $6000
+        assert.equal(model.getProperty('/newProject/estimatedBudget'), 6000);
+
+        // Adjusting ABAP qty to 2, switching to 16/5 (80h), and enabling On-Call (+15%)
+        reqs[0].count = 2;
+        model.setProperty('/newProject/supportShift', '16/5');
+        model.setProperty('/newProject/onCallSupport', true);
+        instance.onRecalcProjectEstimatedBudget();
+        // (2*70 + 1*80) * 80h * 1.15 = 220 * 80 * 1.15 = $20240
+        assert.equal(model.getProperty('/newProject/estimatedBudget'), 20240);
+
+        // Unchecking SD removes SD automatically while retaining ABAP qty=2
+        instance.onScopeModulesChange({
+            getSource: () => ({ getSelectedKeys: () => ['ABAP'] })
+        });
+        const updatedReqs = model.getProperty('/newProject/requiredRoles');
+        assert.equal(updatedReqs.length, 1);
+        assert.equal(updatedReqs[0].role, 'ABAP');
+        assert.equal(updatedReqs[0].count, 2);
+    });
 });
