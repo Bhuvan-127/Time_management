@@ -73,6 +73,85 @@ describe('Tickets Allocation Import Controller Logic', () => {
         assert.equal(controllerProto._parseImportedTicketDate('2026-12-15'), '2026-12-15');
     });
 
+    it('filters Add Ticket modules and resources by project and auto-fills a unique resource module', () => {
+        const state = {
+            newTicket: { projectId: '', module: '', resourceId: '', moduleOptions: [], resourceOptions: [] },
+            projects: [
+                {
+                    id: 'P001',
+                    projectModules: [
+                        { moduleCode: 'ABAP', moduleLeadId: '' },
+                        { moduleCode: 'SD', moduleLeadId: 'R003' }
+                    ]
+                },
+                { id: 'P002', projectModules: [{ moduleCode: 'BTP / CAPM', moduleLeadId: '' }] }
+            ],
+            allocations: [
+                { projectId: 'P001', moduleCode: 'ABAP', resourceId: 'R001' },
+                { projectId: 'P001', moduleCode: 'SD', resourceId: 'R002' },
+                { projectId: 'P001', moduleCode: 'ABAP', resourceId: 'R005' },
+                { projectId: 'P001', moduleCode: 'SD', resourceId: 'R005' },
+                { projectId: 'P002', moduleCode: 'BTP / CAPM', resourceId: 'R004' }
+            ],
+            resources: [
+                { id: 'R001', name: 'Aarav Sharma' },
+                { id: 'R002', name: 'Priya Nair' },
+                { id: 'R003', name: 'Marcus Vance' },
+                { id: 'R004', name: 'Elena Rostova' },
+                { id: 'R005', name: 'Vikram Patel' }
+            ]
+        };
+        const model = {
+            getProperty: (path) => path === '/newTicket'
+                ? state.newTicket
+                : state[path.slice(1)],
+            setProperty: (path, value) => {
+                const [root, property] = path.slice(1).split('/');
+                state[root][property] = value;
+            }
+        };
+        const instance = Object.create(controllerProto);
+        instance.getView = () => ({ getModel: () => model });
+        const selectionEvent = (key) => ({
+            getParameter: (name) => name === 'selectedItem' ? { getKey: () => key } : null,
+            getSource: () => ({ getSelectedKey: () => key })
+        });
+
+        instance.onAddTicketProjectChange(selectionEvent('P001'));
+        assert.deepEqual(JSON.parse(JSON.stringify(state.newTicket.moduleOptions)), [
+            { key: 'ABAP', text: 'ABAP' },
+            { key: 'SD', text: 'SD' }
+        ]);
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(state.newTicket.resourceOptions.map((resource) => resource.id))),
+            ['R001', 'R002', 'R003', 'R005']
+        );
+
+        instance.onAddTicketModuleChange(selectionEvent('ABAP'));
+        assert.deepEqual(
+            JSON.parse(JSON.stringify(state.newTicket.resourceOptions.map((resource) => resource.id))),
+            ['R001', 'R005']
+        );
+
+        instance.onAddTicketProjectChange(selectionEvent('P001'));
+        instance.onAddTicketResourceChange(selectionEvent('R002'));
+        assert.equal(state.newTicket.module, 'SD');
+        assert.deepEqual(JSON.parse(JSON.stringify(state.newTicket.moduleOptions)), [
+            { key: 'SD', text: 'SD' }
+        ]);
+
+        instance.onAddTicketProjectChange(selectionEvent('P001'));
+        instance.onAddTicketResourceChange(selectionEvent('R005'));
+        assert.equal(state.newTicket.module, '');
+        assert.deepEqual(JSON.parse(JSON.stringify(state.newTicket.moduleOptions)), [
+            { key: 'ABAP', text: 'ABAP' },
+            { key: 'SD', text: 'SD' }
+        ]);
+        instance.onAddTicketModuleChange(selectionEvent('SD'));
+        assert.equal(state.newTicket.module, 'SD');
+        assert.equal(state.newTicket.resourceId, 'R005');
+    });
+
     it('creates /Tickets OData entries and submits batch on _processImportedTickets', async () => {
         const createdEntries = [];
         let submitted = false;

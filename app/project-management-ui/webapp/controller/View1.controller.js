@@ -302,6 +302,8 @@ sap.ui.define([
                     category: "Incident",
                     projectId: "",
                     module: "",
+                    moduleOptions: [],
+                    resourceOptions: [],
                     ticketNo: "",
                     description: "",
                     priority: "Medium",
@@ -5878,6 +5880,133 @@ sap.ui.define([
         },
 
         // --- Tickets Allocation Logic ---
+        _getTicketModuleCodesForResource: function (sProjectId, sResourceId) {
+            if (!sProjectId || !sResourceId) return [];
+
+            const oModel = this.getView().getModel();
+            const aAllocations = oModel.getProperty("/allocations") || [];
+            const aProjects = oModel.getProperty("/projects") || [];
+            const oProject = aProjects.find((project) => project.id === sProjectId);
+            const aModuleCodes = aAllocations
+                .filter((allocation) => allocation.projectId === sProjectId && allocation.resourceId === sResourceId)
+                .map((allocation) => allocation.moduleCode || allocation.role || "");
+            (oProject && oProject.projectModules || []).forEach((module) => {
+                if (module.moduleLeadId === sResourceId) aModuleCodes.push(module.moduleCode);
+            });
+
+            const mSeen = {};
+            return aModuleCodes.filter((moduleCode) => {
+                const sCode = String(moduleCode || "").trim();
+                const sKey = sCode.toLowerCase();
+                if (!sCode || mSeen[sKey]) return false;
+                mSeen[sKey] = true;
+                return true;
+            });
+        },
+
+        _getTicketModuleOptions: function (sProjectId, sResourceId) {
+            if (!sProjectId) return [];
+
+            const oModel = this.getView().getModel();
+            const aAllocations = oModel.getProperty("/allocations") || [];
+            const aProjects = oModel.getProperty("/projects") || [];
+            const oProject = aProjects.find((project) => project.id === sProjectId);
+            const aModuleCodes = (oProject && oProject.projectModules || [])
+                .map((module) => module.moduleCode || "");
+            aAllocations.forEach((allocation) => {
+                if (allocation.projectId === sProjectId) {
+                    aModuleCodes.push(allocation.moduleCode || allocation.role || "");
+                }
+            });
+
+            const aResourceModuleCodes = sResourceId
+                ? this._getTicketModuleCodesForResource(sProjectId, sResourceId).map((code) => code.toLowerCase())
+                : null;
+            const mSeen = {};
+            return aModuleCodes
+                .map((moduleCode) => String(moduleCode || "").trim())
+                .filter((moduleCode) => {
+                    const sKey = moduleCode.toLowerCase();
+                    if (!moduleCode || mSeen[sKey]) return false;
+                    mSeen[sKey] = true;
+                    return !aResourceModuleCodes || aResourceModuleCodes.includes(sKey);
+                })
+                .map((moduleCode) => ({ key: moduleCode, text: moduleCode }));
+        },
+
+        _getTicketResourceOptions: function (sProjectId, sModuleCode) {
+            if (!sProjectId) return [];
+
+            const oModel = this.getView().getModel();
+            const aAllocations = oModel.getProperty("/allocations") || [];
+            const aProjects = oModel.getProperty("/projects") || [];
+            const aResources = oModel.getProperty("/resources") || [];
+            const oProject = aProjects.find((project) => project.id === sProjectId);
+            const sModuleKey = String(sModuleCode || "").trim().toLowerCase();
+            const mResourceIds = {};
+
+            aAllocations.forEach((allocation) => {
+                const sAllocationModule = String(allocation.moduleCode || allocation.role || "").trim().toLowerCase();
+                if (allocation.projectId === sProjectId && (!sModuleKey || sAllocationModule === sModuleKey)) {
+                    mResourceIds[allocation.resourceId] = true;
+                }
+            });
+            (oProject && oProject.projectModules || []).forEach((module) => {
+                const sCode = String(module.moduleCode || "").trim().toLowerCase();
+                if (module.moduleLeadId && (!sModuleKey || sCode === sModuleKey)) {
+                    mResourceIds[module.moduleLeadId] = true;
+                }
+            });
+
+            return aResources
+                .filter((resource) => Boolean(mResourceIds[resource.id]))
+                .map((resource) => ({ id: resource.id, name: resource.name }));
+        },
+
+        onAddTicketProjectChange: function (oEvent) {
+            const oSelectedItem = oEvent.getParameter("selectedItem");
+            const sProjectId = oSelectedItem ? oSelectedItem.getKey() : oEvent.getSource().getSelectedKey();
+            const oModel = this.getView().getModel();
+            oModel.setProperty("/newTicket/projectId", sProjectId || "");
+            oModel.setProperty("/newTicket/module", "");
+            oModel.setProperty("/newTicket/resourceId", "");
+            oModel.setProperty("/newTicket/moduleOptions", this._getTicketModuleOptions(sProjectId || "", ""));
+            oModel.setProperty("/newTicket/resourceOptions", this._getTicketResourceOptions(sProjectId || "", ""));
+        },
+
+        onAddTicketModuleChange: function (oEvent) {
+            const oSelectedItem = oEvent.getParameter("selectedItem");
+            const sModuleCode = oSelectedItem ? oSelectedItem.getKey() : oEvent.getSource().getSelectedKey();
+            const oModel = this.getView().getModel();
+            const oTicket = oModel.getProperty("/newTicket") || {};
+            const aResourceOptions = this._getTicketResourceOptions(oTicket.projectId, sModuleCode || "");
+            const bResourceStillEligible = aResourceOptions.some((resource) => resource.id === oTicket.resourceId);
+
+            oModel.setProperty("/newTicket/module", sModuleCode || "");
+            oModel.setProperty("/newTicket/resourceOptions", aResourceOptions);
+            if (oTicket.resourceId && !bResourceStillEligible) {
+                oModel.setProperty("/newTicket/resourceId", "");
+            }
+        },
+
+        onAddTicketResourceChange: function (oEvent) {
+            const oSelectedItem = oEvent.getParameter("selectedItem");
+            const sResourceId = oSelectedItem ? oSelectedItem.getKey() : oEvent.getSource().getSelectedKey();
+            const oModel = this.getView().getModel();
+            const oTicket = oModel.getProperty("/newTicket") || {};
+            const aResourceModuleCodes = this._getTicketModuleCodesForResource(oTicket.projectId, sResourceId || "");
+            const sCurrentModule = String(oTicket.module || "").trim().toLowerCase();
+            const sMatchingCurrentModule = aResourceModuleCodes.find((code) => String(code).trim().toLowerCase() === sCurrentModule);
+            const sModuleCode = !sResourceId
+                ? (oTicket.module || "")
+                : (sMatchingCurrentModule || (aResourceModuleCodes.length === 1 ? aResourceModuleCodes[0] : ""));
+
+            oModel.setProperty("/newTicket/resourceId", sResourceId || "");
+            oModel.setProperty("/newTicket/module", sModuleCode);
+            oModel.setProperty("/newTicket/moduleOptions", this._getTicketModuleOptions(oTicket.projectId, sResourceId || ""));
+            oModel.setProperty("/newTicket/resourceOptions", this._getTicketResourceOptions(oTicket.projectId, sModuleCode));
+        },
+
         onOpenAddTicketDialog: function () {
             const oModel = this.getView().getModel();
             oModel.setProperty("/newTicket", {
@@ -5888,6 +6017,8 @@ sap.ui.define([
                 plannedHours: "",
                 status: "Open",
                 module: "",
+                moduleOptions: [],
+                resourceOptions: [],
                 ticketNo: "",
                 description: "",
                 resourceId: "",
@@ -5929,6 +6060,15 @@ sap.ui.define([
 
             if (!oNewTicket.date || !oNewTicket.module || !oNewTicket.ticketNo || !oNewTicket.description || !oNewTicket.resourceId || !oNewTicket.projectId || !oNewTicket.priority) {
                 MessageToast.show("Please fill all required fields");
+                return;
+            }
+            const aValidModules = this._getTicketModuleOptions(oNewTicket.projectId, oNewTicket.resourceId);
+            if (!aValidModules.some((module) => module.key === oNewTicket.module)) {
+                MessageToast.show("Select a module assigned to the selected resource for this project.");
+                return;
+            }
+            if (!this._getTicketResourceOptions(oNewTicket.projectId, oNewTicket.module).some((resource) => resource.id === oNewTicket.resourceId)) {
+                MessageToast.show("Select a resource assigned to the selected module for this project.");
                 return;
             }
 

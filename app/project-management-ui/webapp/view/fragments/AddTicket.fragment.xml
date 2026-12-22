@@ -31,7 +31,7 @@
                     <VBox width="100%">
                         <Label text="Project Name" class="customLabel" required="true" />
                         <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                            <Select selectedKey="{/newTicket/projectId}" items="{path: '/projects', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <Select selectedKey="{/newTicket/projectId}" items="{path: '/projects', templateShareable: true}" change="onAddTicketProjectChange" forceSelection="false" width="100%" class="forceWhiteSelect">
                                 <core:Item key="{id}" text="{name}" />
                             </Select>
                             <Text text="Select project" visible="{= !${/newTicket/projectId} }" class="selectFloatPlaceholder" />
@@ -51,8 +51,8 @@
                     <VBox width="100%">
                         <Label text="Module" class="customLabel" required="true" />
                         <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                            <Select selectedKey="{/newTicket/module}" items="{path: '/availableRoles', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                                <core:Item key="{}" text="{}" />
+                            <Select selectedKey="{/newTicket/module}" items="{path: '/newTicket/moduleOptions', templateShareable: true}" change="onAddTicketModuleChange" forceSelection="false" enabled="{= !!${/newTicket/projectId} }" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{key}" text="{text}" />
                             </Select>
                             <Text text="Select module" visible="{= !${/newTicket/module} }" class="selectFloatPlaceholder" />
                         </VBox>
@@ -60,7 +60,7 @@
                     <VBox width="100%">
                         <Label text="Resource" class="customLabel" required="true" />
                         <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                            <Select selectedKey="{/newTicket/resourceId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <Select selectedKey="{/newTicket/resourceId}" items="{path: '/newTicket/resourceOptions', templateShareable: true}" change="onAddTicketResourceChange" forceSelection="false" enabled="{= !!${/newTicket/projectId} }" width="100%" class="forceWhiteSelect">
                                 <core:Item key="{id}" text="{name}" />
                             </Select>
                             <Text text="Select resource" visible="{= !${/newTicket/resourceId} }" class="selectFloatPlaceholder" />
