@@ -26,11 +26,87 @@ function initCategoryBuckets() {
     };
 }
 
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatMonthLabel(ym) {
+    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || 'Unknown';
+    const [year, mon] = ym.split('-');
+    const idx = Number(mon) - 1;
+    return `${MONTH_NAMES[idx] || mon} ${year}`;
+}
+
 function ageBucket(daysOpen) {
     if (daysOpen <= 2) return '0-2d';
     if (daysOpen <= 7) return '3-7d';
     if (daysOpen <= 15) return '8-15d';
     return '>15d';
+}
+
+function computeMonthlyTicketAgeing(ticketList, refDate, startDate, endDate) {
+    const byMonth = {};
+    const effectiveRef = refDate || endDate || new Date().toISOString().slice(0, 10);
+
+    for (const t of ticketList) {
+        const created = t.createdDate || t.date;
+        if (!created) continue;
+        if ((startDate || endDate) && !inDateRange(created, startDate, endDate)) continue;
+        const ym = String(created).slice(0, 7);
+        if (!byMonth[ym]) {
+            byMonth[ym] = {
+                month: ym,
+                monthLabel: formatMonthLabel(ym),
+                totalTickets: 0,
+                openCount: 0,
+                inProgressCount: 0,
+                closedCount: 0,
+                bucket0To2d: 0,
+                bucket3To7d: 0,
+                bucket8To15d: 0,
+                bucketOver15d: 0,
+                _openAgeSum: 0,
+                _openActiveCount: 0,
+                _ticketNos: new Set()
+            };
+        }
+        const m = byMonth[ym];
+        m.totalTickets++;
+        if (t.ticketNo) m._ticketNos.add(t.ticketNo);
+
+        const dStatus = t.dashboardStatus || 'Open';
+        if (dStatus === 'Closed') {
+            m.closedCount++;
+        } else {
+            if (dStatus === 'In Progress') m.inProgressCount++;
+            else m.openCount++;
+
+            const ageD = Math.max(0, diffDays(effectiveRef, created) || 0);
+            m._openAgeSum += ageD;
+            m._openActiveCount++;
+
+            const b = ageBucket(ageD);
+            if (b === '0-2d') m.bucket0To2d++;
+            else if (b === '3-7d') m.bucket3To7d++;
+            else if (b === '8-15d') m.bucket8To15d++;
+            else m.bucketOver15d++;
+        }
+    }
+
+    return Object.values(byMonth)
+        .sort((a, b) => a.month.localeCompare(b.month))
+        .map((m) => ({
+            month: m.month,
+            monthLabel: m.monthLabel,
+            totalTickets: m.totalTickets,
+            openCount: m.openCount,
+            inProgressCount: m.inProgressCount,
+            closedCount: m.closedCount,
+            bucket0To2d: m.bucket0To2d,
+            bucket3To7d: m.bucket3To7d,
+            bucket8To15d: m.bucket8To15d,
+            bucketOver15d: m.bucketOver15d,
+            avgOpenAgeDays: m._openActiveCount > 0 ? round2(m._openAgeSum / m._openActiveCount) : 0,
+            ticketNos: Array.from(m._ticketNos).join(', ')
+        }));
 }
 
 function getVisibleApprovedLogs(logs, includePending = false) {
@@ -215,6 +291,7 @@ async function getDashboardData({ scope = 'Practice', startDate, endDate, projec
         }).length,
         ticketCategories: TICKET_CATS.map((cat) => ({ category: cat, ...categories[cat] })),
         agingBuckets: Object.entries(agingBuckets).map(([bucket, count]) => ({ bucket, count })),
+        monthlyTicketAgeing: computeMonthlyTicketAgeing(filteredTickets, refDate, pStart, pEnd),
         budgetHealth,
         projectHealthRows,
         teamBacklogRows: pendingApprovals.map((t) => ({
@@ -572,7 +649,25 @@ async function getOperationalReport({ reportType, startDate, endDate, projectId,
         return { reportType: 'REPORT_5', title: 'Project & Module Budgeted vs Actual & Forecast', rows };
     }
 
-    throw new Error(`Unsupported reportType "${reportType}". Expected REPORT_1 .. REPORT_5.`);
+    if (reportType === 'REPORT_6') {
+        const scopedTickets = tickets.filter((t) => {
+            if (visSet && t.project_ID && !visSet.has(t.project_ID)) return false;
+            if (projectId && projectId !== '__ALL__' && t.project_ID !== projectId) return false;
+            if (departmentId && departmentId !== '__ALL__') {
+                const p = t.project_ID ? projMap[t.project_ID] : null;
+                if (!p || p.owningDepartment_ID !== departmentId) return false;
+            }
+            if (moduleCode && moduleCode !== '__ALL__' && t.module !== moduleCode) return false;
+            if (employeeId && employeeId !== '__ALL__' && t.resource_ID !== employeeId && t.onBehalfOf_ID !== employeeId) return false;
+            const cat = t.category || 'Incident';
+            if (ticketCategory && ticketCategory !== '__ALL__' && cat !== ticketCategory) return false;
+            return true;
+        });
+        const rows = computeMonthlyTicketAgeing(scopedTickets, pEnd, pStart, pEnd);
+        return { reportType: 'REPORT_6', title: 'Monthly Ticket Ageing Analysis', rows };
+    }
+
+    throw new Error(`Unsupported reportType "${reportType}". Expected REPORT_1 .. REPORT_6.`);
 }
 
 async function getKpiReport({ startDate, endDate, projectId, departmentId }, ctx, entities) {

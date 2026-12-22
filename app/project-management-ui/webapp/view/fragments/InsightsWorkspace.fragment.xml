@@ -89,6 +89,36 @@
                             </items>
                         </Table>
 
+                        <Title text="Monthly Ticket Ageing Analysis (Month-Wise Backlog)" visible="{= !${/auth/isConsultant} }" class="tableTitle sapUiSmallMarginBottom" />
+                        <Table items="{/insights/dashboard/monthlyTicketAgeing}" visible="{= !${/auth/isConsultant} }" class="customTable sapUiSmallMarginBottom" noDataText="No tickets found in the selected period.">
+                            <columns>
+                                <Column><Text text="Month" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Total" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet"><Text text="Open / In Prog / Closed" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet"><Text text="0–2d" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet"><Text text="3–7d" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet"><Text text="8–15d" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="&gt;15d" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Desktop"><Text text="Avg Open Age" class="colText" /></Column>
+                                <Column demandPopin="true" minScreenWidth="Desktop"><Text text="Ticket #s" class="colText" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{monthLabel}" class="boldText textXs" />
+                                        <Text text="{totalTickets}" class="boldText textXs" />
+                                        <Text text="{openCount} / {inProgressCount} / {closedCount}" class="lightText textXs" />
+                                        <Text text="{bucket0To2d}" class="lightText textXs" />
+                                        <Text text="{bucket3To7d}" class="lightText textXs" />
+                                        <Text text="{bucket8To15d}" class="lightText textXs" />
+                                        <ObjectStatus text="{bucketOver15d}" state="{= ${bucketOver15d} &gt; 0 ? 'Error' : 'Success' }" inverted="true" />
+                                        <Text text="{avgOpenAgeDays}d" class="customBlueText textXs" />
+                                        <Text text="{= ${ticketNos} || '—' }" class="lightText textXs" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+
                         <Title text="Project Module Budget Health &amp; Ageing Backlog" class="tableTitle sapUiSmallMarginBottom" />
                         <Table items="{/insights/dashboard/projectHealthRows}" class="customTable">
                             <columns>
@@ -113,13 +143,21 @@
                     </VBox>
                 </IconTabFilter>
 
-                <!-- Workstream 8: Standard Operational Reports 1-5 -->
-                <IconTabFilter text="Reports 1–5 (Operational &amp; IDB)" icon="sap-icon://document-text">
+                <!-- Workstream 8: Standard Operational Reports 1-6 (Report 6 hidden for Consultants) -->
+                <IconTabFilter text="{= ${/auth/isConsultant} ? 'Reports 1–5 (Operational &amp; IDB)' : 'Reports 1–6 (Operational, IDB &amp; Ageing)' }" icon="sap-icon://document-text">
                     <VBox class="sapUiSmallMarginTop">
                         <HBox alignItems="End" wrap="Wrap" class="sapUiSmallMarginBottom">
                             <VBox class="filterFieldWide sapUiSmallMarginEnd">
                                 <Label text="Select Standard Report" class="filterLabel" />
-                                <Select selectedKey="{/insights/reportType}" change="onSelectOperationalReport" width="100%" class="forceWhiteSelect">
+                                <Select selectedKey="{/insights/reportType}" change="onSelectOperationalReport" visible="{= !${/auth/isConsultant} }" width="100%" class="forceWhiteSelect">
+                                    <core:Item key="REPORT_1" text="Report 1 — User-wise Timesheet &amp; Approval Trail" />
+                                    <core:Item key="REPORT_2" text="Report 2 — Project / Module / User &amp; Category Pivot" />
+                                    <core:Item key="REPORT_3" text="Report 3 — PM Release &amp; PMO Invoicing Batches" />
+                                    <core:Item key="REPORT_4" text="Report 4 — Inter-Departmental Billable Settlement (IDB)" />
+                                    <core:Item key="REPORT_5" text="Report 5 — Module Budget vs Actual &amp; Burn Forecast" />
+                                    <core:Item key="REPORT_6" text="Report 6 — Monthly Ticket Ageing Analysis" />
+                                </Select>
+                                <Select selectedKey="{/insights/reportType}" change="onSelectOperationalReport" visible="{= !!${/auth/isConsultant} }" width="100%" class="forceWhiteSelect">
                                     <core:Item key="REPORT_1" text="Report 1 — User-wise Timesheet &amp; Approval Trail" />
                                     <core:Item key="REPORT_2" text="Report 2 — Project / Module / User &amp; Category Pivot" />
                                     <core:Item key="REPORT_3" text="Report 3 — PM Release &amp; PMO Invoicing Batches" />
@@ -152,7 +190,37 @@
                             </Table>
                         </Panel>
 
-                        <Table items="{/insights/reportRows}" class="customTable" noDataText="No records match the current report filters.">
+                        <!-- Dedicated Monthly Ticket Ageing Table when Report 6 selected (hidden for Consultants) -->
+                        <Table items="{/insights/reportRows}" visible="{= !${/auth/isConsultant} &amp;&amp; ${/insights/reportType} === 'REPORT_6' }" class="customTable" noDataText="No tickets match the current ageing filters.">
+                            <columns>
+                                <Column><Text text="Month" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Total" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet"><Text text="Open / In Prog / Closed" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet"><Text text="0–2d" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet"><Text text="3–7d" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet"><Text text="8–15d" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="&gt;15d" class="colText" /></Column>
+                                <Column hAlign="End" demandPopin="true" minScreenWidth="Desktop"><Text text="Avg Open Age" class="colText" /></Column>
+                                <Column demandPopin="true" minScreenWidth="Desktop"><Text text="Ticket #s" class="colText" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{monthLabel}" class="boldText textXs" />
+                                        <Text text="{totalTickets}" class="boldText textXs" />
+                                        <Text text="{openCount} / {inProgressCount} / {closedCount}" class="lightText textXs" />
+                                        <Text text="{bucket0To2d}" class="lightText textXs" />
+                                        <Text text="{bucket3To7d}" class="lightText textXs" />
+                                        <Text text="{bucket8To15d}" class="lightText textXs" />
+                                        <ObjectStatus text="{bucketOver15d}" state="{= ${bucketOver15d} &gt; 0 ? 'Error' : 'Success' }" inverted="true" />
+                                        <Text text="{avgOpenAgeDays}d" class="customBlueText textXs" />
+                                        <Text text="{= ${ticketNos} || '—' }" class="lightText textXs" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+
+                        <Table items="{/insights/reportRows}" visible="{= !!${/auth/isConsultant} || ${/insights/reportType} !== 'REPORT_6' }" class="customTable" noDataText="No records match the current report filters.">
                             <columns>
                                 <Column><Text text="Project / Dept / Date" class="colText" /></Column>
                                 <Column><Text text="Module / Batch / Customer" class="colText" /></Column>

@@ -154,6 +154,16 @@ describe('Workstreams 7, 8, 9 & 11 — Dashboards, Reports 1-5, KPIs 1-16, Expor
         assert.equal(cats.CR.hours, 16);
         assert.equal(cats.Event.hours, 16);
         assert.equal(dash.agingBuckets.length, 4);
+        assert.ok(Array.isArray(dash.monthlyTicketAgeing) && dash.monthlyTicketAgeing.length === 3);
+        const marAgeing = dash.monthlyTicketAgeing.find((m) => m.month === '2026-03');
+        assert.equal(marAgeing.monthLabel, 'Mar 2026');
+        assert.equal(marAgeing.totalTickets, 2);
+        assert.equal(marAgeing.openCount, 1);
+        assert.equal(marAgeing.inProgressCount, 1);
+        assert.equal(marAgeing.closedCount, 0);
+        assert.equal(marAgeing.bucketOver15d, 2);
+        assert.match(marAgeing.ticketNos, /INC10421/);
+        assert.match(marAgeing.ticketNos, /PRB10458/);
         assert.ok(dash.budgetHealth.green >= 1);
 
         // User scope as consultant R001 -> only R001 approved hours (36.5 + 16 = 52.5h)
@@ -222,6 +232,37 @@ describe('Workstreams 7, 8, 9 & 11 — Dashboards, Reports 1-5, KPIs 1-16, Expor
         assert.equal(abapBud.actualHours, 36.5);
         assert.equal(abapBud.problemHours, 36.5);
         assert.equal(abapBud.health, 'Green');
+
+        // REPORT_6: Monthly Ticket Ageing Analysis (all projects & filtered by project)
+        const r6All = await reqAs(app, 'dept_manager', 'GET', "/browse/getOperationalReport(reportType='REPORT_6',startDate=2026-01-01,endDate=2026-12-31,projectId='__ALL__',departmentId='__ALL__',moduleCode='__ALL__',employeeId='__ALL__',ticketCategory='__ALL__',budgetVersionId='',includePending=false)");
+        assert.equal(r6All.status, 200);
+        const rep6All = JSON.parse(r6All.json.value);
+        assert.equal(rep6All.title, 'Monthly Ticket Ageing Analysis');
+        assert.equal(rep6All.rows.length, 3);
+        assert.deepEqual(rep6All.rows.map((r) => r.month), ['2026-03', '2026-04', '2026-05']);
+        const mayRow = rep6All.rows.find((r) => r.month === '2026-05');
+        assert.equal(mayRow.closedCount, 1);
+        assert.equal(mayRow.bucketOver15d, 0);
+
+        const r6P001 = await reqAs(app, 'dept_manager', 'GET', "/browse/getOperationalReport(reportType='REPORT_6',startDate=2026-01-01,endDate=2026-12-31,projectId='P001',departmentId='__ALL__',moduleCode='__ALL__',employeeId='__ALL__',ticketCategory='__ALL__',budgetVersionId='',includePending=false)");
+        const rep6P001 = JSON.parse(r6P001.json.value);
+        assert.equal(rep6P001.rows.length, 1);
+        assert.equal(rep6P001.rows[0].month, '2026-03');
+        assert.equal(rep6P001.rows[0].totalTickets, 2);
+        assert.equal(rep6P001.rows[0].bucketOver15d, 2);
+
+        // CSV Export (REPORT_6)
+        const csvAgeing = await reqAs(app, 'dept_manager', 'POST', '/browse/exportReportData', {
+            body: {
+                sourceType: 'REPORT_6',
+                format: 'csv',
+                paramsJson: JSON.stringify({ startDate: '2026-01-01', endDate: '2026-12-31', projectId: 'P001' })
+            }
+        });
+        assert.equal(csvAgeing.status, 200);
+        const csvAgeingText = Buffer.from(JSON.parse(csvAgeing.json.value).contentBase64, 'base64').toString('utf8');
+        assert.match(csvAgeingText, /month,monthLabel,totalTickets/);
+        assert.match(csvAgeingText, /2026-03,Mar 2026,2/);
     });
 
     it('computes all 16 Practice KPIs and exports CSV, real XLSX workbooks, and printable HTML/PDF reports', async () => {

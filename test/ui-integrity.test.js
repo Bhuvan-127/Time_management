@@ -151,6 +151,10 @@ describe('UI Views, Bindings, and Responsive CSS Integrity', () => {
             'utf8'
         );
         assert.ok(insightsXml.includes("${ticketNo} ? ' • ' + ${ticketNo} : ''"));
+        assert.ok(insightsXml.includes('/insights/dashboard/monthlyTicketAgeing'));
+        assert.ok(insightsXml.includes('visible="{= !${/auth/isConsultant} }"'));
+        assert.ok(insightsXml.includes('key="REPORT_6"'));
+        assert.ok(insightsXml.includes('Monthly Ticket Ageing Analysis'));
     });
 
     it('removes localStorage dependencies, missing helpers, and external SheetJS CDN from View1.controller.js', () => {

@@ -42,7 +42,11 @@ sap.ui.define([
                 departmentId: "__ALL__",
                 includePending: false
             };
-            const sRepType = oModel.getProperty("/insights/reportType") || "REPORT_2";
+            let sRepType = oModel.getProperty("/insights/reportType") || "REPORT_2";
+            if (oAuth.isConsultant && sRepType === "REPORT_6") {
+                sRepType = "REPORT_2";
+                oModel.setProperty("/insights/reportType", sRepType);
+            }
             const oODataModel = this._getODataModel();
             const loadOData = async (sPath) => {
                 try {
