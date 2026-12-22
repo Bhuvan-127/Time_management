@@ -4,19 +4,36 @@
     xmlns:f="sap.ui.layout.form"
     xmlns:layout="sap.ui.layout">
 
-    <Dialog id="LogWorkDialog" title="Log Work for: {/newWorkLog/taskName}" contentWidth="34rem">
+    <Dialog id="LogWorkDialog" title="Log Work for: {/newWorkLog/taskName}" contentWidth="36rem">
         <content>
             <VBox class="dialogBody">
 
                 <!-- Read-only context info -->
                 <HBox class="dialogFieldRow dialogContextCard">
                     <VBox width="100%">
-                        <Label text="Project" class="lightText textXs" />
-                        <Text text="{/newWorkLog/projectName}" class="boldText" />
+                        <Label text="Project / Module" class="lightText textXs" />
+                        <Text text="{/newWorkLog/projectName}{= ${/newWorkLog/module} ? ' (' + ${/newWorkLog/module} + ')' : '' }" class="boldText" />
                     </VBox>
                     <VBox width="100%">
                         <Label text="Employee" class="lightText textXs" />
                         <Text text="{/newWorkLog/employeeName}" class="boldText" />
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogFieldRow dialogContextCard sapUiTinyMarginTop" visible="{= !!${/newWorkLog/ticketNo} }">
+                    <VBox width="100%">
+                        <Label text="Ticket Ref" class="lightText textXs" />
+                        <ObjectStatus text="{/newWorkLog/ticketCategory}: {/newWorkLog/ticketNo}" state="Information" inverted="true" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Update Ticket Status" class="customLabel" />
+                        <Select selectedKey="{/newWorkLog/nextTicketStatus}" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Completed" text="Completed" />
+                            <core:Item key="In Progress" text="In Progress" />
+                            <core:Item key="Paused" text="Paused" />
+                            <core:Item key="Resolved" text="Resolved" />
+                            <core:Item key="Closed" text="Closed" />
+                        </Select>
                     </VBox>
                 </HBox>
 
@@ -26,14 +43,14 @@
                         <DatePicker value="{/newWorkLog/date}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy" width="100%" class="customInput" />
                     </VBox>
                     <VBox width="100%">
-                        <Label text="Hours Worked" class="customLabel" required="true" />
-                        <Input value="{/newWorkLog/hours}" type="Number" placeholder="e.g. 4" width="100%" class="customInput" />
+                        <Label text="Hours Worked (0.25h steps)" class="customLabel" required="true" />
+                        <Input value="{/newWorkLog/hours}" type="Number" placeholder="e.g. 2.5" width="100%" class="customInput" />
                     </VBox>
                 </HBox>
 
                 <VBox class="dialogFieldGroup">
                     <Label text="Description of Work" class="customLabel" required="true" />
-                    <TextArea value="{/newWorkLog/description}" rows="3" width="100%" class="customInput" placeholder="What did you accomplish?" />
+                    <TextArea value="{/newWorkLog/description}" rows="3" width="100%" class="customInput" placeholder="What work was completed or updated on this ticket?" />
                 </VBox>
 
             </VBox>

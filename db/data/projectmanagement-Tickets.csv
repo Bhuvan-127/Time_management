@@ -1,5 +1,5 @@
-ID,project_ID,date,module,ticketNo,description,priority,plannedHours,status,resource_ID,onBehalfOf_ID
-80000000-0000-4000-8000-000000000001,P001,2026-03-18,SD,INC10421,Pricing condition ZPR0 rounding discrepancy on export orders,High,8,In Progress,R003,
-80000000-0000-4000-8000-000000000002,P001,2026-03-22,ABAP,INC10458,BAdI enhancement dump during intercompany billing run,Medium,12,Open,R001,R005
-80000000-0000-4000-8000-000000000003,P002,2026-04-12,BTP / CAPM,REQ20110,Expose EDiaryView OData V4 projection with project fallback,High,6,In Progress,R001,
-80000000-0000-4000-8000-000000000004,P003,2026-05-06,Basis / Security,INC30019,Missing authorization object S_TABU_NAM for support role,Low,4,Resolved,R005,
+ID,project_ID,date,category,module,ticketNo,description,priority,plannedHours,status,dashboardStatus,createdDate,resolvedDate,sourceSystem,slaClockStatus,changeType,effortPhase,alertSource,eventType,actionTaken,rcaStage,resource_ID,onBehalfOf_ID
+80000000-0000-4000-8000-000000000001,P001,2026-03-18,Incident,SD,INC10421,Pricing condition ZPR0 rounding discrepancy on export orders,High,8,In Progress,In Progress,2026-03-18,,ServiceNow,Within SLA,,,,,,,R003,
+80000000-0000-4000-8000-000000000002,P001,2026-03-22,Problem,ABAP,PRB10458,Recurring BAdI enhancement dump during intercompany billing run,Medium,12,Open,Open,2026-03-22,,ServiceNow,,,,,,,Root Cause,R001,R005
+80000000-0000-4000-8000-000000000003,P002,2026-04-12,CR,BTP / CAPM,CR20110,Expose EDiaryView OData V4 projection with project fallback,High,6,In Progress,In Progress,2026-04-12,,Jira Service Management,,Normal,Build,,,,,R001,
+80000000-0000-4000-8000-000000000004,P003,2026-05-06,Event,Basis / Security,EVT30019,Nightly S/4HANA background batch alert for role sync job,Low,4,Resolved,Closed,2026-05-06,2026-05-06,SAP Cloud ALM,,,,Monitoring,Batch Job,Restarted spool job and verified variant,,R005,

@@ -1,0 +1,3 @@
+ID,notificationType,channel,recipient_ID,recipientUserId,subject,message,relatedEntity,relatedKey,status,isRead,sentAt
+NL000000-0000-4000-8000-000000000001,TS_SUBMITTED_DIGEST,InApp,R004,project_manager,Pending Approvals: 1 items waiting,Marcus Vance submitted 12.00 hours on P003 (SD) awaiting PM approval.,Timesheets,TS000000-0000-4000-8000-000000000006,Sent,false,2026-05-08T17:16:00Z
+NL000000-0000-4000-8000-000000000002,BATCH_RELEASED_PMO,Email,,pmo_finance,Billing Batch BATCH-202603-002 Ready for Invoicing,PM released 40.00 hours (USD 3600.00) on P001.,BillingBatches,BB000000-0000-4000-8000-000000000002,Sent,false,2026-04-01T11:01:00Z

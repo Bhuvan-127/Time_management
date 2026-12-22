@@ -1,0 +1,32 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Dialog id="UnlockRequestDialog" title="Request Period / Back-Date Unlock" contentWidth="32rem">
+        <content>
+            <VBox class="dialogBody">
+                <VBox class="dialogFieldGroup">
+                    <Label text="Project" class="customLabel" />
+                    <Select selectedKey="{/unlockRequestForm/projectId}" items="{path: '/weeklyGrid/availableProjects', templateShareable: true}" width="100%" class="forceWhiteSelect">
+                        <core:Item key="{ID}" text="{ID} — {name}" />
+                    </Select>
+                </VBox>
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Period Start" class="customLabel" />
+                        <DatePicker value="{/unlockRequestForm/periodStart}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Period End" class="customLabel" />
+                        <DatePicker value="{/unlockRequestForm/periodEnd}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+                <VBox class="dialogFieldGroup">
+                    <Label text="Justification Reason" required="true" class="customLabel" />
+                    <TextArea value="{/unlockRequestForm/reason}" rows="3" width="100%" placeholder="Explain why this locked or past period needs unlocking..." class="customInput" />
+                </VBox>
+            </VBox>
+        </content>
+        <beginButton><Button text="Submit Request" press="onSubmitUnlockRequest" class="customPrimaryBtn" /></beginButton>
+        <endButton><Button text="Cancel" press="onCloseDialog" type="Transparent" class="customCancelBtn" /></endButton>
+    </Dialog>
+</core:FragmentDefinition>

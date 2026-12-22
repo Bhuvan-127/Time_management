@@ -1,152 +1,1683 @@
 <?xml version="1.0" encoding="utf-8"?>
 <edmx:Edmx Version="4.0" xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx">
-    <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Capabilities.V1.xml">
-        <edmx:Include Alias="Capabilities" Namespace="Org.OData.Capabilities.V1"/>
-    </edmx:Reference>
-    <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
-        <edmx:Include Alias="Common" Namespace="com.sap.vocabularies.Common.v1"/>
-    </edmx:Reference>
-    <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Core.V1.xml">
-        <edmx:Include Alias="Core" Namespace="Org.OData.Core.V1"/>
-    </edmx:Reference>
-    <edmx:DataServices>
-        <Schema Namespace="ProjectManagerService" xmlns="http://docs.oasis-open.org/odata/ns/edm">
-            <Annotation Term="Core.Links">
-                <Collection>
-                    <Record>
-                        <PropertyValue Property="rel" String="author"/>
-                        <PropertyValue Property="href" String="https://cap.cloud.sap"/>
-                    </Record>
-                </Collection>
-            </Annotation>
-            <EntityContainer Name="EntityContainer">
-                <EntitySet Name="Projects" EntityType="ProjectManagerService.Projects">
-                    <NavigationPropertyBinding Path="requiredRoles" Target="ProjectRoles"/>
-                    <NavigationPropertyBinding Path="allocations" Target="Allocations"/>
-                </EntitySet>
-                <EntitySet Name="Resources" EntityType="ProjectManagerService.Resources">
-                    <NavigationPropertyBinding Path="roles" Target="ResourceRoles"/>
-                    <NavigationPropertyBinding Path="allocations" Target="Allocations"/>
-                </EntitySet>
-                <EntitySet Name="Allocations" EntityType="ProjectManagerService.Allocations">
-                    <NavigationPropertyBinding Path="project" Target="Projects"/>
-                    <NavigationPropertyBinding Path="resource" Target="Resources"/>
-                </EntitySet>
-                <EntitySet Name="ProjectRoles" EntityType="ProjectManagerService.ProjectRoles">
-                    <NavigationPropertyBinding Path="project" Target="Projects"/>
-                </EntitySet>
-                <EntitySet Name="ResourceRoles" EntityType="ProjectManagerService.ResourceRoles">
-                    <NavigationPropertyBinding Path="resource" Target="Resources"/>
-                </EntitySet>
-                <EntitySet Name="Analytics_Cost_Consumption" EntityType="ProjectManagerService.Analytics_Cost_Consumption"/>
-            </EntityContainer>
-            <EntityType Name="Projects">
-                <Key>
-                    <PropertyRef Name="ID"/>
-                </Key>
-                <Property Name="ID" Type="Edm.String" MaxLength="10" Nullable="false"/>
-                <Property Name="name" Type="Edm.String" MaxLength="100"/>
-                <Property Name="budget" Type="Edm.Decimal" Precision="15" Scale="2"/>
-                <Property Name="startDate" Type="Edm.Date"/>
-                <Property Name="endDate" Type="Edm.Date"/>
-                <NavigationProperty Name="requiredRoles" Type="Collection(ProjectManagerService.ProjectRoles)" Partner="project">
-                    <OnDelete Action="Cascade"/>
-                </NavigationProperty>
-                <NavigationProperty Name="allocations" Type="Collection(ProjectManagerService.Allocations)" Partner="project"/>
-            </EntityType>
-            <EntityType Name="Resources">
-                <Key>
-                    <PropertyRef Name="ID"/>
-                </Key>
-                <Property Name="ID" Type="Edm.String" MaxLength="10" Nullable="false"/>
-                <Property Name="name" Type="Edm.String" MaxLength="100"/>
-                <Property Name="type" Type="Edm.String" MaxLength="20"/>
-                <Property Name="salary" Type="Edm.Decimal" Precision="15" Scale="2"/>
-                <Property Name="officeCost" Type="Edm.Decimal" Precision="15" Scale="2"/>
-                <Property Name="overheadCost" Type="Edm.Decimal" Precision="15" Scale="2"/>
-                <Property Name="hourlyRate" Type="Edm.Decimal" Precision="15" Scale="2"/>
-                <NavigationProperty Name="roles" Type="Collection(ProjectManagerService.ResourceRoles)" Partner="resource">
-                    <OnDelete Action="Cascade"/>
-                </NavigationProperty>
-                <NavigationProperty Name="allocations" Type="Collection(ProjectManagerService.Allocations)" Partner="resource"/>
-            </EntityType>
-            <EntityType Name="Allocations">
-                <Key>
-                    <PropertyRef Name="ID"/>
-                </Key>
-                <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
-                <NavigationProperty Name="project" Type="ProjectManagerService.Projects" Partner="allocations">
-                    <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
-                </NavigationProperty>
-                <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
-                <NavigationProperty Name="resource" Type="ProjectManagerService.Resources" Partner="allocations">
-                    <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
-                </NavigationProperty>
-                <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
-                <Property Name="role" Type="Edm.String" MaxLength="50"/>
-                <Property Name="hours" Type="Edm.Int32"/>
-            </EntityType>
-            <EntityType Name="ProjectRoles">
-                <Key>
-                    <PropertyRef Name="ID"/>
-                </Key>
-                <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
-                <NavigationProperty Name="project" Type="ProjectManagerService.Projects" Partner="requiredRoles">
-                    <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
-                </NavigationProperty>
-                <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
-                <Property Name="role" Type="Edm.String" MaxLength="50"/>
-                <Property Name="count" Type="Edm.Int32"/>
-            </EntityType>
-            <EntityType Name="ResourceRoles">
-                <Key>
-                    <PropertyRef Name="ID"/>
-                </Key>
-                <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
-                <NavigationProperty Name="resource" Type="ProjectManagerService.Resources" Partner="roles">
-                    <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
-                </NavigationProperty>
-                <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
-                <Property Name="role" Type="Edm.String" MaxLength="50"/>
-            </EntityType>
-            <EntityType Name="Analytics_Cost_Consumption">
-                <Key>
-                    <PropertyRef Name="projectId"/>
-                </Key>
-                <Property Name="projectId" Type="Edm.String" MaxLength="10" Nullable="false"/>
-                <Property Name="projectName" Type="Edm.String" MaxLength="100"/>
-                <Property Name="projectBudget" Type="Edm.Decimal" Precision="15" Scale="2"/>
-                <Property Name="consumedCost" Type="Edm.Decimal" Precision="15" Scale="2"/>
-            </EntityType>
-            <Annotations Target="ProjectManagerService.Allocations/ID">
-                <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
-            </Annotations>
-            <Annotations Target="ProjectManagerService.ProjectRoles/ID">
-                <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
-            </Annotations>
-            <Annotations Target="ProjectManagerService.ResourceRoles/ID">
-                <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
-            </Annotations>
-            <Annotations Target="ProjectManagerService.EntityContainer/Analytics_Cost_Consumption">
-                <Annotation Term="Capabilities.DeleteRestrictions">
-                    <Record Type="Capabilities.DeleteRestrictionsType">
-                        <PropertyValue Property="Deletable" Bool="false"/>
-                    </Record>
-                </Annotation>
-                <Annotation Term="Capabilities.InsertRestrictions">
-                    <Record Type="Capabilities.InsertRestrictionsType">
-                        <PropertyValue Property="Insertable" Bool="false"/>
-                    </Record>
-                </Annotation>
-                <Annotation Term="Capabilities.UpdateRestrictions">
-                    <Record Type="Capabilities.UpdateRestrictionsType">
-                        <PropertyValue Property="Updatable" Bool="false"/>
-                    </Record>
-                </Annotation>
-            </Annotations>
-            <Annotations Target="ProjectManagerService.Analytics_Cost_Consumption/consumedCost">
-                <Annotation Term="Core.Computed" Bool="true"/>
-            </Annotations>
-        </Schema>
-    </edmx:DataServices>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Capabilities.V1.xml">
+    <edmx:Include Alias="Capabilities" Namespace="Org.OData.Capabilities.V1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://sap.github.io/odata-vocabularies/vocabularies/Common.xml">
+    <edmx:Include Alias="Common" Namespace="com.sap.vocabularies.Common.v1"/>
+  </edmx:Reference>
+  <edmx:Reference Uri="https://oasis-tcs.github.io/odata-vocabularies/vocabularies/Org.OData.Core.V1.xml">
+    <edmx:Include Alias="Core" Namespace="Org.OData.Core.V1"/>
+  </edmx:Reference>
+  <edmx:DataServices>
+    <Schema Namespace="ProjectManagerService" xmlns="http://docs.oasis-open.org/odata/ns/edm">
+      <Annotation Term="Core.Links">
+        <Collection>
+          <Record>
+            <PropertyValue Property="rel" String="author"/>
+            <PropertyValue Property="href" String="https://cap.cloud.sap"/>
+          </Record>
+        </Collection>
+      </Annotation>
+      <EntityContainer Name="EntityContainer">
+        <EntitySet Name="Departments" EntityType="ProjectManagerService.Departments">
+          <NavigationPropertyBinding Path="head" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="Customers" EntityType="ProjectManagerService.Customers"/>
+        <EntitySet Name="HolidayCalendars" EntityType="ProjectManagerService.HolidayCalendars"/>
+        <EntitySet Name="Shifts" EntityType="ProjectManagerService.Shifts"/>
+        <EntitySet Name="Modules" EntityType="ProjectManagerService.Modules">
+          <NavigationPropertyBinding Path="defaultLead" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="RateCards" EntityType="ProjectManagerService.RateCards"/>
+        <EntitySet Name="Roles" EntityType="ProjectManagerService.Roles"/>
+        <EntitySet Name="UserRoles" EntityType="ProjectManagerService.UserRoles">
+          <NavigationPropertyBinding Path="resource" Target="Resources"/>
+          <NavigationPropertyBinding Path="department" Target="Departments"/>
+        </EntitySet>
+        <EntitySet Name="AuditLogs" EntityType="ProjectManagerService.AuditLogs"/>
+        <EntitySet Name="Projects" EntityType="ProjectManagerService.Projects">
+          <NavigationPropertyBinding Path="customer" Target="Customers"/>
+          <NavigationPropertyBinding Path="owningDepartment" Target="Departments"/>
+          <NavigationPropertyBinding Path="projectManager" Target="Resources"/>
+          <NavigationPropertyBinding Path="deliveryHead" Target="Resources"/>
+          <NavigationPropertyBinding Path="workingCalendar" Target="HolidayCalendars"/>
+          <NavigationPropertyBinding Path="template" Target="Templates"/>
+          <NavigationPropertyBinding Path="requiredRoles" Target="ProjectRoles"/>
+          <NavigationPropertyBinding Path="modules" Target="ProjectModules"/>
+          <NavigationPropertyBinding Path="budgetVersions" Target="BudgetVersions"/>
+          <NavigationPropertyBinding Path="allocations" Target="Allocations"/>
+          <NavigationPropertyBinding Path="wbsTasks" Target="WBSTasks"/>
+          <NavigationPropertyBinding Path="tickets" Target="Tickets"/>
+        </EntitySet>
+        <EntitySet Name="ProjectModules" EntityType="ProjectManagerService.ProjectModules">
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="moduleLead" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="BudgetVersions" EntityType="ProjectManagerService.BudgetVersions">
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="approvedBy" Target="Resources"/>
+          <NavigationPropertyBinding Path="lines" Target="BudgetLines"/>
+        </EntitySet>
+        <EntitySet Name="BudgetLines" EntityType="ProjectManagerService.BudgetLines">
+          <NavigationPropertyBinding Path="budgetVersion" Target="BudgetVersions"/>
+          <NavigationPropertyBinding Path="projectModule" Target="ProjectModules"/>
+        </EntitySet>
+        <EntitySet Name="ProjectRoles" EntityType="ProjectManagerService.ProjectRoles">
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+        </EntitySet>
+        <EntitySet Name="Resources" EntityType="ProjectManagerService.Resources">
+          <NavigationPropertyBinding Path="homeDepartment" Target="Departments"/>
+          <NavigationPropertyBinding Path="homeProject" Target="Projects"/>
+          <NavigationPropertyBinding Path="manager" Target="Resources"/>
+          <NavigationPropertyBinding Path="defaultShift" Target="Shifts"/>
+          <NavigationPropertyBinding Path="roles" Target="ResourceRoles"/>
+          <NavigationPropertyBinding Path="allocations" Target="Allocations"/>
+        </EntitySet>
+        <EntitySet Name="ResourceRoles" EntityType="ProjectManagerService.ResourceRoles">
+          <NavigationPropertyBinding Path="resource" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="Allocations" EntityType="ProjectManagerService.Allocations">
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="projectModule" Target="ProjectModules"/>
+          <NavigationPropertyBinding Path="resource" Target="Resources"/>
+          <NavigationPropertyBinding Path="rateCard" Target="RateCards"/>
+          <NavigationPropertyBinding Path="shift" Target="Shifts"/>
+          <NavigationPropertyBinding Path="approverOverride" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="EmployeeRosters" EntityType="ProjectManagerService.EmployeeRosters">
+          <NavigationPropertyBinding Path="resource" Target="Resources"/>
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="shift" Target="Shifts"/>
+        </EntitySet>
+        <EntitySet Name="ActivityTypes" EntityType="ProjectManagerService.ActivityTypes"/>
+        <EntitySet Name="LeaveRecords" EntityType="ProjectManagerService.LeaveRecords">
+          <NavigationPropertyBinding Path="resource" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="Timesheets" EntityType="ProjectManagerService.Timesheets">
+          <NavigationPropertyBinding Path="employee" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="FavoriteTickets" EntityType="ProjectManagerService.FavoriteTickets">
+          <NavigationPropertyBinding Path="resource" Target="Resources"/>
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="ticket" Target="Tickets"/>
+        </EntitySet>
+        <EntitySet Name="ApprovalTasks" EntityType="ProjectManagerService.ApprovalTasks">
+          <NavigationPropertyBinding Path="timesheet" Target="Timesheets"/>
+          <NavigationPropertyBinding Path="workLog" Target="WorkLogs"/>
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="employee" Target="Resources"/>
+          <NavigationPropertyBinding Path="approver" Target="Resources"/>
+          <NavigationPropertyBinding Path="delegateTo" Target="Resources"/>
+          <NavigationPropertyBinding Path="escalatedTo" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="ApproverDelegations" EntityType="ProjectManagerService.ApproverDelegations">
+          <NavigationPropertyBinding Path="delegator" Target="Resources"/>
+          <NavigationPropertyBinding Path="delegate" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="PeriodLocks" EntityType="ProjectManagerService.PeriodLocks"/>
+        <EntitySet Name="UnlockRequests" EntityType="ProjectManagerService.UnlockRequests">
+          <NavigationPropertyBinding Path="employee" Target="Resources"/>
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="reviewedBy" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="BillingBatches" EntityType="ProjectManagerService.BillingBatches">
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="customer" Target="Customers"/>
+          <NavigationPropertyBinding Path="owningDepartment" Target="Departments"/>
+        </EntitySet>
+        <EntitySet Name="AdminConfigs" EntityType="ProjectManagerService.AdminConfigs"/>
+        <EntitySet Name="NotificationTemplates" EntityType="ProjectManagerService.NotificationTemplates"/>
+        <EntitySet Name="UserNotificationPrefs" EntityType="ProjectManagerService.UserNotificationPrefs">
+          <NavigationPropertyBinding Path="resource" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="NotificationLogs" EntityType="ProjectManagerService.NotificationLogs">
+          <NavigationPropertyBinding Path="recipient" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="IntegrationSyncLogs" EntityType="ProjectManagerService.IntegrationSyncLogs"/>
+        <EntitySet Name="Templates" EntityType="ProjectManagerService.Templates">
+          <NavigationPropertyBinding Path="phases" Target="TemplatePhases"/>
+        </EntitySet>
+        <EntitySet Name="TemplatePhases" EntityType="ProjectManagerService.TemplatePhases">
+          <NavigationPropertyBinding Path="template" Target="Templates"/>
+          <NavigationPropertyBinding Path="tasks" Target="TemplateTasks"/>
+        </EntitySet>
+        <EntitySet Name="TemplateTasks" EntityType="ProjectManagerService.TemplateTasks">
+          <NavigationPropertyBinding Path="phase" Target="TemplatePhases"/>
+        </EntitySet>
+        <EntitySet Name="WBSTasks" EntityType="ProjectManagerService.WBSTasks">
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="resource" Target="Resources"/>
+          <NavigationPropertyBinding Path="reallocatedTo" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="WorkLogs" EntityType="ProjectManagerService.WorkLogs">
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="projectModule" Target="ProjectModules"/>
+          <NavigationPropertyBinding Path="timesheet" Target="Timesheets"/>
+          <NavigationPropertyBinding Path="wbs" Target="WBSTasks"/>
+          <NavigationPropertyBinding Path="ticket" Target="Tickets"/>
+          <NavigationPropertyBinding Path="employee" Target="Resources"/>
+          <NavigationPropertyBinding Path="homeDepartment" Target="Departments"/>
+          <NavigationPropertyBinding Path="activityType" Target="ActivityTypes"/>
+        </EntitySet>
+        <EntitySet Name="Tickets" EntityType="ProjectManagerService.Tickets">
+          <NavigationPropertyBinding Path="project" Target="Projects"/>
+          <NavigationPropertyBinding Path="resource" Target="Resources"/>
+          <NavigationPropertyBinding Path="onBehalfOf" Target="Resources"/>
+        </EntitySet>
+        <EntitySet Name="EDiaryView" EntityType="ProjectManagerService.EDiaryView"/>
+        <EntitySet Name="Analytics_Cost_Consumption" EntityType="ProjectManagerService.Analytics_Cost_Consumption"/>
+        <EntitySet Name="Analytics_Ticket_Categories" EntityType="ProjectManagerService.Analytics_Ticket_Categories"/>
+        <FunctionImport Name="getCurrentUserContext" Function="ProjectManagerService.getCurrentUserContext"/>
+        <FunctionImport Name="resolveApprover" Function="ProjectManagerService.resolveApprover"/>
+        <ActionImport Name="cloneProject" Action="ProjectManagerService.cloneProject" EntitySet="Projects"/>
+        <ActionImport Name="bulkUploadMaster" Action="ProjectManagerService.bulkUploadMaster"/>
+        <ActionImport Name="createBudgetRevision" Action="ProjectManagerService.createBudgetRevision" EntitySet="BudgetVersions"/>
+        <ActionImport Name="approveBudgetRevision" Action="ProjectManagerService.approveBudgetRevision" EntitySet="BudgetVersions"/>
+        <FunctionImport Name="getWeeklyGrid" Function="ProjectManagerService.getWeeklyGrid"/>
+        <ActionImport Name="saveWeeklyGrid" Action="ProjectManagerService.saveWeeklyGrid"/>
+        <ActionImport Name="copyPreviousWeek" Action="ProjectManagerService.copyPreviousWeek"/>
+        <ActionImport Name="validateTimesheet" Action="ProjectManagerService.validateTimesheet"/>
+        <ActionImport Name="submitTimesheet" Action="ProjectManagerService.submitTimesheet"/>
+        <ActionImport Name="recallTimesheet" Action="ProjectManagerService.recallTimesheet" EntitySet="Timesheets"/>
+        <FunctionImport Name="getApproverInbox" Function="ProjectManagerService.getApproverInbox"/>
+        <ActionImport Name="reviewApprovalTasks" Action="ProjectManagerService.reviewApprovalTasks"/>
+        <ActionImport Name="requestUnlock" Action="ProjectManagerService.requestUnlock" EntitySet="UnlockRequests"/>
+        <ActionImport Name="approveUnlock" Action="ProjectManagerService.approveUnlock" EntitySet="UnlockRequests"/>
+        <ActionImport Name="releaseBillingBatch" Action="ProjectManagerService.releaseBillingBatch" EntitySet="BillingBatches"/>
+        <ActionImport Name="reverseBillingBatch" Action="ProjectManagerService.reverseBillingBatch" EntitySet="BillingBatches"/>
+        <ActionImport Name="markBatchInvoiced" Action="ProjectManagerService.markBatchInvoiced"/>
+        <ActionImport Name="returnBillingBatch" Action="ProjectManagerService.returnBillingBatch" EntitySet="BillingBatches"/>
+        <ActionImport Name="setPeriodLock" Action="ProjectManagerService.setPeriodLock" EntitySet="PeriodLocks"/>
+        <FunctionImport Name="getDefaulters" Function="ProjectManagerService.getDefaulters"/>
+        <ActionImport Name="runReminderJob" Action="ProjectManagerService.runReminderJob"/>
+        <ActionImport Name="markNotificationRead" Action="ProjectManagerService.markNotificationRead" EntitySet="NotificationLogs"/>
+        <FunctionImport Name="getDashboardData" Function="ProjectManagerService.getDashboardData"/>
+        <FunctionImport Name="getOperationalReport" Function="ProjectManagerService.getOperationalReport"/>
+        <FunctionImport Name="getKpiReport" Function="ProjectManagerService.getKpiReport"/>
+        <ActionImport Name="exportReportData" Action="ProjectManagerService.exportReportData"/>
+        <ActionImport Name="syncHrMaster" Action="ProjectManagerService.syncHrMaster"/>
+        <ActionImport Name="syncItsmTickets" Action="ProjectManagerService.syncItsmTickets"/>
+        <ActionImport Name="syncFinanceInvoices" Action="ProjectManagerService.syncFinanceInvoices"/>
+      </EntityContainer>
+      <EntityType Name="Departments">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.String" MaxLength="20" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="costCenter" Type="Edm.String" MaxLength="40"/>
+        <NavigationProperty Name="head" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="head_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="head_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="internalTransferRate" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+      </EntityType>
+      <EntityType Name="Customers">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.String" MaxLength="20" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="120"/>
+        <Property Name="contractRef" Type="Edm.String" MaxLength="60"/>
+        <Property Name="poNumber" Type="Edm.String" MaxLength="60"/>
+        <Property Name="country" Type="Edm.String" MaxLength="60"/>
+      </EntityType>
+      <EntityType Name="HolidayCalendars">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.String" MaxLength="30" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="country" Type="Edm.String" MaxLength="60"/>
+        <Property Name="weeklyOffDays" Type="Edm.String" MaxLength="40" DefaultValue="Sat,Sun"/>
+        <Property Name="holidaysJson" Type="Edm.String"/>
+      </EntityType>
+      <EntityType Name="Shifts">
+        <Key>
+          <PropertyRef Name="code"/>
+        </Key>
+        <Property Name="code" Type="Edm.String" MaxLength="20" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="80"/>
+        <Property Name="startTime" Type="Edm.String" MaxLength="10"/>
+        <Property Name="endTime" Type="Edm.String" MaxLength="10"/>
+        <Property Name="breakMinutes" Type="Edm.Int32" DefaultValue="60"/>
+        <Property Name="standardHoursPerDay" Type="Edm.Decimal" Precision="5" Scale="2" DefaultValue="8"/>
+        <Property Name="timeZone" Type="Edm.String" MaxLength="60" DefaultValue="UTC"/>
+        <Property Name="crossesMidnight" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="overtimeThresholdHours" Type="Edm.Decimal" Precision="5" Scale="2" DefaultValue="8"/>
+        <Property Name="weekendMultiplier" Type="Edm.Decimal" Precision="4" Scale="2" DefaultValue="1.5"/>
+        <Property Name="holidayMultiplier" Type="Edm.Decimal" Precision="4" Scale="2" DefaultValue="2.0"/>
+      </EntityType>
+      <EntityType Name="Modules">
+        <Key>
+          <PropertyRef Name="code"/>
+        </Key>
+        <Property Name="code" Type="Edm.String" MaxLength="50" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <NavigationProperty Name="defaultLead" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="defaultLead_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="defaultLead_ID" Type="Edm.String" MaxLength="10"/>
+      </EntityType>
+      <EntityType Name="RateCards">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.String" MaxLength="30" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="rateType" Type="Edm.String" MaxLength="30" DefaultValue="Customer"/>
+        <Property Name="grade" Type="Edm.String" MaxLength="40"/>
+        <Property Name="role" Type="Edm.String" MaxLength="50"/>
+        <Property Name="currency" Type="Edm.String" MaxLength="10" DefaultValue="USD"/>
+        <Property Name="hourlyRate" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+      </EntityType>
+      <EntityType Name="Roles">
+        <Key>
+          <PropertyRef Name="name"/>
+        </Key>
+        <Property Name="name" Type="Edm.String" MaxLength="50" Nullable="false"/>
+        <Property Name="isCustom" Type="Edm.Boolean" DefaultValue="false"/>
+      </EntityType>
+      <EntityType Name="UserRoles">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="userId" Type="Edm.String" MaxLength="80"/>
+        <Property Name="displayName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="email" Type="Edm.String" MaxLength="120"/>
+        <Property Name="roleName" Type="Edm.String" MaxLength="40"/>
+        <NavigationProperty Name="resource" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="department" Type="ProjectManagerService.Departments">
+          <ReferentialConstraint Property="department_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="department_ID" Type="Edm.String" MaxLength="20"/>
+        <Property Name="active" Type="Edm.Boolean" DefaultValue="true"/>
+      </EntityType>
+      <EntityType Name="AuditLogs">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="entityName" Type="Edm.String" MaxLength="80"/>
+        <Property Name="entityKey" Type="Edm.String" MaxLength="120"/>
+        <Property Name="action" Type="Edm.String" MaxLength="30"/>
+        <Property Name="fieldName" Type="Edm.String" MaxLength="80"/>
+        <Property Name="oldValue" Type="Edm.String"/>
+        <Property Name="newValue" Type="Edm.String"/>
+        <Property Name="reason" Type="Edm.String" MaxLength="500"/>
+        <Property Name="changedBy" Type="Edm.String" MaxLength="100"/>
+        <Property Name="changedByName" Type="Edm.String" MaxLength="120"/>
+        <Property Name="changedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+      </EntityType>
+      <EntityType Name="Projects">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.String" MaxLength="10" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <NavigationProperty Name="customer" Type="ProjectManagerService.Customers">
+          <ReferentialConstraint Property="customer_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="customer_ID" Type="Edm.String" MaxLength="20"/>
+        <Property Name="sapLandscape" Type="Edm.String" MaxLength="80" DefaultValue="S/4HANA"/>
+        <Property Name="projectType" Type="Edm.String" MaxLength="40" DefaultValue="Implementation"/>
+        <Property Name="engagementModel" Type="Edm.String" MaxLength="40" DefaultValue="Time and Material"/>
+        <NavigationProperty Name="owningDepartment" Type="ProjectManagerService.Departments">
+          <ReferentialConstraint Property="owningDepartment_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="owningDepartment_ID" Type="Edm.String" MaxLength="20"/>
+        <NavigationProperty Name="projectManager" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="projectManager_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="projectManager_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="deliveryHead" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="deliveryHead_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="deliveryHead_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="status" Type="Edm.String" MaxLength="20" DefaultValue="Active"/>
+        <Property Name="isHomeProject" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="billingBasis" Type="Edm.String" MaxLength="30" DefaultValue="Billable"/>
+        <Property Name="rateModel" Type="Edm.String" MaxLength="30" DefaultValue="Rate Card"/>
+        <Property Name="blendedRate" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <Property Name="currency" Type="Edm.String" MaxLength="10" DefaultValue="USD"/>
+        <Property Name="ticketToolRef" Type="Edm.String" MaxLength="60" DefaultValue="Manual / Excel"/>
+        <Property Name="ticketPrefix" Type="Edm.String" MaxLength="20"/>
+        <Property Name="ticketMandatory" Type="Edm.Boolean" DefaultValue="false"/>
+        <NavigationProperty Name="workingCalendar" Type="ProjectManagerService.HolidayCalendars">
+          <ReferentialConstraint Property="workingCalendar_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="workingCalendar_ID" Type="Edm.String" MaxLength="30"/>
+        <Property Name="reportingTimeZone" Type="Edm.String" MaxLength="60" DefaultValue="UTC"/>
+        <Property Name="midnightRule" Type="Edm.String" MaxLength="30" DefaultValue="Shift Start Date"/>
+        <Property Name="amberThresholdPct" Type="Edm.Decimal" Precision="5" Scale="2" DefaultValue="80"/>
+        <Property Name="redThresholdPct" Type="Edm.Decimal" Precision="5" Scale="2" DefaultValue="100"/>
+        <Property Name="budget" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <Property Name="estimatedBudget" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <Property Name="startDate" Type="Edm.Date"/>
+        <Property Name="endDate" Type="Edm.Date"/>
+        <Property Name="scopeModules" Type="Edm.String" MaxLength="500"/>
+        <Property Name="scopeCoverage" Type="Edm.String" MaxLength="500"/>
+        <Property Name="budgetedFtes" Type="Edm.Decimal" Precision="6" Scale="2" DefaultValue="0"/>
+        <Property Name="supportShift" Type="Edm.String" MaxLength="40"/>
+        <Property Name="clientBusinessShift" Type="Edm.String" MaxLength="100"/>
+        <Property Name="onCallSupport" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="onCallNotes" Type="Edm.String" MaxLength="200"/>
+        <Property Name="ticketMapping" Type="Edm.String"/>
+        <NavigationProperty Name="template" Type="ProjectManagerService.Templates">
+          <ReferentialConstraint Property="template_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="template_ID" Type="Edm.String" MaxLength="50"/>
+        <NavigationProperty Name="requiredRoles" Type="Collection(ProjectManagerService.ProjectRoles)" Partner="project">
+          <OnDelete Action="Cascade"/>
+        </NavigationProperty>
+        <NavigationProperty Name="modules" Type="Collection(ProjectManagerService.ProjectModules)" Partner="project">
+          <OnDelete Action="Cascade"/>
+        </NavigationProperty>
+        <NavigationProperty Name="budgetVersions" Type="Collection(ProjectManagerService.BudgetVersions)" Partner="project">
+          <OnDelete Action="Cascade"/>
+        </NavigationProperty>
+        <NavigationProperty Name="allocations" Type="Collection(ProjectManagerService.Allocations)" Partner="project"/>
+        <NavigationProperty Name="wbsTasks" Type="Collection(ProjectManagerService.WBSTasks)" Partner="project"/>
+        <NavigationProperty Name="tickets" Type="Collection(ProjectManagerService.Tickets)" Partner="project"/>
+      </EntityType>
+      <EntityType Name="ProjectModules">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects" Partner="modules">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="moduleCode" Type="Edm.String" MaxLength="50"/>
+        <Property Name="moduleName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="scopeDescription" Type="Edm.String" MaxLength="500"/>
+        <NavigationProperty Name="moduleLead" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="moduleLead_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="moduleLead_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="budgetedHours" Type="Edm.Decimal" Precision="10" Scale="2" DefaultValue="0"/>
+        <Property Name="allowIncident" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="allowCR" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="allowEvent" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="allowProblem" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="isBillable" Type="Edm.Boolean" DefaultValue="true"/>
+      </EntityType>
+      <EntityType Name="BudgetVersions">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects" Partner="budgetVersions">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="versionNo" Type="Edm.Int32" DefaultValue="0"/>
+        <Property Name="versionLabel" Type="Edm.String" MaxLength="50" DefaultValue="Baseline"/>
+        <Property Name="status" Type="Edm.String" MaxLength="30" DefaultValue="Approved"/>
+        <Property Name="reason" Type="Edm.String" MaxLength="500"/>
+        <NavigationProperty Name="approvedBy" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="approvedBy_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="approvedBy_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="approvedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="totalHours" Type="Edm.Decimal" Precision="12" Scale="2" DefaultValue="0"/>
+        <Property Name="totalAmount" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <NavigationProperty Name="lines" Type="Collection(ProjectManagerService.BudgetLines)" Partner="budgetVersion">
+          <OnDelete Action="Cascade"/>
+        </NavigationProperty>
+      </EntityType>
+      <EntityType Name="BudgetLines">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="budgetVersion" Type="ProjectManagerService.BudgetVersions" Partner="lines">
+          <ReferentialConstraint Property="budgetVersion_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="budgetVersion_ID" Type="Edm.Guid"/>
+        <NavigationProperty Name="projectModule" Type="ProjectManagerService.ProjectModules">
+          <ReferentialConstraint Property="projectModule_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="projectModule_ID" Type="Edm.Guid"/>
+        <Property Name="moduleCode" Type="Edm.String" MaxLength="50"/>
+        <Property Name="role" Type="Edm.String" MaxLength="50"/>
+        <Property Name="plannedHeadcount" Type="Edm.Decimal" Precision="6" Scale="2" DefaultValue="1"/>
+        <Property Name="plannedHoursPerMonth" Type="Edm.Decimal" Precision="10" Scale="2" DefaultValue="0"/>
+        <Property Name="totalPlannedHours" Type="Edm.Decimal" Precision="10" Scale="2" DefaultValue="0"/>
+        <Property Name="rate" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <Property Name="plannedAmount" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+      </EntityType>
+      <EntityType Name="ProjectRoles">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects" Partner="requiredRoles">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="role" Type="Edm.String" MaxLength="50"/>
+        <Property Name="count" Type="Edm.Int32"/>
+      </EntityType>
+      <EntityType Name="Resources">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.String" MaxLength="10" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="email" Type="Edm.String" MaxLength="120"/>
+        <Property Name="grade" Type="Edm.String" MaxLength="40" DefaultValue="Consultant"/>
+        <NavigationProperty Name="homeDepartment" Type="ProjectManagerService.Departments">
+          <ReferentialConstraint Property="homeDepartment_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="homeDepartment_ID" Type="Edm.String" MaxLength="20"/>
+        <NavigationProperty Name="homeProject" Type="ProjectManagerService.Projects">
+          <ReferentialConstraint Property="homeProject_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="homeProject_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="manager" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="manager_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="manager_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="status" Type="Edm.String" MaxLength="20" DefaultValue="Active"/>
+        <Property Name="poolType" Type="Edm.String" MaxLength="20" DefaultValue="Dedicated"/>
+        <NavigationProperty Name="defaultShift" Type="ProjectManagerService.Shifts">
+          <ReferentialConstraint Property="defaultShift_code" ReferencedProperty="code"/>
+        </NavigationProperty>
+        <Property Name="defaultShift_code" Type="Edm.String" MaxLength="20"/>
+        <Property Name="type" Type="Edm.String" MaxLength="20"/>
+        <Property Name="salary" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <Property Name="officeCost" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <Property Name="overheadCost" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <Property Name="hourlyRate" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <NavigationProperty Name="roles" Type="Collection(ProjectManagerService.ResourceRoles)" Partner="resource">
+          <OnDelete Action="Cascade"/>
+        </NavigationProperty>
+        <NavigationProperty Name="allocations" Type="Collection(ProjectManagerService.Allocations)" Partner="resource"/>
+      </EntityType>
+      <EntityType Name="ResourceRoles">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="resource" Type="ProjectManagerService.Resources" Partner="roles">
+          <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="role" Type="Edm.String" MaxLength="50"/>
+      </EntityType>
+      <EntityType Name="Allocations">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects" Partner="allocations">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="projectModule" Type="ProjectManagerService.ProjectModules">
+          <ReferentialConstraint Property="projectModule_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="projectModule_ID" Type="Edm.Guid"/>
+        <Property Name="moduleCode" Type="Edm.String" MaxLength="50"/>
+        <NavigationProperty Name="resource" Type="ProjectManagerService.Resources" Partner="allocations">
+          <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="role" Type="Edm.String" MaxLength="50"/>
+        <Property Name="allocationPct" Type="Edm.Decimal" Precision="5" Scale="2" DefaultValue="100"/>
+        <Property Name="hours" Type="Edm.Int32"/>
+        <Property Name="startDate" Type="Edm.Date"/>
+        <Property Name="endDate" Type="Edm.Date"/>
+        <Property Name="isBillable" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="billingRate" Type="Edm.Decimal" Precision="15" Scale="2"/>
+        <NavigationProperty Name="rateCard" Type="ProjectManagerService.RateCards">
+          <ReferentialConstraint Property="rateCard_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="rateCard_ID" Type="Edm.String" MaxLength="30"/>
+        <Property Name="ticketAccess" Type="Edm.String" MaxLength="30" DefaultValue="All in Module"/>
+        <NavigationProperty Name="shift" Type="ProjectManagerService.Shifts">
+          <ReferentialConstraint Property="shift_code" ReferencedProperty="code"/>
+        </NavigationProperty>
+        <Property Name="shift_code" Type="Edm.String" MaxLength="20"/>
+        <Property Name="rosterPattern" Type="Edm.String" MaxLength="60" DefaultValue="Mon-Fri"/>
+        <NavigationProperty Name="approverOverride" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="approverOverride_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="approverOverride_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="practiceHeadOverride" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="overrideReason" Type="Edm.String" MaxLength="300"/>
+      </EntityType>
+      <EntityType Name="EmployeeRosters">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="resource" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="shift" Type="ProjectManagerService.Shifts">
+          <ReferentialConstraint Property="shift_code" ReferencedProperty="code"/>
+        </NavigationProperty>
+        <Property Name="shift_code" Type="Edm.String" MaxLength="20"/>
+        <Property Name="rosterDate" Type="Edm.Date"/>
+        <Property Name="isWorkingDay" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="notes" Type="Edm.String" MaxLength="200"/>
+      </EntityType>
+      <EntityType Name="ActivityTypes">
+        <Key>
+          <PropertyRef Name="code"/>
+        </Key>
+        <Property Name="code" Type="Edm.String" MaxLength="40" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="80"/>
+        <Property Name="isBillable" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="isLeave" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="isHoliday" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="ticketOptional" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="active" Type="Edm.Boolean" DefaultValue="true"/>
+      </EntityType>
+      <EntityType Name="LeaveRecords">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="resource" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="startDate" Type="Edm.Date"/>
+        <Property Name="endDate" Type="Edm.Date"/>
+        <Property Name="leaveType" Type="Edm.String" MaxLength="40"/>
+        <Property Name="hoursPerDay" Type="Edm.Decimal" Precision="5" Scale="2" DefaultValue="8"/>
+        <Property Name="status" Type="Edm.String" MaxLength="20" DefaultValue="Approved"/>
+        <Property Name="notes" Type="Edm.String" MaxLength="200"/>
+      </EntityType>
+      <EntityType Name="Timesheets">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="employee" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="employee_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="employee_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="periodStart" Type="Edm.Date"/>
+        <Property Name="periodEnd" Type="Edm.Date"/>
+        <Property Name="periodType" Type="Edm.String" MaxLength="20" DefaultValue="Weekly"/>
+        <Property Name="status" Type="Edm.String" MaxLength="30" DefaultValue="Draft"/>
+        <Property Name="expectedHours" Type="Edm.Decimal" Precision="10" Scale="2" DefaultValue="0"/>
+        <Property Name="totalHours" Type="Edm.Decimal" Precision="10" Scale="2" DefaultValue="0"/>
+        <Property Name="submittedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="version" Type="Edm.Int32" DefaultValue="1"/>
+        <Property Name="notes" Type="Edm.String" MaxLength="500"/>
+      </EntityType>
+      <EntityType Name="FavoriteTickets">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="resource" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="ticket" Type="ProjectManagerService.Tickets">
+          <ReferentialConstraint Property="ticket_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="ticket_ID" Type="Edm.Guid"/>
+        <Property Name="moduleCode" Type="Edm.String" MaxLength="50"/>
+        <Property Name="activityCode" Type="Edm.String" MaxLength="40"/>
+      </EntityType>
+      <EntityType Name="ApprovalTasks">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="timesheet" Type="ProjectManagerService.Timesheets">
+          <ReferentialConstraint Property="timesheet_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="timesheet_ID" Type="Edm.Guid"/>
+        <NavigationProperty Name="workLog" Type="ProjectManagerService.WorkLogs">
+          <ReferentialConstraint Property="workLog_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="workLog_ID" Type="Edm.Guid"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="moduleCode" Type="Edm.String" MaxLength="50"/>
+        <NavigationProperty Name="employee" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="employee_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="employee_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="approvalLevel" Type="Edm.Int32" DefaultValue="1"/>
+        <Property Name="approverRole" Type="Edm.String" MaxLength="40"/>
+        <NavigationProperty Name="approver" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="approver_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="approver_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="delegateTo" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="delegateTo_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="delegateTo_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="escalatedTo" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="escalatedTo_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="escalatedTo_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="status" Type="Edm.String" MaxLength="30" DefaultValue="Pending"/>
+        <Property Name="decisionReason" Type="Edm.String" MaxLength="500"/>
+        <Property Name="dueAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="decidedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="decidedBy" Type="Edm.String" MaxLength="100"/>
+        <Property Name="createdAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="hasException" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="exceptionNotes" Type="Edm.String" MaxLength="300"/>
+      </EntityType>
+      <EntityType Name="ApproverDelegations">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="delegator" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="delegator_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="delegator_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="delegate" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="delegate_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="delegate_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="startDate" Type="Edm.Date"/>
+        <Property Name="endDate" Type="Edm.Date"/>
+        <Property Name="active" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="reason" Type="Edm.String" MaxLength="200"/>
+      </EntityType>
+      <EntityType Name="PeriodLocks">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="periodMonth" Type="Edm.String" MaxLength="7"/>
+        <Property Name="status" Type="Edm.String" MaxLength="30" DefaultValue="Open"/>
+        <Property Name="cutoffDate" Type="Edm.Date"/>
+        <Property Name="lockedBy" Type="Edm.String" MaxLength="100"/>
+        <Property Name="lockedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="reopenedBy" Type="Edm.String" MaxLength="100"/>
+        <Property Name="reopenReason" Type="Edm.String" MaxLength="300"/>
+      </EntityType>
+      <EntityType Name="UnlockRequests">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="employee" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="employee_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="employee_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="periodStart" Type="Edm.Date"/>
+        <Property Name="periodEnd" Type="Edm.Date"/>
+        <Property Name="reason" Type="Edm.String" MaxLength="500"/>
+        <Property Name="status" Type="Edm.String" MaxLength="30" DefaultValue="Pending"/>
+        <NavigationProperty Name="reviewedBy" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="reviewedBy_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="reviewedBy_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="reviewedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="reviewComment" Type="Edm.String" MaxLength="300"/>
+      </EntityType>
+      <EntityType Name="BillingBatches">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="batchNumber" Type="Edm.String" MaxLength="40"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="customer" Type="ProjectManagerService.Customers">
+          <ReferentialConstraint Property="customer_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="customer_ID" Type="Edm.String" MaxLength="20"/>
+        <NavigationProperty Name="owningDepartment" Type="ProjectManagerService.Departments">
+          <ReferentialConstraint Property="owningDepartment_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="owningDepartment_ID" Type="Edm.String" MaxLength="20"/>
+        <Property Name="periodStart" Type="Edm.Date"/>
+        <Property Name="periodEnd" Type="Edm.Date"/>
+        <Property Name="totalHours" Type="Edm.Decimal" Precision="12" Scale="2" DefaultValue="0"/>
+        <Property Name="totalAmount" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <Property Name="currency" Type="Edm.String" MaxLength="10" DefaultValue="USD"/>
+        <Property Name="status" Type="Edm.String" MaxLength="30" DefaultValue="Released"/>
+        <Property Name="releasedBy" Type="Edm.String" MaxLength="100"/>
+        <Property Name="releasedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="invoiceNumber" Type="Edm.String" MaxLength="60"/>
+        <Property Name="invoiceDate" Type="Edm.Date"/>
+        <Property Name="returnReason" Type="Edm.String" MaxLength="500"/>
+        <Property Name="overrideReason" Type="Edm.String" MaxLength="500"/>
+      </EntityType>
+      <EntityType Name="AdminConfigs">
+        <Key>
+          <PropertyRef Name="configKey"/>
+        </Key>
+        <Property Name="configKey" Type="Edm.String" MaxLength="60" Nullable="false"/>
+        <Property Name="value" Type="Edm.String" MaxLength="500"/>
+        <Property Name="description" Type="Edm.String" MaxLength="300"/>
+        <Property Name="category" Type="Edm.String" MaxLength="40"/>
+        <Property Name="updatedBy" Type="Edm.String" MaxLength="100"/>
+        <Property Name="updatedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+      </EntityType>
+      <EntityType Name="NotificationTemplates">
+        <Key>
+          <PropertyRef Name="code"/>
+        </Key>
+        <Property Name="code" Type="Edm.String" MaxLength="40" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="channel" Type="Edm.String" MaxLength="20" DefaultValue="Email"/>
+        <Property Name="subjectTemplate" Type="Edm.String" MaxLength="200"/>
+        <Property Name="bodyTemplate" Type="Edm.String"/>
+        <Property Name="isMandatory" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="active" Type="Edm.Boolean" DefaultValue="true"/>
+      </EntityType>
+      <EntityType Name="UserNotificationPrefs">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="resource" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="inAppEnabled" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="teamsEnabled" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="slackEnabled" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="emailOptIn" Type="Edm.Boolean" DefaultValue="true"/>
+      </EntityType>
+      <EntityType Name="NotificationLogs">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="notificationType" Type="Edm.String" MaxLength="40"/>
+        <Property Name="channel" Type="Edm.String" MaxLength="20" DefaultValue="InApp"/>
+        <NavigationProperty Name="recipient" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="recipient_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="recipient_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="recipientUserId" Type="Edm.String" MaxLength="80"/>
+        <Property Name="subject" Type="Edm.String" MaxLength="200"/>
+        <Property Name="message" Type="Edm.String"/>
+        <Property Name="relatedEntity" Type="Edm.String" MaxLength="60"/>
+        <Property Name="relatedKey" Type="Edm.String" MaxLength="120"/>
+        <Property Name="status" Type="Edm.String" MaxLength="30" DefaultValue="Sent"/>
+        <Property Name="isRead" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="sentAt" Type="Edm.DateTimeOffset" Precision="7"/>
+        <Property Name="readAt" Type="Edm.DateTimeOffset" Precision="7"/>
+      </EntityType>
+      <EntityType Name="IntegrationSyncLogs">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="systemName" Type="Edm.String" MaxLength="40"/>
+        <Property Name="direction" Type="Edm.String" MaxLength="20"/>
+        <Property Name="entityType" Type="Edm.String" MaxLength="40"/>
+        <Property Name="recordCount" Type="Edm.Int32" DefaultValue="0"/>
+        <Property Name="status" Type="Edm.String" MaxLength="20" DefaultValue="Success"/>
+        <Property Name="payloadSummary" Type="Edm.String"/>
+        <Property Name="errorMessage" Type="Edm.String" MaxLength="500"/>
+        <Property Name="executedBy" Type="Edm.String" MaxLength="100"/>
+        <Property Name="executedAt" Type="Edm.DateTimeOffset" Precision="7"/>
+      </EntityType>
+      <EntityType Name="Templates">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.String" MaxLength="50" Nullable="false"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <NavigationProperty Name="phases" Type="Collection(ProjectManagerService.TemplatePhases)" Partner="template">
+          <OnDelete Action="Cascade"/>
+        </NavigationProperty>
+      </EntityType>
+      <EntityType Name="TemplatePhases">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="template" Type="ProjectManagerService.Templates" Partner="phases">
+          <ReferentialConstraint Property="template_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="template_ID" Type="Edm.String" MaxLength="50"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="sequence" Type="Edm.Int32"/>
+        <NavigationProperty Name="tasks" Type="Collection(ProjectManagerService.TemplateTasks)" Partner="phase">
+          <OnDelete Action="Cascade"/>
+        </NavigationProperty>
+      </EntityType>
+      <EntityType Name="TemplateTasks">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="phase" Type="ProjectManagerService.TemplatePhases" Partner="tasks">
+          <ReferentialConstraint Property="phase_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="phase_ID" Type="Edm.Guid"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="role" Type="Edm.String" MaxLength="50"/>
+        <Property Name="defaultHours" Type="Edm.Int32"/>
+        <Property Name="sequence" Type="Edm.Int32"/>
+      </EntityType>
+      <EntityType Name="WBSTasks">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects" Partner="wbsTasks">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="phaseName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="name" Type="Edm.String" MaxLength="100"/>
+        <Property Name="role" Type="Edm.String" MaxLength="50"/>
+        <NavigationProperty Name="resource" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="reallocatedTo" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="reallocatedTo_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="reallocatedTo_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="hours" Type="Edm.Int32"/>
+        <Property Name="startDate" Type="Edm.Date"/>
+        <Property Name="endDate" Type="Edm.Date"/>
+        <Property Name="status" Type="Edm.String" MaxLength="30" DefaultValue="Not Started"/>
+        <Property Name="sequence" Type="Edm.Int32"/>
+        <Property Name="predecessor_ID" Type="Edm.String" MaxLength="100"/>
+        <Property Name="fromTemplate" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="timerStartedAt" Type="Edm.String" MaxLength="40"/>
+        <Property Name="unloggedHours" Type="Edm.Decimal" Precision="10" Scale="4" DefaultValue="0"/>
+      </EntityType>
+      <EntityType Name="WorkLogs">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="projectModule" Type="ProjectManagerService.ProjectModules">
+          <ReferentialConstraint Property="projectModule_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="projectModule_ID" Type="Edm.Guid"/>
+        <NavigationProperty Name="timesheet" Type="ProjectManagerService.Timesheets">
+          <ReferentialConstraint Property="timesheet_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="timesheet_ID" Type="Edm.Guid"/>
+        <NavigationProperty Name="wbs" Type="ProjectManagerService.WBSTasks">
+          <ReferentialConstraint Property="wbs_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="wbs_ID" Type="Edm.Guid"/>
+        <NavigationProperty Name="ticket" Type="ProjectManagerService.Tickets">
+          <ReferentialConstraint Property="ticket_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="ticket_ID" Type="Edm.Guid"/>
+        <NavigationProperty Name="employee" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="employee_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="employee_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="homeDepartment" Type="ProjectManagerService.Departments">
+          <ReferentialConstraint Property="homeDepartment_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="homeDepartment_ID" Type="Edm.String" MaxLength="20"/>
+        <NavigationProperty Name="activityType" Type="ProjectManagerService.ActivityTypes">
+          <ReferentialConstraint Property="activityType_code" ReferencedProperty="code"/>
+        </NavigationProperty>
+        <Property Name="activityType_code" Type="Edm.String" MaxLength="40"/>
+        <Property Name="module" Type="Edm.String" MaxLength="100"/>
+        <Property Name="ticketCategory" Type="Edm.String" MaxLength="30"/>
+        <Property Name="date" Type="Edm.Date"/>
+        <Property Name="startTime" Type="Edm.String" MaxLength="10"/>
+        <Property Name="endTime" Type="Edm.String" MaxLength="10"/>
+        <Property Name="hours" Type="Edm.Decimal" Precision="10" Scale="2"/>
+        <Property Name="overtimeHours" Type="Edm.Decimal" Precision="10" Scale="2" DefaultValue="0"/>
+        <Property Name="overtimeReason" Type="Edm.String" MaxLength="200"/>
+        <Property Name="overtimeAcknowledged" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="isBillable" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="nonBillableType" Type="Edm.String" MaxLength="100"/>
+        <Property Name="description" Type="Edm.String" MaxLength="500"/>
+        <Property Name="ticketAction" Type="Edm.String" MaxLength="30"/>
+        <Property Name="slaClockStatus" Type="Edm.String" MaxLength="30"/>
+        <Property Name="resolutionCode" Type="Edm.String" MaxLength="60"/>
+        <Property Name="rootCauseFlag" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="changeType" Type="Edm.String" MaxLength="30"/>
+        <Property Name="effortPhase" Type="Edm.String" MaxLength="30"/>
+        <Property Name="alertSource" Type="Edm.String" MaxLength="60"/>
+        <Property Name="eventType" Type="Edm.String" MaxLength="40"/>
+        <Property Name="actionTaken" Type="Edm.String" MaxLength="200"/>
+        <Property Name="linkedIncidents" Type="Edm.String" MaxLength="200"/>
+        <Property Name="rcaStage" Type="Edm.String" MaxLength="30"/>
+        <Property Name="attachmentsJson" Type="Edm.String"/>
+        <Property Name="approvalStatus" Type="Edm.String" MaxLength="30" DefaultValue="Draft"/>
+        <Property Name="approvalComment" Type="Edm.String" MaxLength="500"/>
+        <Property Name="billableAdjustedBy" Type="Edm.String" MaxLength="100"/>
+        <Property Name="billableAdjustedReason" Type="Edm.String" MaxLength="300"/>
+        <Property Name="billingBatchId" Type="Edm.String" MaxLength="50"/>
+        <Property Name="unlockedBy" Type="Edm.String" MaxLength="100"/>
+        <Property Name="unlockReason" Type="Edm.String" MaxLength="300"/>
+        <Property Name="versionNo" Type="Edm.Int32" DefaultValue="1"/>
+      </EntityType>
+      <EntityType Name="Tickets">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <NavigationProperty Name="project" Type="ProjectManagerService.Projects" Partner="tickets">
+          <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="project_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="date" Type="Edm.Date"/>
+        <Property Name="category" Type="Edm.String" MaxLength="30" DefaultValue="Incident"/>
+        <Property Name="module" Type="Edm.String" MaxLength="100"/>
+        <Property Name="ticketNo" Type="Edm.String" MaxLength="50"/>
+        <Property Name="description" Type="Edm.String" MaxLength="500"/>
+        <Property Name="priority" Type="Edm.String" MaxLength="20" DefaultValue="Medium"/>
+        <Property Name="plannedHours" Type="Edm.Decimal" Precision="10" Scale="2" DefaultValue="0"/>
+        <Property Name="status" Type="Edm.String" MaxLength="40" DefaultValue="Open"/>
+        <Property Name="dashboardStatus" Type="Edm.String" MaxLength="20" DefaultValue="Open"/>
+        <Property Name="createdDate" Type="Edm.Date"/>
+        <Property Name="resolvedDate" Type="Edm.Date"/>
+        <Property Name="sourceSystem" Type="Edm.String" MaxLength="40" DefaultValue="Manual"/>
+        <Property Name="slaClockStatus" Type="Edm.String" MaxLength="30"/>
+        <Property Name="resolutionCode" Type="Edm.String" MaxLength="60"/>
+        <Property Name="rootCauseFlag" Type="Edm.Boolean" DefaultValue="false"/>
+        <Property Name="changeType" Type="Edm.String" MaxLength="30"/>
+        <Property Name="effortPhase" Type="Edm.String" MaxLength="30"/>
+        <Property Name="alertSource" Type="Edm.String" MaxLength="60"/>
+        <Property Name="eventType" Type="Edm.String" MaxLength="40"/>
+        <Property Name="actionTaken" Type="Edm.String" MaxLength="200"/>
+        <Property Name="linkedIncidents" Type="Edm.String" MaxLength="200"/>
+        <Property Name="rcaStage" Type="Edm.String" MaxLength="30"/>
+        <Property Name="timerStartedAt" Type="Edm.String" MaxLength="30"/>
+        <Property Name="unloggedHours" Type="Edm.Decimal" Precision="10" Scale="2" DefaultValue="0"/>
+        <NavigationProperty Name="resource" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="resource_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="resource_ID" Type="Edm.String" MaxLength="10"/>
+        <NavigationProperty Name="onBehalfOf" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="onBehalfOf_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="onBehalfOf_ID" Type="Edm.String" MaxLength="10"/>
+      </EntityType>
+      <EntityType Name="EDiaryView">
+        <Key>
+          <PropertyRef Name="ID"/>
+        </Key>
+        <Property Name="ID" Type="Edm.Guid" Nullable="false"/>
+        <Property Name="date" Type="Edm.Date"/>
+        <Property Name="startTime" Type="Edm.String" MaxLength="10"/>
+        <Property Name="endTime" Type="Edm.String" MaxLength="10"/>
+        <Property Name="hours" Type="Edm.Decimal" Precision="10" Scale="2"/>
+        <Property Name="overtimeHours" Type="Edm.Decimal" Precision="10" Scale="2" DefaultValue="0"/>
+        <Property Name="overtimeReason" Type="Edm.String" MaxLength="200"/>
+        <Property Name="isBillable" Type="Edm.Boolean" DefaultValue="true"/>
+        <Property Name="nonBillableType" Type="Edm.String" MaxLength="100"/>
+        <Property Name="description" Type="Edm.String" MaxLength="500"/>
+        <Property Name="approvalStatus" Type="Edm.String" MaxLength="30" DefaultValue="Draft"/>
+        <Property Name="approvalComment" Type="Edm.String" MaxLength="500"/>
+        <Property Name="billingBatchId" Type="Edm.String" MaxLength="50"/>
+        <Property Name="activityTypeCode" Type="Edm.String" MaxLength="40"/>
+        <Property Name="activityTypeName" Type="Edm.String" MaxLength="80"/>
+        <Property Name="ticketAction" Type="Edm.String" MaxLength="30"/>
+        <Property Name="timesheetId" Type="Edm.Guid"/>
+        <Property Name="employeeId" Type="Edm.String" MaxLength="10"/>
+        <Property Name="employeeName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="homeDepartmentId" Type="Edm.String" MaxLength="20"/>
+        <Property Name="homeDepartmentName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="wbsId" Type="Edm.Guid"/>
+        <Property Name="taskName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="phaseName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="ticketId" Type="Edm.Guid"/>
+        <Property Name="ticketNo" Type="Edm.String" MaxLength="50"/>
+        <Property Name="ticketDescription" Type="Edm.String" MaxLength="500"/>
+        <Property Name="ticketCategory" Type="Edm.String" MaxLength="30"/>
+        <Property Name="moduleName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="projectId" Type="Edm.String" MaxLength="10"/>
+        <Property Name="projectName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="isHomeProject" Type="Edm.Boolean"/>
+      </EntityType>
+      <EntityType Name="Analytics_Cost_Consumption">
+        <Key>
+          <PropertyRef Name="projectId"/>
+        </Key>
+        <Property Name="projectId" Type="Edm.String" MaxLength="10" Nullable="false"/>
+        <Property Name="projectName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="projectBudget" Type="Edm.Decimal" Precision="15" Scale="2"/>
+        <Property Name="consumedCost" Type="Edm.Decimal" Precision="15" Scale="2"/>
+      </EntityType>
+      <EntityType Name="Analytics_Ticket_Categories">
+        <Key>
+          <PropertyRef Name="projectId"/>
+          <PropertyRef Name="category"/>
+        </Key>
+        <Property Name="projectId" Type="Edm.String" MaxLength="10" Nullable="false"/>
+        <Property Name="category" Type="Edm.String" MaxLength="30" Nullable="false"/>
+        <Property Name="totalCount" Type="Edm.Int32"/>
+        <Property Name="openCount" Type="Edm.Int32"/>
+        <Property Name="inProgressCount" Type="Edm.Int32"/>
+        <Property Name="closedCount" Type="Edm.Int32"/>
+      </EntityType>
+      <ComplexType Name="UserContextResult">
+        <Property Name="userId" Type="Edm.String"/>
+        <Property Name="displayName" Type="Edm.String"/>
+        <Property Name="email" Type="Edm.String"/>
+        <Property Name="resourceId" Type="Edm.String"/>
+        <Property Name="departmentId" Type="Edm.String"/>
+        <Property Name="roles" Type="Collection(Edm.String)" Nullable="true"/>
+      </ComplexType>
+      <ComplexType Name="ApproverChainResult">
+        <Property Name="firstLevelApproverId" Type="Edm.String"/>
+        <Property Name="firstLevelRole" Type="Edm.String"/>
+        <Property Name="firstLevelEscalated" Type="Edm.Boolean"/>
+        <Property Name="secondLevelApproverId" Type="Edm.String"/>
+        <Property Name="secondLevelRole" Type="Edm.String"/>
+        <Property Name="secondLevelEscalated" Type="Edm.Boolean"/>
+      </ComplexType>
+      <ComplexType Name="BulkUploadResult">
+        <Property Name="uploadType" Type="Edm.String"/>
+        <Property Name="totalRows" Type="Edm.Int32"/>
+        <Property Name="successCount" Type="Edm.Int32"/>
+        <Property Name="errorCount" Type="Edm.Int32"/>
+        <Property Name="resultsJson" Type="Edm.String"/>
+      </ComplexType>
+      <Function Name="getCurrentUserContext" IsBound="false" IsComposable="false">
+        <ReturnType Type="ProjectManagerService.UserContextResult"/>
+      </Function>
+      <Function Name="resolveApprover" IsBound="false" IsComposable="false">
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="moduleCode" Type="Edm.String"/>
+        <Parameter Name="submitterResourceId" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.ApproverChainResult"/>
+      </Function>
+      <Action Name="cloneProject" IsBound="false">
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="newProjectId" Type="Edm.String"/>
+        <Parameter Name="newName" Type="Edm.String"/>
+        <Parameter Name="newStartDate" Type="Edm.Date"/>
+        <Parameter Name="newEndDate" Type="Edm.Date"/>
+        <ReturnType Type="ProjectManagerService.Projects"/>
+      </Action>
+      <Action Name="bulkUploadMaster" IsBound="false">
+        <Parameter Name="uploadType" Type="Edm.String"/>
+        <Parameter Name="rowsJson" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.BulkUploadResult"/>
+      </Action>
+      <Action Name="createBudgetRevision" IsBound="false">
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="versionLabel" Type="Edm.String"/>
+        <Parameter Name="reason" Type="Edm.String"/>
+        <Parameter Name="linesJson" Type="Edm.String"/>
+        <Parameter Name="approveImmediate" Type="Edm.Boolean"/>
+        <ReturnType Type="ProjectManagerService.BudgetVersions"/>
+      </Action>
+      <Action Name="approveBudgetRevision" IsBound="false">
+        <Parameter Name="budgetVersionId" Type="Edm.String"/>
+        <Parameter Name="reason" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.BudgetVersions"/>
+      </Action>
+      <Function Name="getWeeklyGrid" IsBound="false" IsComposable="false">
+        <Parameter Name="employeeId" Type="Edm.String"/>
+        <Parameter Name="weekStartDate" Type="Edm.Date"/>
+        <ReturnType Type="Edm.String"/>
+      </Function>
+      <Action Name="saveWeeklyGrid" IsBound="false">
+        <Parameter Name="employeeId" Type="Edm.String"/>
+        <Parameter Name="weekStartDate" Type="Edm.Date"/>
+        <Parameter Name="rowsJson" Type="Edm.String"/>
+        <Parameter Name="referenceDate" Type="Edm.Date"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="copyPreviousWeek" IsBound="false">
+        <Parameter Name="employeeId" Type="Edm.String"/>
+        <Parameter Name="targetWeekStart" Type="Edm.Date"/>
+        <Parameter Name="referenceDate" Type="Edm.Date"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="validateTimesheet" IsBound="false">
+        <Parameter Name="employeeId" Type="Edm.String"/>
+        <Parameter Name="weekStartDate" Type="Edm.Date"/>
+        <Parameter Name="referenceDate" Type="Edm.Date"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="submitTimesheet" IsBound="false">
+        <Parameter Name="timesheetId" Type="Edm.String"/>
+        <Parameter Name="employeeId" Type="Edm.String"/>
+        <Parameter Name="weekStartDate" Type="Edm.Date"/>
+        <Parameter Name="referenceDate" Type="Edm.Date"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="recallTimesheet" IsBound="false">
+        <Parameter Name="timesheetId" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.Timesheets"/>
+      </Action>
+      <Function Name="getApproverInbox" IsBound="false" IsComposable="false">
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="moduleCode" Type="Edm.String"/>
+        <Parameter Name="category" Type="Edm.String"/>
+        <Parameter Name="employeeId" Type="Edm.String"/>
+        <Parameter Name="status" Type="Edm.String"/>
+        <ReturnType Type="Edm.String"/>
+      </Function>
+      <Action Name="reviewApprovalTasks" IsBound="false">
+        <Parameter Name="taskIdsJson" Type="Edm.String"/>
+        <Parameter Name="decision" Type="Edm.String"/>
+        <Parameter Name="reason" Type="Edm.String"/>
+        <Parameter Name="overrideHours" Type="Edm.Decimal" Scale="variable"/>
+        <Parameter Name="overrideBillable" Type="Edm.Boolean"/>
+        <Parameter Name="acknowledgeOvertime" Type="Edm.Boolean"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="requestUnlock" IsBound="false">
+        <Parameter Name="employeeId" Type="Edm.String"/>
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="periodStart" Type="Edm.Date"/>
+        <Parameter Name="periodEnd" Type="Edm.Date"/>
+        <Parameter Name="reason" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.UnlockRequests"/>
+      </Action>
+      <Action Name="approveUnlock" IsBound="false">
+        <Parameter Name="unlockRequestId" Type="Edm.String"/>
+        <Parameter Name="approve" Type="Edm.Boolean"/>
+        <Parameter Name="comment" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.UnlockRequests"/>
+      </Action>
+      <Action Name="releaseBillingBatch" IsBound="false">
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="periodStart" Type="Edm.Date"/>
+        <Parameter Name="periodEnd" Type="Edm.Date"/>
+        <Parameter Name="workLogIdsJson" Type="Edm.String"/>
+        <Parameter Name="overrideReason" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.BillingBatches"/>
+      </Action>
+      <Action Name="reverseBillingBatch" IsBound="false">
+        <Parameter Name="batchId" Type="Edm.String"/>
+        <Parameter Name="reason" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.BillingBatches"/>
+      </Action>
+      <Action Name="markBatchInvoiced" IsBound="false">
+        <Parameter Name="batchIdsJson" Type="Edm.String"/>
+        <Parameter Name="invoiceNumber" Type="Edm.String"/>
+        <Parameter Name="invoiceDate" Type="Edm.Date"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="returnBillingBatch" IsBound="false">
+        <Parameter Name="batchId" Type="Edm.String"/>
+        <Parameter Name="reason" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.BillingBatches"/>
+      </Action>
+      <Action Name="setPeriodLock" IsBound="false">
+        <Parameter Name="periodMonth" Type="Edm.String"/>
+        <Parameter Name="status" Type="Edm.String"/>
+        <Parameter Name="cutoffDate" Type="Edm.Date"/>
+        <Parameter Name="reason" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.PeriodLocks"/>
+      </Action>
+      <Function Name="getDefaulters" IsBound="false" IsComposable="false">
+        <Parameter Name="periodStart" Type="Edm.Date"/>
+        <Parameter Name="periodEnd" Type="Edm.Date"/>
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="departmentId" Type="Edm.String"/>
+        <ReturnType Type="Edm.String"/>
+      </Function>
+      <Action Name="runReminderJob" IsBound="false">
+        <Parameter Name="referenceDate" Type="Edm.Date"/>
+        <Parameter Name="periodStart" Type="Edm.Date"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="markNotificationRead" IsBound="false">
+        <Parameter Name="notificationId" Type="Edm.String"/>
+        <ReturnType Type="ProjectManagerService.NotificationLogs"/>
+      </Action>
+      <Function Name="getDashboardData" IsBound="false" IsComposable="false">
+        <Parameter Name="scope" Type="Edm.String"/>
+        <Parameter Name="startDate" Type="Edm.Date"/>
+        <Parameter Name="endDate" Type="Edm.Date"/>
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="departmentId" Type="Edm.String"/>
+        <Parameter Name="employeeId" Type="Edm.String"/>
+        <Parameter Name="includePending" Type="Edm.Boolean"/>
+        <ReturnType Type="Edm.String"/>
+      </Function>
+      <Function Name="getOperationalReport" IsBound="false" IsComposable="false">
+        <Parameter Name="reportType" Type="Edm.String"/>
+        <Parameter Name="startDate" Type="Edm.Date"/>
+        <Parameter Name="endDate" Type="Edm.Date"/>
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="departmentId" Type="Edm.String"/>
+        <Parameter Name="moduleCode" Type="Edm.String"/>
+        <Parameter Name="employeeId" Type="Edm.String"/>
+        <Parameter Name="ticketCategory" Type="Edm.String"/>
+        <Parameter Name="budgetVersionId" Type="Edm.String"/>
+        <Parameter Name="includePending" Type="Edm.Boolean"/>
+        <ReturnType Type="Edm.String"/>
+      </Function>
+      <Function Name="getKpiReport" IsBound="false" IsComposable="false">
+        <Parameter Name="startDate" Type="Edm.Date"/>
+        <Parameter Name="endDate" Type="Edm.Date"/>
+        <Parameter Name="projectId" Type="Edm.String"/>
+        <Parameter Name="departmentId" Type="Edm.String"/>
+        <ReturnType Type="Edm.String"/>
+      </Function>
+      <Action Name="exportReportData" IsBound="false">
+        <Parameter Name="sourceType" Type="Edm.String"/>
+        <Parameter Name="format" Type="Edm.String"/>
+        <Parameter Name="paramsJson" Type="Edm.String"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="syncHrMaster" IsBound="false">
+        <Parameter Name="payloadJson" Type="Edm.String"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="syncItsmTickets" IsBound="false">
+        <Parameter Name="payloadJson" Type="Edm.String"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Action Name="syncFinanceInvoices" IsBound="false">
+        <Parameter Name="batchIdsJson" Type="Edm.String"/>
+        <ReturnType Type="Edm.String"/>
+      </Action>
+      <Annotations Target="ProjectManagerService.UserRoles/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EntityContainer/AuditLogs">
+        <Annotation Term="Capabilities.DeleteRestrictions">
+          <Record Type="Capabilities.DeleteRestrictionsType">
+            <PropertyValue Property="Deletable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.InsertRestrictions">
+          <Record Type="Capabilities.InsertRestrictionsType">
+            <PropertyValue Property="Insertable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.UpdateRestrictions">
+          <Record Type="Capabilities.UpdateRestrictionsType">
+            <PropertyValue Property="Updatable" Bool="false"/>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.AuditLogs/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.ProjectModules/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.BudgetVersions/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.BudgetLines/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.ProjectRoles/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.ResourceRoles/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.Allocations/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EmployeeRosters/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.LeaveRecords/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.Timesheets/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.FavoriteTickets/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.ApprovalTasks/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.ApproverDelegations/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.PeriodLocks/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.UnlockRequests/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.BillingBatches/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.UserNotificationPrefs/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.NotificationLogs/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EntityContainer/IntegrationSyncLogs">
+        <Annotation Term="Capabilities.DeleteRestrictions">
+          <Record Type="Capabilities.DeleteRestrictionsType">
+            <PropertyValue Property="Deletable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.InsertRestrictions">
+          <Record Type="Capabilities.InsertRestrictionsType">
+            <PropertyValue Property="Insertable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.UpdateRestrictions">
+          <Record Type="Capabilities.UpdateRestrictionsType">
+            <PropertyValue Property="Updatable" Bool="false"/>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.IntegrationSyncLogs/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.TemplatePhases/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.TemplateTasks/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.WBSTasks/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.WorkLogs/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.Tickets/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EntityContainer/EDiaryView">
+        <Annotation Term="Capabilities.DeleteRestrictions">
+          <Record Type="Capabilities.DeleteRestrictionsType">
+            <PropertyValue Property="Deletable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.InsertRestrictions">
+          <Record Type="Capabilities.InsertRestrictionsType">
+            <PropertyValue Property="Insertable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.UpdateRestrictions">
+          <Record Type="Capabilities.UpdateRestrictionsType">
+            <PropertyValue Property="Updatable" Bool="false"/>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EDiaryView/ID">
+        <Annotation Term="Core.ComputedDefaultValue" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EDiaryView/homeDepartmentId">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EDiaryView/homeDepartmentName">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EDiaryView/ticketCategory">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EDiaryView/moduleName">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EDiaryView/projectId">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EDiaryView/projectName">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EDiaryView/isHomeProject">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EntityContainer/Analytics_Cost_Consumption">
+        <Annotation Term="Capabilities.DeleteRestrictions">
+          <Record Type="Capabilities.DeleteRestrictionsType">
+            <PropertyValue Property="Deletable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.InsertRestrictions">
+          <Record Type="Capabilities.InsertRestrictionsType">
+            <PropertyValue Property="Insertable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.UpdateRestrictions">
+          <Record Type="Capabilities.UpdateRestrictionsType">
+            <PropertyValue Property="Updatable" Bool="false"/>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.Analytics_Cost_Consumption/consumedCost">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.EntityContainer/Analytics_Ticket_Categories">
+        <Annotation Term="Capabilities.DeleteRestrictions">
+          <Record Type="Capabilities.DeleteRestrictionsType">
+            <PropertyValue Property="Deletable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.InsertRestrictions">
+          <Record Type="Capabilities.InsertRestrictionsType">
+            <PropertyValue Property="Insertable" Bool="false"/>
+          </Record>
+        </Annotation>
+        <Annotation Term="Capabilities.UpdateRestrictions">
+          <Record Type="Capabilities.UpdateRestrictionsType">
+            <PropertyValue Property="Updatable" Bool="false"/>
+          </Record>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.Analytics_Ticket_Categories/totalCount">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.Analytics_Ticket_Categories/openCount">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.Analytics_Ticket_Categories/inProgressCount">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.Analytics_Ticket_Categories/closedCount">
+        <Annotation Term="Core.Computed" Bool="true"/>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.resolveApprover(Edm.String,Edm.String,Edm.String)/projectId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.resolveApprover(Edm.String,Edm.String,Edm.String)/moduleCode">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.resolveApprover(Edm.String,Edm.String,Edm.String)/submitterResourceId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getWeeklyGrid(Edm.String,Edm.Date)/employeeId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getWeeklyGrid(Edm.String,Edm.Date)/weekStartDate">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getApproverInbox(Edm.String,Edm.String,Edm.String,Edm.String,Edm.String)/projectId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getApproverInbox(Edm.String,Edm.String,Edm.String,Edm.String,Edm.String)/moduleCode">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getApproverInbox(Edm.String,Edm.String,Edm.String,Edm.String,Edm.String)/category">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getApproverInbox(Edm.String,Edm.String,Edm.String,Edm.String,Edm.String)/employeeId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getApproverInbox(Edm.String,Edm.String,Edm.String,Edm.String,Edm.String)/status">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDefaulters(Edm.Date,Edm.Date,Edm.String,Edm.String)/periodStart">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDefaulters(Edm.Date,Edm.Date,Edm.String,Edm.String)/periodEnd">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDefaulters(Edm.Date,Edm.Date,Edm.String,Edm.String)/projectId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDefaulters(Edm.Date,Edm.Date,Edm.String,Edm.String)/departmentId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDashboardData(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.Boolean)/scope">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDashboardData(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.Boolean)/startDate">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDashboardData(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.Boolean)/endDate">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDashboardData(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.Boolean)/projectId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDashboardData(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.Boolean)/departmentId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDashboardData(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.Boolean)/employeeId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getDashboardData(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.Boolean)/includePending">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/reportType">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/startDate">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/endDate">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/projectId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/departmentId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/moduleCode">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/employeeId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/ticketCategory">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/budgetVersionId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getOperationalReport(Edm.String,Edm.Date,Edm.Date,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.String,Edm.Boolean)/includePending">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getKpiReport(Edm.Date,Edm.Date,Edm.String,Edm.String)/startDate">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getKpiReport(Edm.Date,Edm.Date,Edm.String,Edm.String)/endDate">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getKpiReport(Edm.Date,Edm.Date,Edm.String,Edm.String)/projectId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+      <Annotations Target="ProjectManagerService.getKpiReport(Edm.Date,Edm.Date,Edm.String,Edm.String)/departmentId">
+        <Annotation Term="Core.OptionalParameter">
+          <Record Type="Core.OptionalParameterType"/>
+        </Annotation>
+      </Annotations>
+    </Schema>
+  </edmx:DataServices>
 </edmx:Edmx>

@@ -1,0 +1,4 @@
+ID,name,costCenter,head_ID,internalTransferRate
+DEPT_DEL,SAP Delivery Practice,CC-SAP-100,R004,65.00
+DEPT_AMS,SAP AMS Support Practice,CC-SAP-200,R005,60.00
+DEPT_BTP,SAP BTP & Innovation,CC-BTP-300,R001,70.00

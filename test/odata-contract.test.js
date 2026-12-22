@@ -13,6 +13,10 @@ process.env.cds_requires_db_credentials_url = ':memory:';
 
 const PROJECT_ROOT = path.resolve(__dirname, '..');
 
+function dayOffsetIso(offsetDays) {
+    return new Date(Date.now() + offsetDays * 86400000).toISOString().slice(0, 10);
+}
+
 class MockSocket extends Duplex {
     constructor() {
         super({ autoDestroy: false, emitClose: false });
@@ -101,9 +105,12 @@ function dispatchToApp(app, method, urlPath, { headers = {}, body = null } = {})
     });
 }
 
+const ADMIN_AUTH = 'Basic ' + Buffer.from('dept_manager:dept_manager').toString('base64');
+
 async function httpJson(app, urlPath, options = {}) {
     const headers = {
         Accept: 'application/json',
+        ...(options.anonymous ? {} : { Authorization: ADMIN_AUTH }),
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...(options.headers || {})
     };
@@ -145,17 +152,51 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         const manifestRes = await httpJson(app, '/project-management-ui/webapp/manifest.json');
         assert.equal(manifestRes.status, 200);
         assert.equal(manifestRes.json['sap.app'].dataSources.mainService.uri, '/browse/');
+
+        const xlsxRes = await httpJson(app, '/project-management-ui/webapp/thirdparty/xlsx.full.min.js');
+        assert.equal(xlsxRes.status, 200);
+        assert.ok(xlsxRes.text.length > 10000);
     });
 
-    it('exposes OData V4 $metadata with all 13 expected entity sets', async () => {
+    it('requires authentication on OData endpoints and exposes $metadata with all 24 entity sets', async () => {
+        const unauthRes = await httpJson(app, '/browse/Projects', { anonymous: true });
+        assert.equal(unauthRes.status, 401);
+
         const res = await httpJson(app, '/browse/$metadata', {
             headers: { Accept: 'application/xml' }
         });
         assert.equal(res.status, 200);
         const expectedSets = [
+            'Departments',
+            'Customers',
+            'HolidayCalendars',
+            'Shifts',
+            'Modules',
+            'RateCards',
+            'Roles',
+            'UserRoles',
+            'AuditLogs',
             'Projects',
+            'ProjectModules',
+            'BudgetVersions',
+            'BudgetLines',
             'Resources',
             'Allocations',
+            'EmployeeRosters',
+            'ActivityTypes',
+            'LeaveRecords',
+            'Timesheets',
+            'FavoriteTickets',
+            'ApprovalTasks',
+            'ApproverDelegations',
+            'PeriodLocks',
+            'UnlockRequests',
+            'BillingBatches',
+            'AdminConfigs',
+            'NotificationTemplates',
+            'UserNotificationPrefs',
+            'NotificationLogs',
+            'IntegrationSyncLogs',
             'ProjectRoles',
             'ResourceRoles',
             'Templates',
@@ -165,7 +206,8 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             'WorkLogs',
             'Tickets',
             'EDiaryView',
-            'Analytics_Cost_Consumption'
+            'Analytics_Cost_Consumption',
+            'Analytics_Ticket_Categories'
         ];
         for (const entitySet of expectedSets) {
             assert.ok(
@@ -178,6 +220,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
     it('returns seeded data for all UI initial-load entity sets and analytical views', async () => {
         const [
             projects,
+            roles,
             resources,
             allocations,
             projectRoles,
@@ -189,9 +232,11 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             workLogs,
             eDiary,
             tickets,
-            analytics
+            analytics,
+            ticketCategories
         ] = await Promise.all([
             httpJson(app, '/browse/Projects'),
+            httpJson(app, '/browse/Roles'),
             httpJson(app, '/browse/Resources'),
             httpJson(app, '/browse/Allocations'),
             httpJson(app, '/browse/ProjectRoles'),
@@ -203,27 +248,50 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             httpJson(app, '/browse/WorkLogs'),
             httpJson(app, '/browse/EDiaryView'),
             httpJson(app, '/browse/Tickets'),
-            httpJson(app, '/browse/Analytics_Cost_Consumption')
+            httpJson(app, '/browse/Analytics_Cost_Consumption'),
+            httpJson(app, '/browse/Analytics_Ticket_Categories')
         ]);
 
         const fs = require('node:fs');
-        const expectedResourceCount = fs.readFileSync(path.join(PROJECT_ROOT, 'db/data/projectmanagement-Resources.csv'), 'utf8')
+        const countCsvRows = (rel) => fs.readFileSync(path.join(PROJECT_ROOT, rel), 'utf8')
             .trim()
             .split(/\r?\n/)
             .filter(Boolean).length - 1;
 
-        assert.equal(projects.json.value.length, 3);
-        assert.equal(resources.json.value.length, expectedResourceCount);
-        assert.equal(allocations.json.value.length, 7);
+        assert.equal(projects.json.value.length, countCsvRows('db/data/projectmanagement-Projects.csv'));
+        assert.ok(roles.json.value.length >= 8);
+        assert.equal(resources.json.value.length, countCsvRows('db/data/projectmanagement-Resources.csv'));
+        assert.equal(allocations.json.value.length, countCsvRows('db/data/projectmanagement-Allocations.csv'));
         assert.equal(projectRoles.json.value.length, 7);
         assert.equal(resourceRoles.json.value.length, 10);
         assert.equal(templates.json.value.length, 2);
         assert.equal(templatePhases.json.value.length, 4);
         assert.equal(templateTasks.json.value.length, 5);
         assert.equal(wbsTasks.json.value.length, 7);
-        assert.equal(workLogs.json.value.length, 6);
-        assert.equal(eDiary.json.value.length, 6);
-        assert.equal(tickets.json.value.length, 4);
+        assert.equal(workLogs.json.value.length, countCsvRows('db/data/projectmanagement-WorkLogs.csv'));
+        assert.equal(eDiary.json.value.length, countCsvRows('db/data/projectmanagement-WorkLogs.csv'));
+        assert.equal(tickets.json.value.length, countCsvRows('db/data/projectmanagement-Tickets.csv'));
+
+        const homeProj = projects.json.value.find((p) => p.ID === 'P_HOME');
+        assert.ok(homeProj);
+        assert.equal(homeProj.isHomeProject, true);
+        assert.equal(homeProj.billingBasis, 'Non-Billable');
+
+        const categorySet = new Set(ticketCategories.json.value.map((c) => c.category));
+        assert.ok(categorySet.has('Incident'));
+        assert.ok(categorySet.has('CR'));
+        assert.ok(categorySet.has('Event'));
+        assert.ok(categorySet.has('Problem'));
+
+        // Referential integrity check across all seeded rows (Postgres readiness)
+        const projectIds = new Set(projects.json.value.map((p) => p.ID));
+        const resourceIds = new Set(resources.json.value.map((r) => r.ID));
+        const wbsIds = new Set(wbsTasks.json.value.map((w) => w.ID));
+        assert.ok(allocations.json.value.every((a) => projectIds.has(a.project_ID) && resourceIds.has(a.resource_ID)));
+        assert.ok(resourceRoles.json.value.every((rr) => resourceIds.has(rr.resource_ID)));
+        assert.ok(wbsTasks.json.value.every((w) => projectIds.has(w.project_ID) && (!w.resource_ID || resourceIds.has(w.resource_ID)) && (!w.reallocatedTo_ID || resourceIds.has(w.reallocatedTo_ID))));
+        assert.ok(tickets.json.value.every((t) => projectIds.has(t.project_ID) && (!t.resource_ID || resourceIds.has(t.resource_ID)) && (!t.onBehalfOf_ID || resourceIds.has(t.onBehalfOf_ID))));
+        assert.ok(workLogs.json.value.every((wl) => resourceIds.has(wl.employee_ID) && (!wl.wbs_ID || wbsIds.has(wl.wbs_ID))));
 
         const billableEntry = eDiary.json.value.find((row) => row.wbsId !== null);
         assert.ok(billableEntry);
@@ -261,8 +329,8 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
                             ID: 'P099',
                             name: 'Integration Test Project',
                             budget: 0,
-                            startDate: '2026-06-01',
-                            endDate: '2026-06-30'
+                            startDate: dayOffsetIso(-14),
+                            endDate: dayOffsetIso(14)
                         }
                     },
                     {
@@ -286,7 +354,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         // 2. Project validation: endDate < startDate rejected
         const invalidProj = await httpJson(app, "/browse/Projects('P099')", {
             method: 'PATCH',
-            body: JSON.stringify({ endDate: '2026-05-01' })
+            body: JSON.stringify({ endDate: dayOffsetIso(-30) })
         });
         assert.equal(invalidProj.status, 400);
 
@@ -351,8 +419,8 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
                 role: 'BTP / CAPM',
                 resource_ID: 'R099',
                 hours: 16,
-                startDate: '2026-06-01',
-                endDate: '2026-06-02',
+                startDate: dayOffsetIso(-5),
+                endDate: dayOffsetIso(5),
                 status: 'Not Started',
                 sequence: 1,
                 predecessor_ID: '1'
@@ -378,7 +446,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             body: JSON.stringify({
                 wbs_ID: wbsId,
                 employee_ID: 'R099',
-                date: '2026-06-02',
+                date: dayOffsetIso(-2),
                 hours: 2.5,
                 isBillable: true,
                 nonBillableType: null,
@@ -419,7 +487,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             method: 'POST',
             body: JSON.stringify({
                 project_ID: 'P099',
-                date: '2026-06-03',
+                date: dayOffsetIso(-2),
                 module: 'BTP / CAPM',
                 ticketNo: 'INC999',
                 description: 'Verify tickets API',
@@ -463,7 +531,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             body: JSON.stringify({
                 wbs_ID: null,
                 employee_ID: 'R002',
-                date: '2026-06-10',
+                date: dayOffsetIso(-1),
                 hours: 2.0,
                 isBillable: false,
                 nonBillableType: 'Training Given',
@@ -492,8 +560,8 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
                 ID: 'P098',
                 name: 'Batch Delete Project',
                 budget: 20000,
-                startDate: '2026-07-01',
-                endDate: '2026-07-31'
+                startDate: '2027-07-01',
+                endDate: '2027-07-31'
             })
         });
         const roleRes = await httpJson(app, '/browse/ProjectRoles', {
@@ -502,7 +570,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         });
         const allocRes = await httpJson(app, '/browse/Allocations', {
             method: 'POST',
-            body: JSON.stringify({ project_ID: 'P098', resource_ID: 'R001', role: 'ABAP', hours: 50 })
+            body: JSON.stringify({ project_ID: 'P098', resource_ID: 'R001', role: 'ABAP', hours: 50, allocationPct: 50 })
         });
         const wbsRes = await httpJson(app, '/browse/WBSTasks', {
             method: 'POST',
@@ -645,8 +713,8 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
                 name: 'ITSM Mapping Rollout',
                 budget: 50000,
                 estimatedBudget: 62000,
-                startDate: '2026-12-01',
-                endDate: '2026-12-31',
+                startDate: dayOffsetIso(-10),
+                endDate: dayOffsetIso(10),
                 scopeModules: 'ABAP, SD',
                 scopeCoverage: 'L2 Support, L3 Support',
                 budgetedFtes: 3.5,
@@ -672,7 +740,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
             method: 'POST',
             body: JSON.stringify({
                 project_ID: 'P097',
-                date: '2026-12-10',
+                date: dayOffsetIso(-3),
                 module: 'SD',
                 ticketNo: 'IN800101',
                 description: 'Custom mapped ticket test',
@@ -685,5 +753,96 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         assert.equal(mappedTicketRes.status, 201);
         assert.equal(Number(mappedTicketRes.json.plannedHours), 8.5);
         assert.equal(mappedTicketRes.json.status, 'In Progress');
+
+        // 7. Ticket-linked WorkLog enriches project_ID/module and populates EDiaryView ticket fields
+        const ticketWorkLogRes = await httpJson(app, '/browse/WorkLogs', {
+            method: 'POST',
+            body: JSON.stringify({
+                ticket_ID: mappedTicketRes.json.ID,
+                employee_ID: 'R003',
+                date: dayOffsetIso(-2),
+                hours: 2.5,
+                isBillable: true,
+                description: 'Investigated custom pricing routine'
+            })
+        });
+        assert.equal(ticketWorkLogRes.status, 201);
+        assert.equal(ticketWorkLogRes.json.project_ID, 'P097');
+        assert.equal(ticketWorkLogRes.json.module, 'SD');
+
+        const ticketDiaryRes = await httpJson(
+            app,
+            `/browse/EDiaryView?$filter=ID eq ${ticketWorkLogRes.json.ID}`
+        );
+        assert.equal(ticketDiaryRes.status, 200);
+        assert.equal(ticketDiaryRes.json.value.length, 1);
+        assert.equal(ticketDiaryRes.json.value[0].ticketNo, 'IN800101');
+        assert.equal(ticketDiaryRes.json.value[0].ticketDescription, 'Custom mapped ticket test');
+        assert.equal(ticketDiaryRes.json.value[0].moduleName, 'SD');
+        assert.equal(ticketDiaryRes.json.value[0].projectName, 'ITSM Mapping Rollout');
+
+        // 8. Roles CRUD & validation
+        const emptyRoleRes = await httpJson(app, '/browse/Roles', {
+            method: 'POST',
+            body: JSON.stringify({ name: '   ', isCustom: true })
+        });
+        assert.equal(emptyRoleRes.status, 400);
+
+        const roleCreateRes = await httpJson(app, '/browse/Roles', {
+            method: 'POST',
+            body: JSON.stringify({ name: 'SAP EWM', isCustom: true })
+        });
+        assert.equal(roleCreateRes.status, 201);
+        assert.equal(roleCreateRes.json.name, 'SAP EWM');
+
+        // Clean up P097 and custom role
+        await httpJson(app, "/browse/Projects('P097')", { method: 'DELETE' });
+        await httpJson(app, "/browse/Roles('SAP%20EWM')", { method: 'DELETE' });
+    });
+
+    it('serves /auth/session and /auth/login with array roles and translates HttpOnly dev cookie into CAP session', async () => {
+        const anonSession = await dispatchToApp(app, 'GET', '/auth/session', {
+            headers: { Accept: 'application/json' }
+        });
+        assert.equal(anonSession.status, 200);
+        assert.equal(anonSession.json.authenticated, false);
+        assert.equal(anonSession.json.authMode, 'mocked');
+        assert.ok(Array.isArray(anonSession.json.personas) && anonSession.json.personas.length === 6);
+        const roleSet = new Set();
+        for (const p of anonSession.json.personas) {
+            assert.equal(Array.isArray(p.roles), true, `Expected array roles for persona ${p.id}`);
+            p.roles.forEach((r) => roleSet.add(r));
+        }
+        assert.deepEqual(
+            Array.from(roleSet).sort(),
+            ['Consultant', 'ModuleManager', 'PMOFinance', 'ProjectManager', 'ResourceDeptManager']
+        );
+
+        const loginRes = await dispatchToApp(app, 'POST', '/auth/login', {
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ username: 'project_manager', password: 'project_manager' })
+        });
+        assert.equal(loginRes.status, 200);
+        assert.equal(loginRes.json.authenticated, true);
+        assert.equal(Array.isArray(loginRes.json.user.roles), true);
+
+        const setCookie = loginRes.headers['set-cookie'];
+        const rawCookie = Array.isArray(setCookie) ? setCookie[0] : setCookie;
+        assert.ok(rawCookie && rawCookie.includes('pm_dev_session='), 'Expected pm_dev_session cookie from /auth/login');
+        const cookieHeader = rawCookie.split(';')[0];
+
+        const authedSession = await dispatchToApp(app, 'GET', '/auth/session', {
+            headers: { Cookie: cookieHeader, Accept: 'application/json' }
+        });
+        assert.equal(authedSession.status, 200);
+        assert.equal(authedSession.json.authenticated, true);
+        assert.equal(authedSession.json.user.id, 'project_manager');
+        assert.equal(Array.isArray(authedSession.json.user.roles), true);
+
+        const projsWithCookie = await dispatchToApp(app, 'GET', '/browse/Projects', {
+            headers: { Cookie: cookieHeader, Accept: 'application/json' }
+        });
+        assert.equal(projsWithCookie.status, 200);
+        assert.ok(Array.isArray(projsWithCookie.json.value) && projsWithCookie.json.value.length >= 3);
     });
 });

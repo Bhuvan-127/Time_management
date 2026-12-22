@@ -12,39 +12,46 @@
                 <VBox width="100%" class="dialogFieldGroup" visible="{= ${/newManualWorkLog/isBillable}}">
                     <Label text="Project" class="customLabel" required="true" />
                     <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                        <Select selectedKey="{/newManualWorkLog/projectId}" items="{path: '/manualProjects'}" forceSelection="false" change="onManualProjectChange" width="100%" class="forceWhiteSelect">
+                        <Select selectedKey="{/newManualWorkLog/projectId}" items="{path: '/manualProjects', templateShareable: true}" forceSelection="false" change="onManualProjectChange" width="100%" class="forceWhiteSelect">
                             <core:Item key="{id}" text="{name}" />
                         </Select>
                         <Text text="Select project" visible="{= !${/newManualWorkLog/projectId} }" class="selectFloatPlaceholder" />
                     </VBox>
                 </VBox>
 
-               <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
-                    <Label text="Module Name" class="customLabel" required="true" />
+                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
+                    <Label text="Module Name" class="customLabel" />
                     <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                        <Select selectedKey="{/newManualWorkLog/modules}" items="{/analytics/enrichedResources}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                            <core:Item key="{ID}" text="{roles}" />
+                        <Select selectedKey="{/newManualWorkLog/module}" items="{path: '/manualModules', templateShareable: true}" change="onManualModuleChange" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{key}" text="{text}" />
                         </Select>
-                        <Text text="Select module" visible="{= !${/newManualWorkLog/modules} }" class="selectFloatPlaceholder" />
+                        <Text text="All modules (optional filter)" visible="{= !${/newManualWorkLog/module} }" class="selectFloatPlaceholder" />
                     </VBox>
                 </VBox>
 
-                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
-                    <Label text="Ticket" class="customLabel" required="true" />
+                <VBox width="100%" class="dialogFieldGroup" visible="{= false &amp;&amp; !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable} &amp;&amp; ${/manualTasks}.length > 0}">
+                    <Label text="WBS Task" class="customLabel" />
                     <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                        <Select selectedKey="{/newManualWorkLog/taskId}" items="{/tickets}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                            <core:Item key="{ID}" text="{ticketNo}" />
+                        <Select selectedKey="{/newManualWorkLog/taskId}" items="{path: '/manualTasks', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{id}" text="{name} ({phaseName})" />
                         </Select>
-                        <Text text="Select ticket" visible="{= !${/newManualWorkLog/taskId} }" class="selectFloatPlaceholder" />
+                        <Text text="Select WBS task" visible="{= !${/newManualWorkLog/taskId} }" class="selectFloatPlaceholder" />
                     </VBox>
                 </VBox>
 
-                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
-                    <Label text="Ticket Description" class="customLabel" required="true" />
-                     <TextArea value="{/newManualWorkLog/description}" rows="3" width="100%" class="customInput" placeholder="What did you accomplish?" />
-                    <!-- <Select selectedKey="{/newManualWorkLog/taskId}" items="{path: '/manualTasks'}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                        <core:Item key="{id}" text="{name} ({phaseName})" />
-                    </Select> -->
+                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable} &amp;&amp; ${/manualTickets}.length > 0}">
+                    <Label text="Ticket" class="customLabel" />
+                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                        <Select selectedKey="{/newManualWorkLog/ticketId}" items="{path: '/manualTickets', templateShareable: true}" change="onManualTicketChange" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{id}" text="{ticketNo} — {module}" />
+                        </Select>
+                        <Text text="Select ticket" visible="{= !${/newManualWorkLog/ticketId} }" class="selectFloatPlaceholder" />
+                    </VBox>
+                </VBox>
+
+                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/ticketId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
+                    <Label text="Ticket Description" class="customLabel" />
+                    <TextArea value="{/newManualWorkLog/ticketDescription}" editable="false" rows="2" width="100%" class="customInput readonlyCalcInput" />
                 </VBox>
 
                 <HBox class="dialogFieldRow">

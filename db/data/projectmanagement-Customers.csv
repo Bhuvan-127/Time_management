@@ -1,0 +1,4 @@
+ID,name,contractRef,poNumber,country
+CUST_ACME,Acme Manufacturing Global,CTR-ACME-2026,PO-90124,Germany
+CUST_NOVA,Nova Retail Group,CTR-NOVA-2026,PO-88310,United States
+CUST_INT,Internal SAP Practice,INT-HOME-2026,INTERNAL,Global

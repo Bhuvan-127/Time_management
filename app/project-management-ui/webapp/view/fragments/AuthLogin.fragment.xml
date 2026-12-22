@@ -1,0 +1,41 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+
+    <Dialog id="AuthLoginDialog" title="Sign In — SAP Practice Time Tracking" contentWidth="32rem" escapeHandler=".onPreventAuthClose">
+        <content>
+            <VBox class="dialogBody">
+                <Text text="Sign in with your practice credentials to access role-scoped projects, approvals, and time tracking." class="lightText sapUiSmallMarginBottom" />
+
+                <VBox class="dialogFieldGroup">
+                    <Label text="Username / User ID" required="true" class="customLabel" />
+                    <Input value="{/auth/loginUsername}" placeholder="e.g. project_manager" width="100%" class="customInput" submit="onAuthLoginSubmit" />
+                </VBox>
+
+                <VBox class="dialogFieldGroup">
+                    <Label text="Password" required="true" class="customLabel" />
+                    <Input value="{/auth/loginPassword}" type="Password" placeholder="Enter password..." width="100%" class="customInput" submit="onAuthLoginSubmit" />
+                </VBox>
+
+                <MessageStrip
+                    text="{/auth/loginError}"
+                    type="Error"
+                    showIcon="true"
+                    visible="{= !!${/auth/loginError} }"
+                    class="sapUiSmallMarginBottom" />
+
+                <VBox class="scopeSectionCard" visible="{= ${/auth/authMode} === 'mocked' &amp;&amp; ${/auth/personas}.length > 0 }">
+                    <Text text="Quick Switch — Mocked Development Personas" class="scopeSectionTitle" />
+                    <Text text="Click any role persona below to fill credentials and sign in (local dev mode only)." class="lightText textXs sapUiTinyMarginBottom" />
+                    <HBox items="{/auth/personas}" wrap="Wrap" class="mappingPillRow">
+                        <Button text="{label}" press="onQuickSelectPersona" class="lightBlueBtn" />
+                    </HBox>
+                </VBox>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="Sign In" press="onAuthLoginSubmit" class="customPrimaryBtn" />
+        </beginButton>
+    </Dialog>
+
+</core:FragmentDefinition>

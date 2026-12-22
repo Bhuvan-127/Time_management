@@ -1,0 +1,19 @@
+code,name,defaultLead_ID
+FI,Financial Accounting (FI),R004
+CO,Controlling (CO),R004
+MM,Materials Management (MM),R003
+SD,Sales & Distribution (SD),R003
+PP,Production Planning (PP),R003
+QM,Quality Management (QM),R003
+PM,Plant Maintenance (PM),R003
+WM/EWM,Warehouse / EWM,R003
+HCM,Human Capital Management (HCM),R004
+BW/BI,Analytics / BW/BI,R002
+ABAP,ABAP Development,R001
+BASIS,SAP BASIS Administration,R005
+Basis / Security,Basis & Security Operations,R005
+Security/GRC,SAP Security & GRC,R005
+UI5 / Fiori,SAPUI5 / Fiori UX,R002
+BTP / CAPM,SAP BTP & CAPM,R001
+Integration,SAP Integration (PI/PO & CPI),R001
+Project Manager,Project Management,R004

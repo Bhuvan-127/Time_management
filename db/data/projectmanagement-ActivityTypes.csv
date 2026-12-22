@@ -1,0 +1,11 @@
+code,name,isBillable,isLeave,isHoliday,ticketOptional,active
+PROJECT_WORK,Project Work,true,false,false,false,true
+KT,Knowledge Transfer,true,false,false,true,true
+DOCUMENTATION,Documentation,true,false,false,true,true
+MEETINGS,Internal Meetings,false,false,false,true,true
+TRAINING,Training,false,false,false,true,true
+INTERNAL,Internal Practice Work,false,false,false,true,true
+PRESALES,Pre-Sales Support,false,false,false,true,true
+LEAVE,Leave,false,true,false,true,true
+HOLIDAY,Customer / Public Holiday,false,false,true,true,true
+BENCH,Bench / Unassigned Capacity,false,false,false,true,true

@@ -1,0 +1,44 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+
+    <Dialog id="AuditHistoryDialog" title="Audit Change History" contentWidth="48rem">
+        <content>
+            <VBox class="dialogBody">
+                <VBox class="dialogContextCard" visible="{= !!${/auditHistory/title} }">
+                    <Text text="{/auditHistory/title}" class="boldText" />
+                </VBox>
+
+                <Table items="{/auditHistory/items}" class="customTable" noDataText="No audit log entries recorded for this selection.">
+                    <columns>
+                        <Column width="9rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Timestamp" class="colText" /></Column>
+                        <Column width="8rem"><Text text="User" class="colText" /></Column>
+                        <Column width="5.5rem"><Text text="Action" class="colText" /></Column>
+                        <Column width="7rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Field" class="colText" /></Column>
+                        <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Block"><Text text="Old Value" class="colText" /></Column>
+                        <Column demandPopin="true" minScreenWidth="Phone" popinDisplay="Block"><Text text="New Value / Reason" class="colText" /></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem>
+                            <cells>
+                                <Text text="{changedAtDisplay}" class="lightText textXs" />
+                                <Text text="{changedByName}" class="boldText textXs" />
+                                <ObjectStatus text="{action}" state="{= ${action} === 'DELETE' ? 'Error' : (${action} === 'CREATE' || ${action} === 'APPROVE' ? 'Success' : 'Information') }" />
+                                <Text text="{fieldName}" class="lightText textXs" />
+                                <Text text="{oldValue}" class="lightText textXs" />
+                                <VBox>
+                                    <Text text="{newValue}" class="boldText textXs" />
+                                    <Text text="{reason}" visible="{= !!${reason} }" class="lightText textXs" />
+                                </VBox>
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </content>
+        <endButton>
+            <Button text="Close" press="onCloseAuditHistoryDialog" type="Transparent" class="customCancelBtn" />
+        </endButton>
+    </Dialog>
+
+</core:FragmentDefinition>

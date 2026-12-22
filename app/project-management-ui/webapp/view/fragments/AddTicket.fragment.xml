@@ -3,11 +3,20 @@
     xmlns:core="sap.ui.core"
     xmlns:layout="sap.ui.layout">
 
-    <Dialog id="AddTicketDialog" title="Add Ticket" contentWidth="36rem">
+    <Dialog id="AddTicketDialog" title="Add Ticket" contentWidth="38rem">
         <content>
             <VBox class="dialogBody">
 
-                <HBox class="dialogFieldRow">
+                <HBox class="dialogThreeColRow">
+                    <VBox width="100%">
+                        <Label text="Ticket Category" class="customLabel" required="true" />
+                        <Select selectedKey="{/newTicket/category}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Incident" text="Incident (INC)" />
+                            <core:Item key="CR" text="Change Request (CR)" />
+                            <core:Item key="Event" text="Event Management (EVT)" />
+                            <core:Item key="Problem" text="Problem Management (PRB)" />
+                        </Select>
+                    </VBox>
                     <VBox width="100%">
                         <Label text="Date" class="customLabel" required="true" />
                         <DatePicker value="{/newTicket/date}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy" width="100%" class="customInput" />
@@ -72,6 +81,69 @@
                             <core:Item key="Resolved" text="Resolved" />
                             <core:Item key="Closed" text="Closed" />
                         </Select>
+                    </VBox>
+                </HBox>
+
+                <!-- Category-specific attributes (Spec Sec 4.2) -->
+                <HBox class="dialogFieldRow" visible="{= ${/newTicket/category} === 'Incident' }">
+                    <VBox width="100%">
+                        <Label text="SLA Clock Status" class="customLabel" />
+                        <Input value="{/newTicket/slaClockStatus}" placeholder="e.g. Within SLA / Breached" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Resolution Code" class="customLabel" />
+                        <Input value="{/newTicket/resolutionCode}" placeholder="e.g. Config Fix" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogFieldRow" visible="{= ${/newTicket/category} === 'CR' }">
+                    <VBox width="100%">
+                        <Label text="Change Type" class="customLabel" />
+                        <Select selectedKey="{/newTicket/changeType}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Standard" text="Standard" />
+                            <core:Item key="Normal" text="Normal" />
+                            <core:Item key="Emergency" text="Emergency" />
+                        </Select>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Effort Phase" class="customLabel" />
+                        <Select selectedKey="{/newTicket/effortPhase}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Analysis" text="Analysis" />
+                            <core:Item key="Build" text="Build" />
+                            <core:Item key="Test" text="Test" />
+                            <core:Item key="Deploy" text="Deploy" />
+                        </Select>
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogFieldRow" visible="{= ${/newTicket/category} === 'Event' }">
+                    <VBox width="100%">
+                        <Label text="Alert Source" class="customLabel" />
+                        <Input value="{/newTicket/alertSource}" placeholder="e.g. SAP Solution Manager" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Event Type" class="customLabel" />
+                        <Select selectedKey="{/newTicket/eventType}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Monitoring" text="Monitoring" />
+                            <core:Item key="Batch Job" text="Batch Job" />
+                            <core:Item key="Interface" text="Interface" />
+                        </Select>
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogFieldRow" visible="{= ${/newTicket/category} === 'Problem' }">
+                    <VBox width="100%">
+                        <Label text="RCA Stage" class="customLabel" />
+                        <Select selectedKey="{/newTicket/rcaStage}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Investigation" text="Investigation" />
+                            <core:Item key="Root Cause" text="Root Cause" />
+                            <core:Item key="Fix" text="Fix" />
+                            <core:Item key="Review" text="Review" />
+                        </Select>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Linked Incidents" class="customLabel" />
+                        <Input value="{/newTicket/linkedIncidents}" placeholder="e.g. INC10421, INC10422" width="100%" class="customInput" />
                     </VBox>
                 </HBox>
 

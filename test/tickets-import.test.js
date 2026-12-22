@@ -7,10 +7,15 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function loadView1ControllerPrototype() {
-    const controllerPath = path.resolve(
+    const dedicatedPath = path.resolve(
         __dirname,
         '../../project-management-ui/webapp/controller/View1.controller.js'
     );
+    const localAppPath = path.resolve(
+        __dirname,
+        '../app/project-management-ui/webapp/controller/View1.controller.js'
+    );
+    const controllerPath = fs.existsSync(dedicatedPath) ? dedicatedPath : localAppPath;
     const code = fs.readFileSync(controllerPath, 'utf8');
     let proto = null;
 
@@ -135,6 +140,8 @@ describe('Tickets Allocation Import Controller Logic', () => {
             payload: {
                 project_ID: 'P001',
                 date: '2026-03-01',
+                category: 'Incident',
+                sourceSystem: 'Excel Import',
                 module: 'SD',
                 ticketNo: 'INC-501',
                 description: 'Fix pricing, tax issue',
@@ -149,6 +156,8 @@ describe('Tickets Allocation Import Controller Logic', () => {
             payload: {
                 project_ID: 'P002',
                 date: '2026-12-15',
+                category: 'Incident',
+                sourceSystem: 'Excel Import',
                 module: 'UI5 / Fiori',
                 ticketNo: 'REQ-502',
                 description: 'Update tickets view',
@@ -261,6 +270,8 @@ describe('Tickets Allocation Import Controller Logic', () => {
             payload: {
                 project_ID: 'P004',
                 date: '2026-12-10',
+                category: 'Incident',
+                sourceSystem: 'Excel Import',
                 module: 'SD',
                 ticketNo: 'IN800101',
                 description: 'Pricing condition ZPR0 rounding',
@@ -276,6 +287,8 @@ describe('Tickets Allocation Import Controller Logic', () => {
             payload: {
                 project_ID: 'P004',
                 date: '2026-12-14',
+                category: 'Incident',
+                sourceSystem: 'Excel Import',
                 module: 'UI5 / Fiori',
                 ticketNo: 'IN800104',
                 description: 'Fiori Launchpad export filter',
@@ -286,5 +299,32 @@ describe('Tickets Allocation Import Controller Logic', () => {
                 status: 'Resolved'
             }
         });
+    });
+
+    it('detects separate Ticket categories (CR, Event, Problem) on import', async () => {
+        const createdEntries = [];
+        const instance = Object.create(controllerProto);
+        instance.getView = () => ({
+            getModel: () => ({
+                getProperty: (p) => (p === '/projects' ? [{ id: 'P001', name: 'S/4HANA Core Migration' }] : []),
+                setProperty: () => {}
+            })
+        });
+        instance._getODataModel = () => ({ submitBatch: async () => {} });
+        instance._createEntry = (_m, entitySet, payload) => {
+            createdEntries.push({ entitySet, payload });
+        };
+        instance._loadBackendData = async () => {};
+
+        await instance._processImportedTickets([
+            { 'Ticket No': 'CR9001', Module: 'ABAP', Description: 'Add custom validation', Category: 'Change Request' },
+            { 'Ticket No': 'EVT9002', Module: 'Basis', Description: 'IDoc queue alert' },
+            { 'Ticket No': 'PRB9003', Module: 'MM', Description: 'Recurring GR/IR mismatch', Category: 'Problem' }
+        ], 'P001');
+
+        assert.equal(createdEntries.length, 3);
+        assert.equal(createdEntries[0].payload.category, 'CR');
+        assert.equal(createdEntries[1].payload.category, 'Event');
+        assert.equal(createdEntries[2].payload.category, 'Problem');
     });
 });

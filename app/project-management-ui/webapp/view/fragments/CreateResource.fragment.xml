@@ -1,25 +1,77 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:layout="sap.ui.layout">
-    <Dialog id="CreateResourceDialog" title="{= ${/editingResourceId} ? 'Edit Resource' : 'Define New Resource' }" contentWidth="32rem">
+    <Dialog id="CreateResourceDialog" title="{= ${/editingResourceId} ? 'Edit Resource' : 'Define New Resource' }" contentWidth="36rem">
         <content>
             <VBox class="dialogBody">
-                
                 <HBox class="dialogFieldRow">
                     <VBox width="100%">
                         <Label text="Resource Name" required="true" class="customLabel"/>
                         <Input value="{/newResource/name}" placeholder="e.g. John Doe" width="100%" class="customInput" />
                     </VBox>
                     <VBox width="100%">
-                        <Label text="Resource Type" required="true" class="customLabel"/>
+                        <Label text="Email" class="customLabel"/>
+                        <Input value="{/newResource/email}" placeholder="user@practice.com" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogThreeColRow">
+                    <VBox width="100%">
+                        <Label text="Employment Type" required="true" class="customLabel"/>
                         <Select selectedKey="{/newResource/type}" change="onResTypeChange" width="100%" class="customInput forceWhiteSelect">
                             <core:Item key="Full Time" text="Full Time" />
                             <core:Item key="Contract" text="Contract" />
                         </Select>
                     </VBox>
+                    <VBox width="100%">
+                        <Label text="Grade" class="customLabel"/>
+                        <Select selectedKey="{/newResource/grade}" width="100%" class="customInput forceWhiteSelect">
+                            <core:Item key="Consultant" text="Consultant" />
+                            <core:Item key="Senior Consultant" text="Senior Consultant" />
+                            <core:Item key="Lead" text="Lead / Architect" />
+                            <core:Item key="Manager" text="Manager" />
+                        </Select>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Status" class="customLabel"/>
+                        <Select selectedKey="{/newResource/status}" width="100%" class="customInput forceWhiteSelect">
+                            <core:Item key="Active" text="Active" />
+                            <core:Item key="Inactive" text="Inactive" />
+                        </Select>
+                    </VBox>
                 </HBox>
-                
+
+                <HBox class="dialogThreeColRow">
+                    <VBox width="100%">
+                        <Label text="Home Department" class="customLabel"/>
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newResource/homeDepartmentId}" items="{path: '/departments', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{ID}" text="{name}" />
+                            </Select>
+                            <Text text="Select department" visible="{= !${/newResource/homeDepartmentId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Home Project" class="customLabel"/>
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newResource/homeProjectId}" items="{path: '/homeProjects', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{id}" text="{name}" />
+                            </Select>
+                            <Text text="Select home project" visible="{= !${/newResource/homeProjectId} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Default Shift" class="customLabel"/>
+                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                            <Select selectedKey="{/newResource/defaultShiftCode}" items="{path: '/shifts', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{code}" text="{name}" />
+                            </Select>
+                            <Text text="Select shift" visible="{= !${/newResource/defaultShiftCode} }" class="selectFloatPlaceholder" />
+                        </VBox>
+                    </VBox>
+                </HBox>
+
                 <VBox class="dialogFieldGroup">
                     <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
-                        <Label text="Roles / Titles" required="true" class="customLabel"/>
+                        <Label text="Roles / Modules" required="true" class="customLabel"/>
                         <HBox alignItems="Center">
                             <Input value="{/newCustomRole}" placeholder="New Role..." width="8.5rem" class="customInput textXsInput sapUiTinyMarginEnd" />
                             <Button text="+" press="onAddCustomRole" class="darkGreyBtn" tooltip="Add custom role" />
@@ -38,12 +90,11 @@
                     </VBox>
                 </VBox>
 
-                <VBox class="dialogFieldGroup">
-                    <Label text="Yearly Base ($)" class="customLabel"/>
-                    <Input value="{/newResource/salary}" type="Number" placeholder="Salary..." width="100%" class="customInput" change="onCalcHourlyRate" />
-                </VBox>
-
-                <HBox class="dialogFieldRow">
+                <HBox class="dialogThreeColRow">
+                    <VBox width="100%">
+                        <Label text="Yearly Base ($)" class="customLabel"/>
+                        <Input value="{/newResource/salary}" type="Number" placeholder="Salary..." width="100%" class="customInput" change="onCalcHourlyRate" />
+                    </VBox>
                     <VBox width="100%">
                         <Label text="Office Cost ($)" class="customLabel"/>
                         <Input value="{/newResource/officeCost}" type="Number" placeholder="Office..." width="100%" class="customInput" change="onCalcHourlyRate" enabled="{= ${/newResource/type} !== 'Contract' }" />
@@ -53,7 +104,6 @@
                         <Input value="{/newResource/overheadCost}" type="Number" placeholder="Overhead..." width="100%" class="customInput" change="onCalcHourlyRate" enabled="{= ${/newResource/type} !== 'Contract' }" />
                     </VBox>
                 </HBox>
-
             </VBox>
         </content>
         <beginButton><Button text="{= ${/editingResourceId} ? 'Update' : 'Save' }" press="onSaveResource" class="customPrimaryBtn" /></beginButton>

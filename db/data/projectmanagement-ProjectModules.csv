@@ -1,0 +1,9 @@
+ID,project_ID,moduleCode,moduleName,scopeDescription,moduleLead_ID,budgetedHours,allowIncident,allowCR,allowEvent,allowProblem,isBillable
+A1000000-0000-4000-8000-000000000001,P001,Project Manager,Project Management,"Governance, cutover and stakeholder management",R004,160.00,false,true,false,false,true
+A1000000-0000-4000-8000-000000000002,P001,ABAP,ABAP Development,"WRICEF extensions, BAdIs and data migration cockpit",R002,240.00,true,true,false,true,true
+A1000000-0000-4000-8000-000000000003,P001,SD,Sales & Distribution (SD),"Order-to-cash pricing, billing and export compliance",R002,200.00,true,true,false,true,true
+A1000000-0000-4000-8000-000000000004,P002,BTP / CAPM,SAP BTP & CAPM,CAPM OData V4 services and PostgreSQL persistence,R002,220.00,true,true,true,true,true
+A1000000-0000-4000-8000-000000000005,P002,UI5 / Fiori,SAPUI5 / Fiori UX,Fiori Horizon UI and responsive analytical views,R002,240.00,true,true,false,true,true
+A1000000-0000-4000-8000-000000000006,P003,SD,Sales & Distribution (SD),L2/L3 order-to-cash AMS support,R002,120.00,true,true,true,true,true
+A1000000-0000-4000-8000-000000000007,P003,Basis / Security,Basis & Security Operations,"24x7 monitoring, batch jobs, roles and S/4 authorizations",R005,140.00,true,true,true,true,true
+A1000000-0000-4000-8000-000000000008,P_HOME,Project Manager,Internal Practice Activities,"Internal meetings, training, KT and leave tracking",R004,0.00,false,false,false,false,false

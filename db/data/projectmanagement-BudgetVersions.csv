@@ -1,0 +1,4 @@
+ID,project_ID,versionNo,versionLabel,status,reason,approvedBy_ID,approvedAt,totalHours,totalAmount
+B1000000-0000-4000-8000-000000000001,P001,0,Baseline,Approved,Initial signed SOW baseline,R004,2026-03-01T09:00:00Z,600.00,45600.00
+B1000000-0000-4000-8000-000000000002,P002,0,Baseline,Approved,Initial BTP build baseline,R004,2026-04-01T09:00:00Z,460.00,31240.00
+B1000000-0000-4000-8000-000000000003,P003,0,Baseline,Approved,Initial AMS contract baseline,R004,2026-05-01T09:00:00Z,260.00,20100.00

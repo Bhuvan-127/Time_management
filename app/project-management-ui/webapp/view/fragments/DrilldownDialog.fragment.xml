@@ -1,0 +1,33 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Dialog id="DrilldownDialog" title="{/insights/drilldown/title}" contentWidth="58rem">
+        <content>
+            <VBox class="dialogBody">
+                <Table items="{/insights/drilldown/rows}" class="customTable" noDataText="No matching approved time entries found.">
+                    <columns>
+                        <Column width="6.5rem"><Text text="Date" class="colText" /></Column>
+                        <Column><Text text="Employee" class="colText" /></Column>
+                        <Column><Text text="Project / Module" class="colText" /></Column>
+                        <Column demandPopin="true" minScreenWidth="Tablet"><Text text="Ticket" class="colText" /></Column>
+                        <Column hAlign="End" width="5rem"><Text text="Hours" class="colText" /></Column>
+                        <Column width="7rem"><Text text="Status" class="colText" /></Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem>
+                            <cells>
+                                <Text text="{date}" class="lightText textXs" />
+                                <Text text="{employeeName}" class="boldText textXs" />
+                                <Text text="{projectName} • {moduleCode}" class="lightText textXs" />
+                                <Text text="{ticketNo} ({ticketCategory})" class="lightText textXs" />
+                                <Text text="{hours}h" class="boldText textXs" />
+                                <ObjectStatus text="{approvalStatus}" state="{= ${approvalStatus} === 'Invoiced' || ${approvalStatus} === 'PM approved' ? 'Success' : 'Information' }" />
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </content>
+        <endButton><Button text="Close" press="onCloseDialog" type="Transparent" class="customCancelBtn" /></endButton>
+    </Dialog>
+</core:FragmentDefinition>

@@ -1,0 +1,262 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <VBox class="tableWrapper">
+        <!-- Global Period, Scope & Export Bar -->
+        <HBox justifyContent="SpaceBetween" alignItems="End" wrap="Wrap" class="sapUiSmallMarginBottom">
+            <HBox class="ediaryFilterRow" alignItems="End" wrap="Wrap">
+                <VBox class="filterFieldCompact sapUiTinyMarginEnd">
+                    <Label text="Dashboard Scope" class="filterLabel" />
+                    <Select selectedKey="{/insights/filters/scope}" change="onInsightsFilterChange" width="100%" class="forceWhiteSelect">
+                        <core:Item key="Practice" text="Head / PMO Practice View" />
+                        <core:Item key="Project" text="PM / Module Manager View" />
+                        <core:Item key="User" text="Consultant My View" />
+                    </Select>
+                </VBox>
+                <VBox class="filterFieldCompact sapUiTinyMarginEnd">
+                    <Label text="Project" class="filterLabel" />
+                    <Select selectedKey="{/insights/filters/projectId}" items="{/projectionProjectFilterOptions}" change="onInsightsFilterChange" width="100%" class="forceWhiteSelect">
+                        <core:Item key="{id}" text="{name}" />
+                    </Select>
+                </VBox>
+                <VBox class="filterFieldCompact sapUiTinyMarginEnd">
+                    <Label text="Start Date" class="filterLabel" />
+                    <DatePicker value="{/insights/filters/startDate}" valueFormat="yyyy-MM-dd" change="onInsightsFilterChange" width="100%" class="customInput" />
+                </VBox>
+                <VBox class="filterFieldCompact sapUiTinyMarginEnd">
+                    <Label text="End Date" class="filterLabel" />
+                    <DatePicker value="{/insights/filters/endDate}" valueFormat="yyyy-MM-dd" change="onInsightsFilterChange" width="100%" class="customInput" />
+                </VBox>
+                <CheckBox text="Include Pending" selected="{/insights/filters/includePending}" select="onInsightsFilterChange" />
+            </HBox>
+            <HBox wrap="Wrap" class="toolbarBtnPair">
+                <Button text="Export CSV" press="onExportInsightsReport" class="lightBlueBtn">
+                    <customData><core:CustomData key="format" value="csv" /></customData>
+                </Button>
+                <Button text="Export Excel" press="onExportInsightsReport" class="customOutlineBtn">
+                    <customData><core:CustomData key="format" value="xlsx" /></customData>
+                </Button>
+                <Button text="Print / PDF View" press="onExportInsightsReport" class="customPrimaryBtn">
+                    <customData><core:CustomData key="format" value="pdf" /></customData>
+                </Button>
+            </HBox>
+        </HBox>
+
+        <IconTabBar headerBackgroundDesign="Transparent" class="customTabs">
+            <items>
+                <!-- Workstream 7: User, Project & Practice Dashboards -->
+                <IconTabFilter text="Dashboards (User / Project / Practice)" icon="sap-icon://business-objects-experience">
+                    <VBox class="sapUiSmallMarginTop">
+                        <HBox wrap="Wrap" class="kpiContainer">
+                            <VBox class="kpiCard kpiBlue">
+                                <Label text="APPROVED HOURS &amp; BILLABLE MIX" class="kpiLabel" />
+                                <Title text="{/insights/dashboard/totalApprovedHours}h ({/insights/dashboard/billableMixPct}% Billable)" class="kpiValue" />
+                                <Text text="Billable: {/insights/dashboard/billableHours}h • Non-Billable: {/insights/dashboard/nonBillableHours}h" class="kpiSubText" />
+                            </VBox>
+                            <VBox class="kpiCard kpiGreen">
+                                <Label text="PRACTICE UTILIZATION" class="kpiLabel" />
+                                <Title text="{/insights/dashboard/utilizationPct}% vs {/insights/dashboard/targetUtilizationPct}%" class="kpiValue" />
+                                <Text text="Over 100% Allocated Resources: {/insights/dashboard/overAllocatedCount}" class="kpiSubText" />
+                            </VBox>
+                            <VBox class="kpiCard kpiPurple">
+                                <Label text="COMPLIANCE &amp; APPROVAL BACKLOG" class="kpiLabel" />
+                                <Title text="{/insights/dashboard/compliancePct}% Compliance" class="kpiValue" />
+                                <Text text="Pending Approval Tasks: {/insights/dashboard/pendingApprovalCount}" class="kpiSubText" />
+                            </VBox>
+                        </HBox>
+
+                        <Title text="Ticket Categories (Strictly Separated — Click Any Category to Drill Down)" class="tableTitle sapUiSmallMarginBottom" />
+                        <Table items="{/insights/dashboard/ticketCategories}" class="customTable sapUiSmallMarginBottom">
+                            <columns>
+                                <Column><Text text="Category" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Supported" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Approved Hrs" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Open / In Prog / Closed" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Avg Resolution" class="colText" /></Column>
+                                <Column hAlign="Center"><Text text="Drill Down" class="colText" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <ObjectStatus text="{category}" state="Information" inverted="true" />
+                                        <Text text="{supportedCount}" class="boldText" />
+                                        <Text text="{hours}h" class="customBlueText" />
+                                        <Text text="{open} / {inProgress} / {closed}" class="lightText textXs" />
+                                        <Text text="{avgResolutionHours}h ({avgElapsedDays}d)" class="lightText textXs" />
+                                        <Button text="View Rows" press="onDrilldownCategoryTile" class="lightBlueBtn" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+
+                        <Title text="Project Module Budget Health &amp; Ageing Backlog" class="tableTitle sapUiSmallMarginBottom" />
+                        <Table items="{/insights/dashboard/projectHealthRows}" class="customTable">
+                            <columns>
+                                <Column><Text text="Project" class="colText" /></Column>
+                                <Column demandPopin="true" minScreenWidth="Tablet"><Text text="Owning Dept" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Budgeted Hrs" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Approved Hrs" class="colText" /></Column>
+                                <Column><Text text="RAG Health" class="colText" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{projectName} ({projectId})" class="boldText textXs" />
+                                        <Text text="{owningDepartmentName}" class="lightText textXs" />
+                                        <Text text="{budgetedHours}h" class="lightText textXs" />
+                                        <Text text="{approvedHours}h" class="customBlueText textXs" />
+                                        <ObjectStatus text="{consumedPct}% ({health})" state="{= ${health} === 'Red' ? 'Error' : (${health} === 'Amber' ? 'Warning' : 'Success') }" inverted="true" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </VBox>
+                </IconTabFilter>
+
+                <!-- Workstream 8: Standard Operational Reports 1-5 -->
+                <IconTabFilter text="Reports 1–5 (Operational &amp; IDB)" icon="sap-icon://document-text">
+                    <VBox class="sapUiSmallMarginTop">
+                        <HBox alignItems="End" wrap="Wrap" class="sapUiSmallMarginBottom">
+                            <VBox class="filterFieldWide sapUiSmallMarginEnd">
+                                <Label text="Select Standard Report" class="filterLabel" />
+                                <Select selectedKey="{/insights/reportType}" change="onSelectOperationalReport" width="100%" class="forceWhiteSelect">
+                                    <core:Item key="REPORT_1" text="Report 1 — User-wise Timesheet &amp; Approval Trail" />
+                                    <core:Item key="REPORT_2" text="Report 2 — Project / Module / User &amp; Category Pivot" />
+                                    <core:Item key="REPORT_3" text="Report 3 — PM Release &amp; PMO Invoicing Batches" />
+                                    <core:Item key="REPORT_4" text="Report 4 — Inter-Departmental Billable Settlement (IDB)" />
+                                    <core:Item key="REPORT_5" text="Report 5 — Module Budget vs Actual &amp; Burn Forecast" />
+                                </Select>
+                            </VBox>
+                            <Text text="{/insights/reportTitle}" class="boldText customBlueText" />
+                        </HBox>
+
+                        <!-- IDB Settlement Matrix when Report 4 selected -->
+                        <Panel headerText="Inter-Departmental Settlement Matrix (Hours Lent vs Borrowed)" visible="{= ${/insights/reportType} === 'REPORT_4' }" backgroundDesign="Solid" class="customPanel sapUiSmallMarginBottom">
+                            <Table items="{/insights/reportMatrix}" class="customTable">
+                                <columns>
+                                    <Column><Text text="Department" class="colText" /></Column>
+                                    <Column hAlign="End"><Text text="Hours Lent" class="colText" /></Column>
+                                    <Column hAlign="End"><Text text="Hours Borrowed" class="colText" /></Column>
+                                    <Column hAlign="End"><Text text="Net Charge" class="colText" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem>
+                                        <cells>
+                                            <Text text="{departmentName}" class="boldText" />
+                                            <Text text="{hoursLent}h" class="customBlueText" />
+                                            <Text text="{hoursBorrowed}h" class="lightText" />
+                                            <ObjectStatus text="{netCharge}" state="{= ${netCharge} >= 0 ? 'Success' : 'Warning' }" />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                        </Panel>
+
+                        <Table items="{/insights/reportRows}" class="customTable" noDataText="No records match the current report filters.">
+                            <columns>
+                                <Column><Text text="Project / Dept / Date" class="colText" /></Column>
+                                <Column><Text text="Module / Batch / Customer" class="colText" /></Column>
+                                <Column><Text text="Employee / Status" class="colText" /></Column>
+                                <Column demandPopin="true" minScreenWidth="Tablet"><Text text="Category Breakdown" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Hours / Amount" class="colText" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{= ${projectName} || ${month} || ${date} || '-' }" class="boldText textXs" />
+                                        <Text text="{= ${moduleCode} || ${batchNumber} || ${customerName} || ${owningDepartmentName} || '-' }" class="lightText textXs" />
+                                        <Text text="{= ${employeeName} || ${status} || ${health} || '-' }" class="lightText textXs" />
+                                        <Text text="{= ${ticketCategory} ? ${ticketCategory} : ('INC:' + (${incidentHours}||0) + ' CR:' + (${crHours}||0) + ' EVT:' + (${eventHours}||0) + ' PRB:' + (${problemHours}||0) + ' NT:' + (${nonTicketHours}||0)) }" class="lightText textXs" />
+                                        <Text text="{= (${totalHours} || ${hours} || ${billableHours} || ${actualHours} || 0) + 'h' + (${chargeAmount} ? ' • $' + ${chargeAmount} : '') + (${totalAmount} ? ' • $' + ${totalAmount} : '') + (${consumedPct} !== undefined ? ' (' + ${consumedPct} + '%)' : '') }" class="boldText customBlueText textXs" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </VBox>
+                </IconTabFilter>
+
+                <!-- Workstream 9: KPI Reports 1-16 -->
+                <IconTabFilter text="KPIs 1–16" icon="sap-icon://kpi-managing-my-area">
+                    <Table items="{/insights/kpis}" class="customTable sapUiSmallMarginTop">
+                        <columns>
+                            <Column width="4rem"><Text text="KPI #" class="colText" /></Column>
+                            <Column width="5.5rem"><Text text="Tier" class="colText" /></Column>
+                            <Column><Text text="Measure" class="colText" /></Column>
+                            <Column><Text text="Current Value" class="colText" /></Column>
+                            <Column demandPopin="true" minScreenWidth="Tablet"><Text text="Target" class="colText" /></Column>
+                            <Column width="7rem"><Text text="Health" class="colText" /></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem>
+                                <cells>
+                                    <Text text="#{kpiNumber}" class="boldText" />
+                                    <ObjectStatus text="{tier}" state="{= ${tier} === 'Go-Live' ? 'Information' : 'None' }" />
+                                    <VBox>
+                                        <Text text="{name}" class="boldText textXs" />
+                                        <Text text="{audience}" class="lightText textXs" />
+                                    </VBox>
+                                    <Text text="{value}" class="customBlueText textXs" />
+                                    <Text text="{target}" class="lightText textXs" />
+                                    <ObjectStatus text="{status}" state="{status}" inverted="true" />
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </IconTabFilter>
+
+                <!-- Workstream 6: Missing Timesheets, Defaulters & Notifications -->
+                <IconTabFilter text="Defaulters &amp; Alerts" icon="sap-icon://bell">
+                    <VBox class="sapUiSmallMarginTop">
+                        <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiSmallMarginBottom" wrap="Wrap">
+                            <Title text="Missing Timesheets &amp; Reminder Compliance" class="tableTitle" />
+                            <Button text="Run Reminder &amp; SLA Escalation Sweep" icon="sap-icon://email" press="onRunReminderJobNow" visible="{= ${/auth/isHead} || ${/auth/isFinance} }" class="customPrimaryBtn" />
+                        </HBox>
+                        <Table items="{/insights/defaulters}" class="customTable sapUiSmallMarginBottom" noDataText="No defaulters found for the selected period.">
+                            <columns>
+                                <Column><Text text="Employee" class="colText" /></Column>
+                                <Column demandPopin="true" minScreenWidth="Tablet"><Text text="Dept / Manager" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Entered / Expected" class="colText" /></Column>
+                                <Column hAlign="End"><Text text="Overdue" class="colText" /></Column>
+                                <Column><Text text="Compliance Status" class="colText" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <Text text="{employeeName} ({resourceId})" class="boldText textXs" />
+                                        <Text text="{homeDepartmentId} • {managerName}" class="lightText textXs" />
+                                        <Text text="{enteredHours}h / {expectedHours}h" class="customBlueText textXs" />
+                                        <Text text="{daysOverdue}d" class="boldText textXs" />
+                                        <ObjectStatus text="{status}" state="{= ${isDefaulter} ? 'Error' : 'Success' }" inverted="true" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+
+                        <Title text="Recent Notifications Log" class="tableTitle sapUiSmallMarginBottom" />
+                        <Table items="{/insights/notifications}" class="customTable" noDataText="No notifications logged yet.">
+                            <columns>
+                                <Column width="6rem"><Text text="Channel" class="colText" /></Column>
+                                <Column><Text text="Notification" class="colText" /></Column>
+                                <Column width="7rem"><Text text="Status" class="colText" /></Column>
+                                <Column width="6rem" hAlign="Center"><Text text="Read" class="colText" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <ObjectStatus text="{channel}" state="Information" />
+                                        <VBox>
+                                            <Text text="{subject}" class="boldText textXs" />
+                                            <Text text="{message}" class="lightText textXs" />
+                                        </VBox>
+                                        <ObjectStatus text="{= ${isRead} ? 'Read' : 'Unread' }" state="{= ${isRead} ? 'Success' : 'Warning' }" />
+                                        <Button text="Ack" press="onMarkNotificationRead" enabled="{= !${isRead} }" class="lightBlueBtn" />
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </VBox>
+                </IconTabFilter>
+            </items>
+        </IconTabBar>
+    </VBox>
+</core:FragmentDefinition>

@@ -1,145 +1,435 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:layout="sap.ui.layout" xmlns:u="sap.ui.unified">
-    <Dialog id="CreateProjectDialog" title="{= ${/editingProjectId} ? 'Edit Project' : 'Define New Project' }" contentWidth="38rem">
+    <Dialog id="CreateProjectDialog" title="{= ${/editingProjectId} ? 'Edit Project Master' : 'Define New Project Master' }" contentWidth="48rem">
         <content>
-            <VBox class="dialogBody">
-            
-                <VBox class="dialogFieldGroup">
-                    <Label text="Project Name" required="true" class="customLabel"/>
-                    <Input value="{/newProject/name}" placeholder="Enter project name..." width="100%" class="customInput" />
-                </VBox>
+            <IconTabBar class="customTabs" headerBackgroundDesign="Transparent" headerMode="Inline" expandable="false">
+                <items>
 
-                <HBox class="dialogFieldRow">
-                    <VBox width="100%">
-                        <Label text="Start Date" required="true" class="customLabel"/>
-                        <DatePicker value="{/newProject/startDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" change="onRecalcProjectEstimatedBudget" class="customInput w-full" />
-                    </VBox>
-                    <VBox width="100%">
-                        <Label text="End Date" required="true" class="customLabel"/>
-                        <DatePicker value="{/newProject/endDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" change="onRecalcProjectEstimatedBudget" class="customInput w-full" />
-                    </VBox>
-                </HBox>
+                    <!-- Tab 1: Header & Governance (Spec Sec 3.1) -->
+                    <IconTabFilter text="Header &amp; Governance" icon="sap-icon://header">
+                        <VBox class="dialogBody">
+                            <HBox class="dialogFieldRow">
+                                <VBox width="100%">
+                                    <Label text="Project Name" required="true" class="customLabel"/>
+                                    <Input value="{/newProject/name}" placeholder="Enter project name..." width="100%" class="customInput" />
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Project Status" required="true" class="customLabel"/>
+                                    <Select selectedKey="{/newProject/status}" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="Draft" text="Draft" />
+                                        <core:Item key="Active" text="Active" />
+                                        <core:Item key="On hold" text="On hold" />
+                                        <core:Item key="Closed" text="Closed (Blocks New Time)" />
+                                    </Select>
+                                </VBox>
+                            </HBox>
 
-                <!-- Project Scope: Modules & Coverage -->
-                <VBox class="scopeSectionCard">
-                    <Text text="Project Scope" class="scopeSectionTitle" />
-                    <HBox class="dialogFieldRow">
-                        <VBox width="100%">
-                            <Label text="Modules in Scope" class="customLabel"/>
-                            <MultiComboBox
-                                items="{path: '/availableRoles', templateShareable: true}"
-                                selectedKeys="{/newProject/scopeModules}"
-                                selectionChange="onScopeModulesChange"
-                                selectionFinish="onScopeModulesChange"
-                                placeholder="Select modules..."
-                                width="100%"
-                                class="customInput">
-                                <core:Item key="{}" text="{}" />
-                            </MultiComboBox>
+                            <HBox class="dialogThreeColRow">
+                                <VBox width="100%">
+                                    <Label text="Customer" class="customLabel"/>
+                                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                                        <Select selectedKey="{/newProject/customerId}" items="{path: '/customers', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                            <core:Item key="{ID}" text="{name}" />
+                                        </Select>
+                                        <Text text="Select customer" visible="{= !${/newProject/customerId} }" class="selectFloatPlaceholder" />
+                                    </VBox>
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="SAP Landscape" class="customLabel"/>
+                                    <Select selectedKey="{/newProject/sapLandscape}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="S/4HANA" text="SAP S/4HANA" />
+                                        <core:Item key="ECC" text="SAP ECC" />
+                                        <core:Item key="BTP" text="SAP BTP" />
+                                        <core:Item key="BW/BI" text="SAP BW / BI" />
+                                        <core:Item key="SuccessFactors" text="SAP SuccessFactors" />
+                                        <core:Item key="Ariba" text="SAP Ariba" />
+                                        <core:Item key="Other" text="Other SAP" />
+                                    </Select>
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Project Type" class="customLabel"/>
+                                    <Select selectedKey="{/newProject/projectType}" change="onProjectTypeChange" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="Support (AMS)" text="Support (AMS)" />
+                                        <core:Item key="Implementation" text="Implementation" />
+                                        <core:Item key="Rollout" text="Rollout" />
+                                        <core:Item key="Upgrade" text="Upgrade" />
+                                        <core:Item key="Enhancement" text="Enhancement" />
+                                        <core:Item key="Internal / Home" text="Internal / Home Dept" />
+                                    </Select>
+                                </VBox>
+                            </HBox>
+
+                            <HBox class="dialogThreeColRow">
+                                <VBox width="100%">
+                                    <Label text="Engagement Model" class="customLabel"/>
+                                    <Select selectedKey="{/newProject/engagementModel}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="Time and Material" text="Time and Material" />
+                                        <core:Item key="Fixed Capacity" text="Fixed Capacity" />
+                                        <core:Item key="Fixed Price" text="Fixed Price" />
+                                        <core:Item key="Retainer" text="Retainer" />
+                                        <core:Item key="Internal" text="Internal" />
+                                    </Select>
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Owning Department" class="customLabel"/>
+                                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                                        <Select selectedKey="{/newProject/owningDepartmentId}" items="{path: '/departments', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                            <core:Item key="{ID}" text="{name}" />
+                                        </Select>
+                                        <Text text="Select department" visible="{= !${/newProject/owningDepartmentId} }" class="selectFloatPlaceholder" />
+                                    </VBox>
+                                </VBox>
+                                <VBox width="100%" justifyContent="End">
+                                    <CheckBox text="Internal Home Project" selected="{/newProject/isHomeProject}" select="onHomeProjectToggle" />
+                                </VBox>
+                            </HBox>
+
+                            <HBox class="dialogFieldRow">
+                                <VBox width="100%">
+                                    <Label text="Project Manager (Level-2 Approver)" class="customLabel"/>
+                                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                                        <Select selectedKey="{/newProject/projectManagerId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                            <core:Item key="{id}" text="{name}" />
+                                        </Select>
+                                        <Text text="Select Project Manager" visible="{= !${/newProject/projectManagerId} }" class="selectFloatPlaceholder" />
+                                    </VBox>
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Delivery / Practice Head (Escalation)" class="customLabel"/>
+                                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                                        <Select selectedKey="{/newProject/deliveryHeadId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                            <core:Item key="{id}" text="{name}" />
+                                        </Select>
+                                        <Text text="Select Delivery Head" visible="{= !${/newProject/deliveryHeadId} }" class="selectFloatPlaceholder" />
+                                    </VBox>
+                                </VBox>
+                            </HBox>
+
+                            <HBox class="dialogFieldRow">
+                                <VBox width="100%">
+                                    <Label text="Start Date" required="true" class="customLabel"/>
+                                    <DatePicker value="{/newProject/startDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" change="onRecalcProjectEstimatedBudget" class="customInput w-full" />
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="End Date" required="true" class="customLabel"/>
+                                    <DatePicker value="{/newProject/endDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" placeholder="mm/dd/yyyy" width="100%" change="onRecalcProjectEstimatedBudget" class="customInput w-full" />
+                                </VBox>
+                            </HBox>
+
+                            <HBox class="dialogThreeColRow">
+                                <VBox width="100%">
+                                    <Label text="Billing Basis" class="customLabel"/>
+                                    <Select selectedKey="{/newProject/billingBasis}" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="Billable" text="Billable" />
+                                        <core:Item key="Non-Billable" text="Non-Billable" />
+                                    </Select>
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Rate Model &amp; Currency" class="customLabel"/>
+                                    <HBox class="mappingPillRow" width="100%">
+                                        <Select selectedKey="{/newProject/rateModel}" width="60%" class="forceWhiteSelect">
+                                            <core:Item key="Rate Card" text="Rate Card" />
+                                            <core:Item key="Blended Rate" text="Blended Rate" />
+                                        </Select>
+                                        <Select selectedKey="{/newProject/currency}" width="40%" class="forceWhiteSelect">
+                                            <core:Item key="USD" text="USD" />
+                                            <core:Item key="EUR" text="EUR" />
+                                            <core:Item key="GBP" text="GBP" />
+                                            <core:Item key="INR" text="INR" />
+                                            <core:Item key="SGD" text="SGD" />
+                                        </Select>
+                                    </HBox>
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Working Calendar" class="customLabel"/>
+                                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                                        <Select selectedKey="{/newProject/workingCalendarId}" items="{path: '/holidayCalendars', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                            <core:Item key="{ID}" text="{name}" />
+                                        </Select>
+                                        <Text text="Select calendar" visible="{= !${/newProject/workingCalendarId} }" class="selectFloatPlaceholder" />
+                                    </VBox>
+                                </VBox>
+                            </HBox>
+
+                            <HBox class="dialogThreeColRow">
+                                <VBox width="100%">
+                                    <Label text="ITSM Tool Reference" class="customLabel"/>
+                                    <Select selectedKey="{/newProject/ticketToolRef}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="ServiceNow" text="ServiceNow" />
+                                        <core:Item key="Jira Service Management" text="Jira Service Management" />
+                                        <core:Item key="SAP Solution Manager" text="SAP Solution Manager" />
+                                        <core:Item key="SAP Cloud ALM" text="SAP Cloud ALM" />
+                                        <core:Item key="Manual / Excel" text="Manual / Excel" />
+                                    </Select>
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Ticket Prefix" class="customLabel"/>
+                                    <Input value="{/newProject/ticketPrefix}" placeholder="e.g. INC" width="100%" class="customInput" />
+                                </VBox>
+                                <VBox width="100%" justifyContent="End">
+                                    <CheckBox text="Ticket Mandatory for Billable Time" selected="{/newProject/ticketMandatory}" />
+                                </VBox>
+                            </HBox>
                         </VBox>
-                        <VBox width="100%">
-                            <Label text="Coverage" class="customLabel"/>
-                            <MultiComboBox
-                                selectedKeys="{/newProject/scopeCoverage}"
-                                placeholder="Select coverage..."
-                                width="100%"
-                                class="customInput">
-                                <core:Item key="L1 Support" text="L1 Support" />
-                                <core:Item key="L2 Support" text="L2 Support" />
-                                <core:Item key="L3 Support" text="L3 Support" />
-                                <core:Item key="Build &amp; Enhancements" text="Build &amp; Enhancements" />
-                                <core:Item key="Rollout / Hypercare" text="Rollout / Hypercare" />
-                                <core:Item key="Monitoring" text="Monitoring" />
-                            </MultiComboBox>
-                        </VBox>
-                    </HBox>
-                </VBox>
+                    </IconTabFilter>
 
-                <!-- Budgeted FTEs, Shift Timings & On-Call Support -->
-                <HBox class="dialogFieldRow">
-                    <VBox width="100%">
-                        <Label text="Budgeted FTEs (Resources)" class="customLabel"/>
-                        <Input value="{/newProject/budgetedFtes}" type="Number" placeholder="e.g. 4.5" width="100%" liveChange="onRecalcProjectEstimatedBudget" change="onRecalcProjectEstimatedBudget" class="customInput" />
-                    </VBox>
-                    <VBox width="100%">
-                        <Label text="Timings / Shift" class="customLabel"/>
-                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                            <Select selectedKey="{/newProject/supportShift}" forceSelection="false" change="onRecalcProjectEstimatedBudget" width="100%" class="forceWhiteSelect">
-                                <core:Item key="8/5" text="8/5 — Standard Business Hours" />
-                                <core:Item key="16/5" text="16/5 — Extended Coverage" />
-                                <core:Item key="24/5" text="24/5 — Weekday Follow-the-Sun" />
-                                <core:Item key="24/7" text="24/7 — Round-the-Clock" />
-                            </Select>
-                            <Text text="Select shift" visible="{= !${/newProject/supportShift} }" class="selectFloatPlaceholder" />
-                        </VBox>
-                    </VBox>
-                </HBox>
-
-                <VBox class="dialogFieldGroup">
-                    <Label text="Client Business Shift" class="customLabel"/>
-                    <Input value="{/newProject/clientBusinessShift}" placeholder="e.g. 09:00 - 18:00 EST / CET" width="100%" class="customInput" />
-                </VBox>
-
-                <VBox class="dialogFieldGroup">
-                    <CheckBox text="On-Call Support Included" selected="{/newProject/onCallSupport}" select="onRecalcProjectEstimatedBudget" />
-                    <Input
-                        value="{/newProject/onCallNotes}"
-                        placeholder="On-call schedule / escalation notes (e.g. Weekends &amp; P1/P2 SLAs)"
-                        width="100%"
-                        class="customInput sapUiTinyMarginTop"
-                        visible="{= !!${/newProject/onCallSupport} }" />
-                </VBox>
-
-                <VBox class="dialogFieldGroup">
-                    <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom">
-                        <Label text="Required Resources" class="customLabel"/>
-                        <Button text="+ Add Req" press="onAddRoleToProject" class="lightBlueBtn" />
-                    </HBox>
-
-                    <Text text="Select Modules in Scope above or click '+ Add Req' to add resource roles." visible="{= ${/newProject/requiredRoles}.length === 0 }" class="lightText italicText sapUiTinyMarginTop" />
-
-                    <VBox items="{/newProject/requiredRoles}" class="sapUiTinyMarginTop">
-                        <HBox alignItems="Center" class="sapUiTinyMarginBottom" width="100%">
-                            <VBox class="selectFloatWrap sapUiTinyMarginEnd" renderType="Bare">
-                                <layoutData>
-                                    <FlexItemData growFactor="1" />
-                                </layoutData>
-                                <Select selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" forceSelection="false" change="onRecalcProjectEstimatedBudget" class="customInput forceWhiteSelect" width="100%">
-                                    <core:Item key="{}" text="{}" />
-                                </Select>
-                                <Text text="Select role" visible="{= !${role} }" class="selectFloatPlaceholder" />
+                    <!-- Tab 2: Scope & Modules (Spec Sec 3.2) -->
+                    <IconTabFilter text="Scope &amp; Modules" icon="sap-icon://detail-view">
+                        <VBox class="dialogBody">
+                            <VBox class="scopeSectionCard">
+                                <Text text="Project Scope" class="scopeSectionTitle" />
+                                <HBox class="dialogFieldRow">
+                                    <VBox width="100%">
+                                        <Label text="Modules in Scope" class="customLabel"/>
+                                        <MultiComboBox
+                                            items="{path: '/availableRoles', templateShareable: true}"
+                                            selectedKeys="{/newProject/scopeModules}"
+                                            selectionChange="onScopeModulesChange"
+                                            selectionFinish="onScopeModulesChange"
+                                            placeholder="Select modules..."
+                                            width="100%"
+                                            class="customInput">
+                                            <core:Item key="{}" text="{}" />
+                                        </MultiComboBox>
+                                    </VBox>
+                                    <VBox width="100%">
+                                        <Label text="Coverage" class="customLabel"/>
+                                        <MultiComboBox
+                                            selectedKeys="{/newProject/scopeCoverage}"
+                                            placeholder="Select coverage..."
+                                            width="100%"
+                                            class="customInput">
+                                            <core:Item key="L1 Support" text="L1 Support" />
+                                            <core:Item key="L2 Support" text="L2 Support" />
+                                            <core:Item key="L3 Support" text="L3 Support" />
+                                            <core:Item key="Build &amp; Enhancements" text="Build &amp; Enhancements" />
+                                            <core:Item key="Rollout / Hypercare" text="Rollout / Hypercare" />
+                                            <core:Item key="Monitoring" text="Monitoring" />
+                                        </MultiComboBox>
+                                    </VBox>
+                                </HBox>
                             </VBox>
-                            <Input value="{count}" type="Number" placeholder="Qty" liveChange="onRecalcProjectEstimatedBudget" change="onRecalcProjectEstimatedBudget" class="customInput sapUiTinyMarginEnd" width="4.5rem" />
-                            <Button icon="sap-icon://delete" press="onDeleteRoleFromProject" type="Transparent" class="actionDelete" tooltip="Remove role" />
-                        </HBox>
-                    </VBox>
-                </VBox>
 
-                <VBox class="dialogFieldGroup">
-                    <Label text="Project Budget Scope" class="customLabel"/>
-                    <Input value="{/newProject/budget}" type="Number" placeholder="Enter project budget..." width="100%" class="customInput" />
-                </VBox>
+                            <VBox class="dialogFieldGroup">
+                                <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
+                                    <Label text="Module Governance (Module Lead, Hours &amp; Ticket Categories)" class="customLabel"/>
+                                    <Button text="+ Add Module Line" press="onAddProjectModuleRow" class="lightBlueBtn" />
+                                </HBox>
 
-                <VBox class="dialogFieldGroup">
-                    <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
-                        <Label text="Ticket Import Mapping" class="customLabel"/>
-                        <HBox alignItems="Center">
-                            <u:FileUploader id="projectMappingSampleUploader" visible="false" sameFilenameAllowed="true" fileType="xlsx,xls,csv" change="onProjectMappingFileSelected" />
-                            <Button text="Edit Mapping" press="onEditProjectTicketMapping" class="lightBlueBtn sapUiTinyMarginEnd" visible="{= !!${/newProject/ticketMappingConfigured} }" />
-                            <Button text="Upload Sample File" press="onUploadProjectMappingSample" class="compactOutlineBtn" />
-                        </HBox>
-                    </HBox>
+                                <VBox items="{/newProject/projectModules}" class="sapUiTinyMarginTop">
+                                    <VBox class="slotRowBox sapUiSmallMarginBottom">
+                                        <HBox class="dialogThreeColRow" alignItems="End">
+                                            <VBox width="100%">
+                                                <Label text="Module" class="lightText textXs" />
+                                                <Select selectedKey="{moduleCode}" items="{path: '/availableRoles', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                                    <core:Item key="{}" text="{}" />
+                                                </Select>
+                                            </VBox>
+                                            <VBox width="100%">
+                                                <Label text="Module Lead (L1 Approver)" class="lightText textXs" />
+                                                <Select selectedKey="{moduleLeadId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                                    <core:Item key="{id}" text="{name}" />
+                                                </Select>
+                                            </VBox>
+                                            <VBox width="100%">
+                                                <Label text="Budgeted Hours" class="lightText textXs" />
+                                                <HBox alignItems="Center">
+                                                    <Input value="{budgetedHours}" type="Number" placeholder="Hrs" width="100%" class="customInput sapUiTinyMarginEnd" />
+                                                    <Button icon="sap-icon://delete" press="onDeleteProjectModuleRow" type="Transparent" tooltip="Remove module" class="actionBtnDelete" />
+                                                </HBox>
+                                            </VBox>
+                                        </HBox>
+                                        <Input value="{scopeDescription}" placeholder="Scope description (processes, interfaces, in/out scope)..." width="100%" class="customInput sapUiTinyMarginBottom" />
+                                        <HBox wrap="Wrap" alignItems="Center" class="mappingPillRow">
+                                            <CheckBox text="Incident" selected="{allowIncident}" />
+                                            <CheckBox text="CR" selected="{allowCR}" />
+                                            <CheckBox text="Event" selected="{allowEvent}" />
+                                            <CheckBox text="Problem" selected="{allowProblem}" />
+                                            <CheckBox text="Billable" selected="{isBillable}" />
+                                        </HBox>
+                                    </VBox>
+                                </VBox>
+                            </VBox>
 
-                    <Text text="No column mapping configured yet — upload a sample Excel/CSV file to map its headers into our ticket format for this project." visible="{= !${/newProject/ticketMappingConfigured} }" class="lightText italicText sapUiTinyMarginTop" />
+                            <VBox class="dialogFieldGroup">
+                                <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom">
+                                    <Label text="Required Resources" class="customLabel"/>
+                                    <Button text="+ Add Req" press="onAddRoleToProject" class="lightBlueBtn" />
+                                </HBox>
 
-                    <VBox class="mappingSummaryCard" visible="{= !!${/newProject/ticketMappingConfigured} }">
-                        <Text text="{/newProject/ticketMappingSummaryText}" class="boldText textXs" />
-                        <HBox items="{/newProject/ticketMappingPreviewItems}" wrap="Wrap" class="sapUiTinyMarginTop mappingPillRow">
-                            <Text text="{label} ← {header}" class="mappingPill" />
-                        </HBox>
-                    </VBox>
-                </VBox>
+                                <Text text="Select Modules in Scope above or click '+ Add Req' to add resource roles." visible="{= ${/newProject/requiredRoles}.length === 0 }" class="lightText italicText sapUiTinyMarginTop" />
 
-            </VBox>
+                                <VBox items="{/newProject/requiredRoles}" class="sapUiTinyMarginTop">
+                                    <HBox alignItems="Center" class="sapUiTinyMarginBottom" width="100%">
+                                        <VBox class="selectFloatWrap sapUiTinyMarginEnd" renderType="Bare">
+                                            <layoutData><FlexItemData growFactor="1" /></layoutData>
+                                            <Select selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" forceSelection="false" change="onRecalcProjectEstimatedBudget" class="customInput forceWhiteSelect" width="100%">
+                                                <core:Item key="{}" text="{}" />
+                                            </Select>
+                                            <Text text="Select role" visible="{= !${role} }" class="selectFloatPlaceholder" />
+                                        </VBox>
+                                        <Input value="{count}" type="Number" placeholder="Qty" liveChange="onRecalcProjectEstimatedBudget" change="onRecalcProjectEstimatedBudget" class="customInput sapUiTinyMarginEnd" width="4.5rem" />
+                                        <Button icon="sap-icon://delete" press="onDeleteRoleFromProject" type="Transparent" class="actionBtnDelete" tooltip="Remove role" />
+                                    </HBox>
+                                </VBox>
+                            </VBox>
+                        </VBox>
+                    </IconTabFilter>
+
+                    <!-- Tab 3: Budget & Versions (Spec Sec 3.3 & 3.6) -->
+                    <IconTabFilter text="Budget &amp; Versions" icon="sap-icon://money-bills">
+                        <VBox class="dialogBody">
+                            <HBox class="dialogThreeColRow">
+                                <VBox width="100%">
+                                    <Label text="Budgeted FTEs" class="customLabel"/>
+                                    <Input value="{/newProject/budgetedFtes}" type="Number" placeholder="e.g. 4.5" width="100%" liveChange="onRecalcProjectEstimatedBudget" change="onRecalcProjectEstimatedBudget" class="customInput" />
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Amber Alert (%)" class="customLabel"/>
+                                    <Input value="{/newProject/amberThresholdPct}" type="Number" placeholder="80" width="100%" class="customInput" />
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Red Alert (%)" class="customLabel"/>
+                                    <Input value="{/newProject/redThresholdPct}" type="Number" placeholder="100" width="100%" class="customInput" />
+                                </VBox>
+                            </HBox>
+
+                            <VBox class="dialogContextCard">
+                                <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap">
+                                    <VBox>
+                                        <Text text="Calculated Shift Budget: {/newProject/estimatedBudgetDisplay}" class="boldText customBlueText" />
+                                        <Text text="{/newProject/estimatedBudgetFormula}" class="lightText textXs" />
+                                    </VBox>
+                                    <Button text="Apply Estimate" press="onApplyEstimatedBudget" class="lightBlueBtn" />
+                                </HBox>
+                            </VBox>
+
+                            <VBox class="dialogFieldGroup">
+                                <Label text="Project Budget Scope" class="customLabel"/>
+                                <Input
+                                    value="{/newProject/budget}"
+                                    type="Number"
+                                    placeholder="Enter project budget..."
+                                    width="100%"
+                                    editable="{= !${/editingProjectId} || ${/newProject/status} !== 'Active' || ${/auth/isPracticeHead} || ${/auth/isAdmin} }"
+                                    class="customInput" />
+                                <Text
+                                    text="Budget changes on Active projects require Practice Head approval. Create a Budget Revision below."
+                                    visible="{= !!${/editingProjectId} &amp;&amp; ${/newProject/status} === 'Active' &amp;&amp; !${/auth/isPracticeHead} &amp;&amp; !${/auth/isAdmin} }"
+                                    class="lightText textXs sapUiTinyMarginTop" />
+                            </VBox>
+
+                            <VBox class="scopeSectionCard" visible="{= !!${/editingProjectId} }">
+                                <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
+                                    <Text text="Budget Versions (Baseline &amp; Revisions)" class="scopeSectionTitle" />
+                                    <Button text="+ Create Revision" press="onCreateBudgetRevisionFromProject" class="lightBlueBtn" />
+                                </HBox>
+                                <HBox class="dialogFieldRow" visible="{= !!${/editingProjectId} }">
+                                    <VBox width="100%">
+                                        <Label text="Revision Label / Reason" class="lightText textXs" />
+                                        <Input value="{/newProject/revisionReason}" placeholder="e.g. Revision 1 — Hypercare extension" width="100%" class="customInput" />
+                                    </VBox>
+                                    <VBox width="100%">
+                                        <Label text="Revision Total Amount ($)" class="lightText textXs" />
+                                        <Input value="{/newProject/revisionAmount}" type="Number" placeholder="New budget amount..." width="100%" class="customInput" />
+                                    </VBox>
+                                </HBox>
+                                <Table items="{/newProject/budgetVersions}" class="customTable" noDataText="No budget versions recorded yet.">
+                                    <columns>
+                                        <Column><Text text="Version" class="colText" /></Column>
+                                        <Column><Text text="Status" class="colText" /></Column>
+                                        <Column hAlign="End"><Text text="Hours" class="colText" /></Column>
+                                        <Column hAlign="End"><Text text="Amount" class="colText" /></Column>
+                                        <Column width="5rem" hAlign="Center"><Text text="" class="colText" /></Column>
+                                    </columns>
+                                    <items>
+                                        <ColumnListItem>
+                                            <cells>
+                                                <VBox>
+                                                    <Text text="{versionLabel}" class="boldText textXs" />
+                                                    <Text text="{reason}" class="lightText textXs" />
+                                                </VBox>
+                                                <ObjectStatus text="{status}" state="{= ${status} === 'Approved' ? 'Success' : (${status} === 'Pending Practice Head' ? 'Warning' : 'None') }" inverted="true" />
+                                                <Text text="{totalHours}h" class="lightText textXs" />
+                                                <Text text="{path: 'totalAmount', formatter: '.formatCurrency'}" class="boldText textXs" />
+                                                <Button text="Approve" press="onApproveBudgetRevision" visible="{= ${status} === 'Pending Practice Head' &amp;&amp; (${/auth/isPracticeHead} || ${/auth/isAdmin}) }" class="lightBlueBtn" />
+                                            </cells>
+                                        </ColumnListItem>
+                                    </items>
+                                </Table>
+                            </VBox>
+                        </VBox>
+                    </IconTabFilter>
+
+                    <!-- Tab 4: Shifts & Ticket Mapping (Spec Sec 3.5 & Import) -->
+                    <IconTabFilter text="Shifts &amp; Ticket Mapping" icon="sap-icon://time-overtime">
+                        <VBox class="dialogBody">
+                            <HBox class="dialogFieldRow">
+                                <VBox width="100%">
+                                    <Label text="Timings / Support Shift" class="customLabel"/>
+                                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                                        <Select selectedKey="{/newProject/supportShift}" forceSelection="false" change="onRecalcProjectEstimatedBudget" width="100%" class="forceWhiteSelect">
+                                            <core:Item key="8/5" text="8/5 — Standard Business Hours" />
+                                            <core:Item key="16/5" text="16/5 — Extended Coverage" />
+                                            <core:Item key="24/5" text="24/5 — Weekday Follow-the-Sun" />
+                                            <core:Item key="24/7" text="24/7 — Round-the-Clock" />
+                                        </Select>
+                                        <Text text="Select shift" visible="{= !${/newProject/supportShift} }" class="selectFloatPlaceholder" />
+                                    </VBox>
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Client Business Shift" class="customLabel"/>
+                                    <Input value="{/newProject/clientBusinessShift}" placeholder="e.g. 09:00 - 18:00 EST / CET" width="100%" class="customInput" />
+                                </VBox>
+                            </HBox>
+
+                            <HBox class="dialogFieldRow">
+                                <VBox width="100%">
+                                    <Label text="Reporting Time Zone" class="customLabel"/>
+                                    <Input value="{/newProject/reportingTimeZone}" placeholder="e.g. Europe/Berlin or America/New_York" width="100%" class="customInput" />
+                                </VBox>
+                                <VBox width="100%">
+                                    <Label text="Midnight-Crossing Shift Rule" class="customLabel"/>
+                                    <Select selectedKey="{/newProject/midnightRule}" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="Shift Start Date" text="Book to Shift Start Date" />
+                                        <core:Item key="Calendar Date" text="Split by Calendar Date" />
+                                    </Select>
+                                </VBox>
+                            </HBox>
+
+                            <VBox class="dialogFieldGroup">
+                                <CheckBox text="On-Call Support Included" selected="{/newProject/onCallSupport}" select="onRecalcProjectEstimatedBudget" />
+                                <Input
+                                    value="{/newProject/onCallNotes}"
+                                    placeholder="On-call schedule / escalation notes (e.g. Weekends &amp; P1/P2 SLAs)"
+                                    width="100%"
+                                    class="customInput sapUiTinyMarginTop"
+                                    visible="{= !!${/newProject/onCallSupport} }" />
+                            </VBox>
+
+                            <VBox class="dialogFieldGroup">
+                                <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
+                                    <Label text="Ticket Import Mapping" class="customLabel"/>
+                                    <HBox alignItems="Center">
+                                        <u:FileUploader id="projectMappingSampleUploader" visible="false" sameFilenameAllowed="true" fileType="xlsx,xls,csv" change="onProjectMappingFileSelected" />
+                                        <Button text="Edit Mapping" press="onEditProjectTicketMapping" class="lightBlueBtn sapUiTinyMarginEnd" visible="{= !!${/newProject/ticketMappingConfigured} }" />
+                                        <Button text="Upload Sample File" press="onUploadProjectMappingSample" class="compactOutlineBtn" />
+                                    </HBox>
+                                </HBox>
+
+                                <Text text="No column mapping configured yet — upload a sample Excel/CSV file to map its headers into our ticket format for this project." visible="{= !${/newProject/ticketMappingConfigured} }" class="lightText italicText sapUiTinyMarginTop" />
+
+                                <VBox class="mappingSummaryCard" visible="{= !!${/newProject/ticketMappingConfigured} }">
+                                    <Text text="{/newProject/ticketMappingSummaryText}" class="boldText textXs" />
+                                    <HBox items="{/newProject/ticketMappingPreviewItems}" wrap="Wrap" class="sapUiTinyMarginTop mappingPillRow">
+                                        <Text text="{label} ← {header}" class="mappingPill" />
+                                    </HBox>
+                                </VBox>
+                            </VBox>
+                        </VBox>
+                    </IconTabFilter>
+
+                </items>
+            </IconTabBar>
         </content>
         <beginButton><Button text="{= ${/editingProjectId} ? 'Update' : 'Save' }" press="onSaveProject" class="customPrimaryBtn" /></beginButton>
         <endButton><Button text="Cancel" press="onCloseDialog" type="Transparent" class="customCancelBtn" /></endButton>

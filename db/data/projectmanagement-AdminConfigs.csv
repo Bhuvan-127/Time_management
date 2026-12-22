@@ -1,0 +1,14 @@
+configKey,value,description,category
+backdatingDays,14,Maximum days back a consultant can log time without an unlock request,Validation
+closedTicketGraceDays,3,Grace period days after ticket resolvedDate before blocking time entries,Validation
+minIncrement,0.25,Minimum time-entry increment in hours (0.25 or 0.5),Validation
+maxDailyHours,24,Hard stop limit for hours logged in a single day,Validation
+approvalSlaDays,2,Working days before pending approval escalates to next level,Workflow
+targetUtilizationPct,80,Target practice resource utilization percentage,KPI
+targetCompliancePct,95,Target on-time timesheet submission compliance percentage,KPI
+lowHoursThresholdPct,80,Minimum expected weekly percentage before triggering low-hours warning,Notifications
+dailyReminderEnabled,false,Enable daily missing time reminders at 17:30 local time,Notifications
+shutdownPauseActive,false,Pause all automated reminder jobs during company shutdown,Notifications
+quietHours,21:00-07:00,Quiet hours window when non-urgent notifications are deferred,Notifications
+defaultTimeZone,UTC,Default practice reporting time zone,General
+reminderChannels,"Email,InApp,Teams",Configured outbound reminder channels,Notifications

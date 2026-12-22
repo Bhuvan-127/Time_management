@@ -1,0 +1,81 @@
+{
+  "xsappname": "project-mng-capm",
+  "tenant-mode": "dedicated",
+  "description": "SAP Practice Time Tracking Application Security Configuration (5 Canonical Roles)",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Consultant",
+      "description": "Consultant: live start/stop ticket timer, update work progress, log and submit own weekly timesheets"
+    },
+    {
+      "name": "$XSAPPNAME.ProjectManager",
+      "description": "Project Manager: first-level approver for Consultant work, maintain own project master, modules, budgets & allocations"
+    },
+    {
+      "name": "$XSAPPNAME.ModuleManager",
+      "description": "Module Manager: second-level approver after PM, track module budgets vs actuals, assign/reassign module tickets"
+    },
+    {
+      "name": "$XSAPPNAME.PMOFinance",
+      "description": "PMO: released billable hours review, invoicing batches, rate cards & period close controls"
+    },
+    {
+      "name": "$XSAPPNAME.ResourceDeptManager",
+      "description": "Head / Resource & Dept Manager: approve PM & Module Manager entries, override >100% allocations, Active budget approvals, UserRoles & system governance"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "Consultant",
+      "description": "Consultant",
+      "scope-references": ["$XSAPPNAME.Consultant"]
+    },
+    {
+      "name": "ProjectManager",
+      "description": "Project Manager",
+      "scope-references": ["$XSAPPNAME.ProjectManager"]
+    },
+    {
+      "name": "ModuleManager",
+      "description": "Module Manager",
+      "scope-references": ["$XSAPPNAME.ModuleManager"]
+    },
+    {
+      "name": "PMOFinance",
+      "description": "PMO",
+      "scope-references": ["$XSAPPNAME.PMOFinance"]
+    },
+    {
+      "name": "ResourceDeptManager",
+      "description": "Resource / Dept Manager (Head)",
+      "scope-references": ["$XSAPPNAME.ResourceDeptManager"]
+    }
+  ],
+  "role-collections": [
+    {
+      "name": "TimeTracking_Consultant",
+      "description": "Time Tracking Consultant",
+      "role-template-references": ["$XSAPPNAME.Consultant"]
+    },
+    {
+      "name": "TimeTracking_ProjectManager",
+      "description": "Time Tracking Project Manager",
+      "role-template-references": ["$XSAPPNAME.ProjectManager"]
+    },
+    {
+      "name": "TimeTracking_ModuleManager",
+      "description": "Time Tracking Module Manager",
+      "role-template-references": ["$XSAPPNAME.ModuleManager"]
+    },
+    {
+      "name": "TimeTracking_PMO",
+      "description": "Time Tracking PMO",
+      "role-template-references": ["$XSAPPNAME.PMOFinance"]
+    },
+    {
+      "name": "TimeTracking_Head",
+      "description": "Time Tracking Resource / Dept Manager (Head)",
+      "role-template-references": ["$XSAPPNAME.ResourceDeptManager"]
+    }
+  ]
+}

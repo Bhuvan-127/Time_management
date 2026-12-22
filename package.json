@@ -2,7 +2,8 @@
   "name": "project-mng-capm",
   "version": "1.0.0",
   "dependencies": {
-    "@sap/cds": "^9"
+    "@sap/cds": "^9",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@cap-js/sqlite": "^2.4"
@@ -11,7 +12,9 @@
     "start": "cds-serve",
     "watch": "cds watch",
     "deploy": "cds deploy --to sqlite",
-    "test": "node --test test/odata-contract.test.js test/tickets-import.test.js test/filters.test.js"
+    "deploy:postgres": "cds deploy --to postgres:cf",
+    "build": "cds build --production",
+    "test": "node --test test/odata-contract.test.js test/rbac-audit.test.js test/project-master-allocations.test.js test/workstream4-time-validations.test.js test/workstream5-6-approvals-notifications.test.js test/workstream7-8-9-analytics-reports.test.js test/tickets-import.test.js test/filters.test.js test/ui-integrity.test.js"
   },
   "cds": {
     "requires": {
@@ -21,6 +24,45 @@
           "credentials": {
             "url": "db.sqlite"
           }
+        },
+        "[production]": {
+          "kind": "postgres",
+          "impl": "@cap-js/postgres",
+          "dialect": "postgres"
+        }
+      },
+      "auth": {
+        "[development]": {
+          "kind": "mocked",
+          "users": {
+            "consultant": {
+              "password": "consultant",
+              "roles": ["Consultant"]
+            },
+            "marcus": {
+              "password": "marcus",
+              "roles": ["Consultant"]
+            },
+            "project_manager": {
+              "password": "project_manager",
+              "roles": ["ProjectManager"]
+            },
+            "module_manager": {
+              "password": "module_manager",
+              "roles": ["ModuleManager"]
+            },
+            "pmo_finance": {
+              "password": "pmo_finance",
+              "roles": ["PMOFinance"]
+            },
+            "dept_manager": {
+              "password": "dept_manager",
+              "roles": ["ResourceDeptManager"]
+            }
+          }
+        },
+        "[production]": {
+          "kind": "xsuaa"
         }
       }
     }

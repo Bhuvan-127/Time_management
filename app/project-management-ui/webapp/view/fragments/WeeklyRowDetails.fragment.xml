@@ -1,0 +1,83 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <Dialog id="WeeklyRowDetailsDialog" title="Entry Details, Ticket Metadata &amp; Attachments" contentWidth="42rem">
+        <content>
+            <VBox class="dialogBody">
+                <VBox class="dialogFieldGroup">
+                    <Label text="Work Done / Notes" class="customLabel" />
+                    <TextArea value="{/weeklyRowEdit/description}" rows="2" width="100%" class="customInput" />
+                </VBox>
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Overtime Reason Code" class="customLabel" />
+                        <Input value="{/weeklyRowEdit/overtimeReason}" placeholder="Required if > shift hours" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Attachments (Evidence Ref JSON)" class="customLabel" />
+                        <Input value="{/weeklyRowEdit/attachmentsJson}" placeholder='e.g. ["transport_TR901.pdf"]' width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+                <VBox visible="{= ${/weeklyRowEdit/ticketCategory} === 'Incident' }">
+                    <HBox class="dialogFieldRow">
+                        <VBox width="100%">
+                            <Label text="SLA Clock Status" class="customLabel" />
+                            <Input value="{/weeklyRowEdit/slaClockStatus}" width="100%" class="customInput" />
+                        </VBox>
+                        <VBox width="100%">
+                            <Label text="Resolution Code" class="customLabel" />
+                            <Input value="{/weeklyRowEdit/resolutionCode}" width="100%" class="customInput" />
+                        </VBox>
+                    </HBox>
+                </VBox>
+                <VBox visible="{= ${/weeklyRowEdit/ticketCategory} === 'CR' }">
+                    <HBox class="dialogFieldRow">
+                        <VBox width="100%">
+                            <Label text="Change Type" class="customLabel" />
+                            <Select selectedKey="{/weeklyRowEdit/changeType}" width="100%" class="forceWhiteSelect">
+                                <core:Item key="Standard" text="Standard" />
+                                <core:Item key="Normal" text="Normal" />
+                                <core:Item key="Emergency" text="Emergency" />
+                            </Select>
+                        </VBox>
+                        <VBox width="100%">
+                            <Label text="Effort Phase" class="customLabel" />
+                            <Select selectedKey="{/weeklyRowEdit/effortPhase}" width="100%" class="forceWhiteSelect">
+                                <core:Item key="Analysis" text="Analysis" />
+                                <core:Item key="Build" text="Build" />
+                                <core:Item key="Test" text="Test" />
+                                <core:Item key="Deploy" text="Deploy" />
+                            </Select>
+                        </VBox>
+                    </HBox>
+                </VBox>
+                <VBox visible="{= ${/weeklyRowEdit/ticketCategory} === 'Event' }">
+                    <HBox class="dialogFieldRow">
+                        <VBox width="100%">
+                            <Label text="Alert Source" class="customLabel" />
+                            <Input value="{/weeklyRowEdit/alertSource}" width="100%" class="customInput" />
+                        </VBox>
+                        <VBox width="100%">
+                            <Label text="Action Taken" class="customLabel" />
+                            <Input value="{/weeklyRowEdit/actionTaken}" width="100%" class="customInput" />
+                        </VBox>
+                    </HBox>
+                </VBox>
+                <VBox visible="{= ${/weeklyRowEdit/ticketCategory} === 'Problem' }">
+                    <HBox class="dialogFieldRow">
+                        <VBox width="100%">
+                            <Label text="RCA Stage" class="customLabel" />
+                            <Input value="{/weeklyRowEdit/rcaStage}" width="100%" class="customInput" />
+                        </VBox>
+                        <VBox width="100%">
+                            <Label text="Linked Incidents" class="customLabel" />
+                            <Input value="{/weeklyRowEdit/linkedIncidents}" width="100%" class="customInput" />
+                        </VBox>
+                    </HBox>
+                </VBox>
+            </VBox>
+        </content>
+        <beginButton><Button text="Apply Details" press="onSaveWeeklyRowDetails" class="customPrimaryBtn" /></beginButton>
+        <endButton><Button text="Cancel" press="onCloseDialog" type="Transparent" class="customCancelBtn" /></endButton>
+    </Dialog>
+</core:FragmentDefinition>

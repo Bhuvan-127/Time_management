@@ -1,0 +1,253 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <VBox class="tableWrapper">
+        <IconTabBar headerBackgroundDesign="Transparent" class="customTabs">
+            <items>
+                <!-- Sub-tab 1: Approver Inbox (2-Level ML -> PM Workflow, Exceptions-First Bulk Approval) -->
+                <IconTabFilter text="Approver Inbox" icon="sap-icon://inbox">
+                    <VBox class="sapUiSmallMarginTop">
+                        <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" class="sapUiSmallMarginBottom">
+                            <HBox wrap="Wrap" class="ediaryFilterRow" alignItems="End">
+                                <VBox class="filterFieldCompact sapUiTinyMarginEnd">
+                                    <Label text="Project" class="filterLabel" />
+                                    <Select selectedKey="{/approvals/filters/projectId}" items="{/projectionProjectFilterOptions}" change="onApprovalFilterChange" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="{id}" text="{name}" />
+                                    </Select>
+                                </VBox>
+                                <VBox class="filterFieldCompact sapUiTinyMarginEnd">
+                                    <Label text="Category" class="filterLabel" />
+                                    <Select selectedKey="{/approvals/filters/category}" change="onApprovalFilterChange" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="__ALL__" text="All" />
+                                        <core:Item key="Incident" text="Incident" />
+                                        <core:Item key="CR" text="CR" />
+                                        <core:Item key="Event" text="Event" />
+                                        <core:Item key="Problem" text="Problem" />
+                                        <core:Item key="Non-Ticket" text="Non-Ticket" />
+                                    </Select>
+                                </VBox>
+                                <VBox class="filterFieldCompact">
+                                    <Label text="Status" class="filterLabel" />
+                                    <Select selectedKey="{/approvals/filters/status}" change="onApprovalFilterChange" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="Pending" text="Pending Review" />
+                                        <core:Item key="Escalated" text="SLA Escalated" />
+                                        <core:Item key="Approved" text="Approved" />
+                                        <core:Item key="Rejected" text="Rejected" />
+                                        <core:Item key="__ALL__" text="All" />
+                                    </Select>
+                                </VBox>
+                            </HBox>
+                            <HBox wrap="Wrap" class="toolbarBtnPair">
+                                <ObjectStatus text="{/approvals/exceptionCount} Exceptions Flagged" state="{= ${/approvals/exceptionCount} > 0 ? 'Warning' : 'Success' }" inverted="true" />
+                                <Button text="Bulk Approve Selected" press="onBulkApproveSelectedTasks" class="customPrimaryBtn" />
+                            </HBox>
+                        </HBox>
+
+                        <Table items="{/approvals/inbox}" class="customTable" noDataText="No timesheet approval tasks in your inbox.">
+                            <columns>
+                                <Column width="3rem" hAlign="Center"><Text text="Sel" class="colText" /></Column>
+                                <Column><Text text="Consultant" class="colText" /></Column>
+                                <Column><Text text="Project / Module" class="colText" /></Column>
+                                <Column demandPopin="true" minScreenWidth="Tablet"><Text text="Category / Ticket" class="colText" /></Column>
+                                <Column width="6.5rem" hAlign="End"><Text text="Logged / Exp" class="colText" /></Column>
+                                <Column width="6rem" demandPopin="true" minScreenWidth="Tablet"><Text text="Level / Age" class="colText" /></Column>
+                                <Column width="7rem"><Text text="Exceptions" class="colText" /></Column>
+                                <Column width="9rem" hAlign="Center"><Text text="Decisions" class="colText" /></Column>
+                            </columns>
+                            <items>
+                                <ColumnListItem>
+                                    <cells>
+                                        <CheckBox selected="{selected}" enabled="{= ${status} === 'Pending' || ${status} === 'Escalated' }" />
+                                        <VBox>
+                                            <Text text="{employeeName}" class="boldText" />
+                                            <Text text="{date}" class="lightText textXs" />
+                                        </VBox>
+                                        <VBox>
+                                            <Text text="{projectName}" class="boldText textXs" />
+                                            <Text text="{moduleCode}" class="lightText textXs" />
+                                        </VBox>
+                                        <VBox>
+                                            <Text text="{ticketCategory} {ticketNo}" class="boldText textXs" />
+                                            <Text text="{description}" class="lightText textXs" />
+                                        </VBox>
+                                        <Text text="{hours}h / {expectedHours}h" class="boldText customBlueText" />
+                                        <Text text="L{approvalLevel} ({approverRole} • {ageDays}d)" class="lightText textXs" />
+                                        <ObjectStatus text="{= ${hasException} ? 'Flagged' : 'Clean' }" state="{= ${hasException} ? 'Warning' : 'Success' }" tooltip="{exceptionNotes}" />
+                                        <HBox justifyContent="Center">
+                                            <Button icon="sap-icon://accept" type="Accept" press="onApproveSingleTask" tooltip="Approve" enabled="{= ${status} === 'Pending' || ${status} === 'Escalated' }" class="sapUiTinyMarginEnd" />
+                                            <Button icon="sap-icon://edit" type="Transparent" press="onOpenEditApproveTaskDialog" tooltip="Adjust Hours / Billability &amp; Approve" enabled="{= ${status} === 'Pending' || ${status} === 'Escalated' }" class="sapUiTinyMarginEnd" />
+                                            <Button icon="sap-icon://decline" type="Reject" press="onOpenRejectTaskDialog" tooltip="Reject with mandatory reason" enabled="{= ${status} === 'Pending' || ${status} === 'Escalated' }" />
+                                        </HBox>
+                                    </cells>
+                                </ColumnListItem>
+                            </items>
+                        </Table>
+                    </VBox>
+                </IconTabFilter>
+
+                <!-- Sub-tab 2: Report 3 — PM Billable Release & PMO Invoicing Batches -->
+                <IconTabFilter text="Billable Release &amp; PMO Invoicing" icon="sap-icon://sales-order">
+                    <VBox class="sapUiSmallMarginTop">
+                        <Panel headerText="PM Release Queue — Create Locked Billing Batch (Report 3)" backgroundDesign="Solid" class="customPanel sapUiSmallMarginBottom">
+                            <HBox class="filterBox" alignItems="End" wrap="Wrap">
+                                <VBox class="filterField sapUiSmallMarginEnd">
+                                    <Label text="Project" class="filterLabel" />
+                                    <Select selectedKey="{/billing/releaseForm/projectId}" items="{/projects}" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="{id}" text="{id} — {name}" />
+                                    </Select>
+                                </VBox>
+                                <VBox class="filterField sapUiSmallMarginEnd">
+                                    <Label text="Period Start" class="filterLabel" />
+                                    <DatePicker value="{/billing/releaseForm/periodStart}" valueFormat="yyyy-MM-dd" width="100%" class="customInput" />
+                                </VBox>
+                                <VBox class="filterField sapUiSmallMarginEnd">
+                                    <Label text="Period End" class="filterLabel" />
+                                    <DatePicker value="{/billing/releaseForm/periodEnd}" valueFormat="yyyy-MM-dd" width="100%" class="customInput" />
+                                </VBox>
+                                <VBox class="filterField sapUiSmallMarginEnd">
+                                    <Label text="Override Reason (if pending exist)" class="filterLabel" />
+                                    <Input value="{/billing/releaseForm/overrideReason}" placeholder="Optional override..." width="100%" class="customInput" />
+                                </VBox>
+                                <Button text="Release Billing Batch" press="onReleaseBillingBatch" class="customPrimaryBtn" />
+                            </HBox>
+                            <Table items="{/billing/readyLines}" class="customTable sapUiSmallMarginTop" noDataText="No approved unreleased billable hours pending.">
+                                <columns>
+                                    <Column><Text text="Project / Module" class="colText" /></Column>
+                                    <Column><Text text="Employee" class="colText" /></Column>
+                                    <Column><Text text="Category" class="colText" /></Column>
+                                    <Column hAlign="End"><Text text="Hours" class="colText" /></Column>
+                                    <Column hAlign="End"><Text text="Amount" class="colText" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem>
+                                        <cells>
+                                            <Text text="{projectName} ({moduleCode})" class="boldText textXs" />
+                                            <Text text="{employeeName}" class="lightText textXs" />
+                                            <Text text="{ticketCategory}" class="lightText textXs" />
+                                            <Text text="{hours}h" class="boldText textXs" />
+                                            <Text text="{amount} {currency}" class="customBlueText textXs" />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                        </Panel>
+
+                        <Panel headerText="PMO Invoicing Batches (Released → Invoiced / Returned)" backgroundDesign="Solid" class="customPanel">
+                            <Table items="{/billing/batches}" class="customTable" noDataText="No billing batches created yet.">
+                                <columns>
+                                    <Column><Text text="Batch #" class="colText" /></Column>
+                                    <Column><Text text="Customer / PO" class="colText" /></Column>
+                                    <Column><Text text="Project" class="colText" /></Column>
+                                    <Column hAlign="End"><Text text="Hours / Amount" class="colText" /></Column>
+                                    <Column><Text text="Status / Invoice" class="colText" /></Column>
+                                    <Column hAlign="Center"><Text text="Actions" class="colText" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem>
+                                        <cells>
+                                            <Text text="{batchNumber}" class="boldText textXs" />
+                                            <Text text="{customerName} ({poNumber})" class="lightText textXs" />
+                                            <Text text="{projectName}" class="boldText textXs" />
+                                            <Text text="{totalHours}h • {totalAmount} {currency}" class="customBlueText textXs" />
+                                            <VBox>
+                                                <ObjectStatus text="{status}" state="{= ${status} === 'Invoiced' ? 'Success' : (${status} === 'Returned to PM' ? 'Error' : 'Information') }" />
+                                                <Text text="{invoiceNumber}" visible="{= !!${invoiceNumber} }" class="lightText textXs" />
+                                            </VBox>
+                                            <HBox justifyContent="Center" wrap="Wrap">
+                                                <Button text="Invoice" press="onMarkBatchInvoiced" enabled="{= ${status} === 'Released' }" visible="{= ${/auth/isFinance} || ${/auth/isHead} }" class="lightBlueBtn sapUiTinyMarginEnd" />
+                                                <Button text="Return" press="onReturnBillingBatch" enabled="{= ${status} === 'Released' }" visible="{= ${/auth/isFinance} || ${/auth/isHead} }" class="compactOutlineBtn sapUiTinyMarginEnd" />
+                                                <Button text="Reverse" press="onReverseBillingBatch" enabled="{= ${status} === 'Released' }" visible="{= ${/auth/isPM} || ${/auth/isHead} }" class="compactOutlineBtn" />
+                                            </HBox>
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                        </Panel>
+                    </VBox>
+                </IconTabFilter>
+
+                <!-- Sub-tab 3: Delegations, Unlocks & Period Cut-Off Locks -->
+                <IconTabFilter text="Delegations, Unlocks &amp; Period Locks" icon="sap-icon://locked">
+                    <VBox class="sapUiSmallMarginTop">
+                        <Panel headerText="Month-End Period Cut-Off Locks (PMO / Head)" backgroundDesign="Solid" class="customPanel sapUiSmallMarginBottom">
+                            <HBox class="filterBox" alignItems="End" wrap="Wrap">
+                                <VBox class="filterField sapUiSmallMarginEnd">
+                                    <Label text="Month (YYYY-MM)" class="filterLabel" />
+                                    <Input value="{/approvals/periodLock/periodMonth}" placeholder="2026-12" width="100%" class="customInput" />
+                                </VBox>
+                                <VBox class="filterField sapUiSmallMarginEnd">
+                                    <Label text="Lock Status" class="filterLabel" />
+                                    <Select selectedKey="{/approvals/periodLock/status}" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="Open" text="Open" />
+                                        <core:Item key="Closed for Entry" text="Closed for Entry" />
+                                        <core:Item key="Closed for Approval" text="Closed for Approval" />
+                                    </Select>
+                                </VBox>
+                                <Button text="Apply Period Control" press="onApplyPeriodLock" class="customPrimaryBtn" />
+                            </HBox>
+                            <Table items="{/approvals/periodLocks}" class="customTable sapUiSmallMarginTop">
+                                <columns>
+                                    <Column><Text text="Month" class="colText" /></Column>
+                                    <Column><Text text="Status" class="colText" /></Column>
+                                    <Column><Text text="Updated By" class="colText" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem>
+                                        <cells>
+                                            <Text text="{periodMonth}" class="boldText" />
+                                            <ObjectStatus text="{status}" state="{= ${status} === 'Open' ? 'Success' : 'Warning' }" />
+                                            <Text text="{reopenedBy}" class="lightText textXs" />
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                        </Panel>
+
+                        <Panel headerText="Unlock Requests &amp; Approver Delegations" backgroundDesign="Solid" class="customPanel">
+                            <Table items="{/approvals/unlockRequests}" class="customTable sapUiSmallMarginBottom" noDataText="No unlock requests pending.">
+                                <columns>
+                                    <Column><Text text="Employee" class="colText" /></Column>
+                                    <Column><Text text="Period" class="colText" /></Column>
+                                    <Column><Text text="Reason" class="colText" /></Column>
+                                    <Column><Text text="Status" class="colText" /></Column>
+                                    <Column hAlign="Center"><Text text="Action" class="colText" /></Column>
+                                </columns>
+                                <items>
+                                    <ColumnListItem>
+                                        <cells>
+                                            <Text text="{employee_ID} ({project_ID})" class="boldText textXs" />
+                                            <Text text="{periodStart} .. {periodEnd}" class="lightText textXs" />
+                                            <Text text="{reason}" class="lightText textXs" />
+                                            <ObjectStatus text="{status}" state="{= ${status} === 'Approved' ? 'Success' : (${status} === 'Rejected' ? 'Error' : 'Information') }" />
+                                            <HBox justifyContent="Center">
+                                                <Button text="Approve" press="onApproveUnlockRequest" enabled="{= ${status} === 'Pending' }" class="lightBlueBtn sapUiTinyMarginEnd" />
+                                                <Button text="Reject" press="onRejectUnlockRequest" enabled="{= ${status} === 'Pending' }" class="compactOutlineBtn" />
+                                            </HBox>
+                                        </cells>
+                                    </ColumnListItem>
+                                </items>
+                            </Table>
+                            <HBox class="filterBox" alignItems="End" wrap="Wrap">
+                                <VBox class="filterField sapUiSmallMarginEnd">
+                                    <Label text="Delegate To" class="filterLabel" />
+                                    <Select selectedKey="{/approvals/delegation/delegateId}" items="{/resources}" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="{id}" text="{name}" />
+                                    </Select>
+                                </VBox>
+                                <VBox class="filterField sapUiSmallMarginEnd">
+                                    <Label text="Start Date" class="filterLabel" />
+                                    <DatePicker value="{/approvals/delegation/startDate}" valueFormat="yyyy-MM-dd" width="100%" class="customInput" />
+                                </VBox>
+                                <VBox class="filterField sapUiSmallMarginEnd">
+                                    <Label text="End Date" class="filterLabel" />
+                                    <DatePicker value="{/approvals/delegation/endDate}" valueFormat="yyyy-MM-dd" width="100%" class="customInput" />
+                                </VBox>
+                                <Button text="Save Delegation" press="onSaveDelegation" class="customOutlineBtn" />
+                            </HBox>
+                        </Panel>
+                    </VBox>
+                </IconTabFilter>
+            </items>
+        </IconTabBar>
+    </VBox>
+</core:FragmentDefinition>

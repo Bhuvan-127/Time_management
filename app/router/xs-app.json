@@ -1,0 +1,32 @@
+{
+  "welcomeFile": "/project-management-ui/webapp/index.html",
+  "authenticationMethod": "route",
+  "routes": [
+    {
+      "source": "^/browse/(.*)$",
+      "target": "/browse/$1",
+      "destination": "srv-api",
+      "authenticationType": "xsuaa",
+      "csrfProtection": true
+    },
+    {
+      "source": "^/auth/(.*)$",
+      "target": "/auth/$1",
+      "destination": "srv-api",
+      "authenticationType": "xsuaa",
+      "csrfProtection": false
+    },
+    {
+      "source": "^/project-management-ui/(.*)$",
+      "target": "/project-management-ui/$1",
+      "destination": "srv-api",
+      "authenticationType": "xsuaa"
+    },
+    {
+      "source": "^(.*)$",
+      "target": "/project-management-ui/webapp/index.html",
+      "destination": "srv-api",
+      "authenticationType": "xsuaa"
+    }
+  ]
+}

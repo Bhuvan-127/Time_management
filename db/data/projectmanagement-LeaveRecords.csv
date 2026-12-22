@@ -1,0 +1,3 @@
+ID,resource_ID,startDate,endDate,leaveType,hoursPerDay,status,notes
+L0000000-0000-4000-8000-000000000001,R003,2026-04-20,2026-04-20,Annual Leave,8.00,Approved,Planned family day off
+L0000000-0000-4000-8000-000000000002,R002,2026-05-08,2026-05-08,Sick Leave,8.00,Approved,Medical appointment

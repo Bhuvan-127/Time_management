@@ -1,0 +1,7 @@
+ID,userId,displayName,email,roleName,resource_ID,department_ID,active
+90000000-0000-4000-8000-000000000001,consultant,Aarav Sharma (Consultant),aarav.sharma@practice.local,Consultant,R001,DEPT_BTP,true
+90000000-0000-4000-8000-000000000002,module_manager,Priya Nair (Module Manager),priya.nair@practice.local,ModuleManager,R002,DEPT_BTP,true
+90000000-0000-4000-8000-000000000004,project_manager,Elena Rostova (Project Manager),elena.rostova@practice.local,ProjectManager,R004,DEPT_DEL,true
+90000000-0000-4000-8000-000000000006,pmo_finance,PMO Lead,pmo.finance@practice.local,PMOFinance,,DEPT_DEL,true
+90000000-0000-4000-8000-000000000007,dept_manager,Vikram Patel (Head / Dept Manager),vikram.patel@practice.local,ResourceDeptManager,R005,DEPT_AMS,true
+90000000-0000-4000-8000-000000000009,marcus,Marcus Vance (Consultant),marcus.vance@practice.local,Consultant,R003,DEPT_DEL,true

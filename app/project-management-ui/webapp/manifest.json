@@ -61,16 +61,24 @@
       "i18n": {
         "type": "sap.ui.model.resource.ResourceModel",
         "settings": {
-          "bundleName": "projectmanagement.i18n.i18n"
+          "bundleName": "projectmanagement.i18n.i18n",
+          "supportedLocales": [""],
+          "fallbackLocale": ""
         }
       },
       "": {
         "dataSource": "mainService",
-        "preload": true,
+        "preload": false,
         "settings": {
           "operationMode": "Server",
           "autoExpandSelect": true,
-          "earlyRequests": true
+          "earlyRequests": false,
+          "updateGroupId": "changesGroup",
+          "groupProperties": {
+            "changesGroup": {
+              "submit": "API"
+            }
+          }
         }
       }
     },

@@ -27,6 +27,33 @@
     border: none !important;
 }
 
+.headerUserBar {
+    gap: 0.25rem;
+}
+
+.headerUserName {
+    color: #ffffff !important;
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+    line-height: 1.1 !important;
+}
+
+.headerUserRoles {
+    color: #cbd5e1 !important;
+    font-size: 0.7rem !important;
+    line-height: 1.1 !important;
+}
+
+.headerActionBtn .sapMBtnInner,
+.headerActionBtn .sapMBtnIcon,
+.headerActionBtn .sapMBtnContent {
+    color: #e2e8f0 !important;
+}
+
+.headerActionBtn:hover .sapMBtnInner {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+}
+
 /* Subheader Styling */
 .customSubHeader {
     background-color: white;
@@ -184,6 +211,42 @@
     color: #dc2626 !important;
     cursor: pointer;
     font-size: 1.1rem !important;
+}
+
+.actionBtnEdit .sapMBtnInner,
+.actionBtnDelete .sapMBtnInner {
+    background: transparent !important;
+    border: none !important;
+    min-width: 2.25rem !important;
+    min-height: 2.25rem !important;
+    padding: 0 0.35rem !important;
+}
+
+.actionBtnEdit .sapMBtnIcon {
+    color: #0070f2 !important;
+}
+
+.actionBtnEdit:hover .sapMBtnInner {
+    background-color: #eff6ff !important;
+    border-radius: 6px !important;
+}
+
+.actionBtnDelete .sapMBtnIcon {
+    color: #dc2626 !important;
+}
+
+.actionBtnDelete:hover .sapMBtnInner {
+    background-color: #fef2f2 !important;
+    border-radius: 6px !important;
+}
+
+.ticketOnBehalfCombo {
+    max-width: 11rem !important;
+    min-width: 7.5rem !important;
+}
+
+.timesheetActionGroup {
+    gap: 0.25rem;
 }
 
 /* Panels for Tab 1 */
@@ -1101,10 +1164,55 @@
         padding: 0.75rem;
         gap: 0.5rem;
     }
+
+    .filterField,
+    .filterFieldWide,
+    .filterFieldCompact {
+        min-width: 13rem;
+        flex: 1 1 13rem;
+    }
+
+    .sapMDialog {
+        max-width: calc(100vw - 2rem) !important;
+    }
 }
 
 /* Mobile adjustments (below 600px) */
 @media screen and (max-width: 600px) {
+    .customTopBar {
+        padding: 0 0.75rem;
+        min-height: 3rem !important;
+        height: auto !important;
+        padding-top: 0.35rem;
+        padding-bottom: 0.35rem;
+    }
+
+    .headerUserBar {
+        gap: 0.25rem;
+    }
+
+    .headerUserMeta {
+        max-width: 7.5rem;
+    }
+
+    .headerUserName {
+        font-size: 0.75rem !important;
+    }
+
+    .headerUserRoles {
+        font-size: 0.625rem !important;
+    }
+
+    .toolbarActionBtn {
+        width: 100%;
+    }
+
+    .actionBtnEdit,
+    .actionBtnDelete {
+        min-width: 2.5rem !important;
+        min-height: 2.5rem !important;
+    }
+
     .customContentArea {
         padding: 0.5rem;
     }
@@ -1117,6 +1225,14 @@
 
     .subHeaderTitle {
         font-size: 1.1rem !important;
+    }
+
+    .sapMITBItem {
+        padding: 0 0.65rem !important;
+    }
+
+    .sapMITBInline .sapMITBText {
+        font-size: 0.875rem !important;
     }
 
     .tableWrapper {
@@ -1148,6 +1264,7 @@
     .filterFieldCompact {
         min-width: 100%;
         width: 100%;
+        flex: 1 1 100%;
         margin-right: 0 !important;
     }
 
@@ -1157,6 +1274,11 @@
         max-width: 100% !important;
     }
 
+    .sapMDialog {
+        max-width: calc(100vw - 1rem) !important;
+        width: calc(100vw - 1rem) !important;
+    }
+
     .dialogBody {
         padding: 1rem 1.125rem !important;
     }
@@ -1164,6 +1286,26 @@
     .dialogFieldRow,
     .dialogThreeColRow {
         grid-template-columns: 1fr;
+    }
+
+    .slotRowBox {
+        gap: 0.5rem;
+    }
+
+    .slotRowBox .allocSlotRole,
+    .slotRowBox .allocSlotResource {
+        width: 100% !important;
+        flex: 1 1 100% !important;
+        margin-right: 0 !important;
+    }
+
+    .slotRowBox .allocSlotHours {
+        width: 6.5rem !important;
+    }
+
+    .ticketOnBehalfCombo {
+        max-width: 100% !important;
+        width: 100% !important;
     }
 
     .sapMDialog footer,
@@ -1768,4 +1910,70 @@ span.ganttBarText {
 
 .customPadding {
     padding: 16px;
+}
+
+.paddedCard {
+    padding: 1rem;
+}
+
+.scrollXContainer {
+    overflow-x: auto;
+}
+
+.emptyStateCard {
+    background-color: #f9fafb;
+    padding: 2rem;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+}
+
+/* Polished UI vibe enhancements (preserving existing Fiori theme & layout) */
+.customTopBar {
+    background: linear-gradient(90deg, #273748 0%, #354a5f 60%, #3e5770 100%) !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+}
+
+.customSubHeader {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+    padding: 1.15rem 1.75rem !important;
+}
+
+.roleContextChip {
+    display: inline-block;
+    background-color: #eff6ff;
+    color: #005cc8;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.kpiCard {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.03);
+}
+
+.kpiCard:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.customPanel {
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 8px !important;
+}
+
+.liveTimerBadge {
+    display: inline-flex;
+    align-items: center;
+    background-color: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    border-radius: 999px;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 700;
 }

@@ -1,0 +1,66 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:u="sap.ui.unified">
+
+    <Dialog id="BulkUploadDialog" title="Bulk Master Upload &amp; Validation" contentWidth="44rem">
+        <content>
+            <VBox class="dialogBody">
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Master Data Target" required="true" class="customLabel" />
+                        <Select selectedKey="{/bulkUpload/uploadType}" width="100%" class="forceWhiteSelect">
+                            <core:Item key="projects" text="Projects Master (ID, name, startDate, endDate, budget, status...)" />
+                            <core:Item key="modules" text="Project Modules (project_ID, moduleCode, moduleLead_ID, budgetedHours...)" />
+                            <core:Item key="allocations" text="Resource Allocations (project_ID, resource_ID, moduleCode, allocationPct...)" />
+                            <core:Item key="rosters" text="Monthly Rotating Rosters (resource_ID, project_ID, shift_code, rosterDate...)" />
+                        </Select>
+                    </VBox>
+                    <VBox width="100%" justifyContent="End">
+                        <u:FileUploader id="bulkMasterFileUploader" visible="false" sameFilenameAllowed="true" fileType="xlsx,xls,csv" change="onBulkMasterFileSelected" />
+                        <Button text="Select Excel / CSV File" icon="sap-icon://upload" press="onTriggerBulkMasterUpload" class="customPrimaryBtn" width="100%" />
+                    </VBox>
+                </HBox>
+
+                <VBox class="dialogContextCard" visible="{= !!${/bulkUpload/fileName} }">
+                    <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap">
+                        <Text text="File: {/bulkUpload/fileName} ({/bulkUpload/parsedRowCount} rows)" class="boldText textXs" />
+                        <Button text="Execute Bulk Upload" press="onExecuteBulkUpload" class="customOutlineBtn" visible="{= ${/bulkUpload/parsedRowCount} > 0 }" />
+                    </HBox>
+                </VBox>
+
+                <VBox visible="{= ${/bulkUpload/report}.length > 0 }" class="sapUiSmallMarginTop">
+                    <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
+                        <Text text="Validation Report" class="scopeSectionTitle" />
+                        <HBox class="mappingPillRow">
+                            <ObjectStatus text="{/bulkUpload/successCount} Succeeded" state="Success" inverted="true" />
+                            <ObjectStatus text="{/bulkUpload/errorCount} Errors" state="{= ${/bulkUpload/errorCount} > 0 ? 'Error' : 'None' }" inverted="true" />
+                        </HBox>
+                    </HBox>
+                    <Table items="{/bulkUpload/report}" class="customTable">
+                        <columns>
+                            <Column width="4rem"><Text text="Row" class="colText" /></Column>
+                            <Column width="10rem"><Text text="Identifier" class="colText" /></Column>
+                            <Column width="6rem"><Text text="Status" class="colText" /></Column>
+                            <Column><Text text="Message" class="colText" /></Column>
+                        </columns>
+                        <items>
+                            <ColumnListItem>
+                                <cells>
+                                    <Text text="{row}" class="boldText" />
+                                    <Text text="{key}" class="lightText textXs" />
+                                    <ObjectStatus text="{status}" state="{= ${status} === 'Success' ? 'Success' : 'Error' }" inverted="true" />
+                                    <Text text="{message}" class="lightText textXs" />
+                                </cells>
+                            </ColumnListItem>
+                        </items>
+                    </Table>
+                </VBox>
+            </VBox>
+        </content>
+        <endButton>
+            <Button text="Close" press="onCloseBulkUploadDialog" type="Transparent" class="customCancelBtn" />
+        </endButton>
+    </Dialog>
+
+</core:FragmentDefinition>

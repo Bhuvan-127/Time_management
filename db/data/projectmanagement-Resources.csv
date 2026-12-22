@@ -1,6 +1,6 @@
-ID,name,type,salary,officeCost,overheadCost,hourlyRate
-R001,Aarav Sharma,Full Time,120000.00,12000.00,13600.00,70.00
-R002,Priya Nair,Full Time,115000.00,12000.00,10280.00,66.00
-R003,Marcus Vance,Contract,166400.00,0.00,0.00,80.00
-R004,Elena Rostova,Full Time,135000.00,12000.00,19400.00,80.00
-
+ID,name,email,grade,homeDepartment_ID,homeProject_ID,manager_ID,status,poolType,defaultShift_code,type,salary,officeCost,overheadCost,hourlyRate
+R001,Aarav Sharma,aarav.sharma@practice.local,Senior Consultant,DEPT_BTP,P_HOME,R004,Active,Shared Pool,8/5,Full Time,120000.00,12000.00,13600.00,70.00
+R002,Priya Nair,priya.nair@practice.local,Lead,DEPT_BTP,P_HOME,R004,Active,Dedicated,8/5,Full Time,115000.00,12000.00,10280.00,66.00
+R003,Marcus Vance,marcus.vance@practice.local,Senior Consultant,DEPT_DEL,P_HOME,R004,Active,Shared Pool,16/5,Contract,166400.00,0.00,0.00,80.00
+R004,Elena Rostova,elena.rostova@practice.local,Lead,DEPT_DEL,P_HOME,,Active,Dedicated,8/5,Full Time,135000.00,12000.00,19400.00,80.00
+R005,Vikram Patel,vikram.patel@practice.local,Lead,DEPT_AMS,P_HOME,R004,Active,Dedicated,24/7,Full Time,130000.00,12000.00,14000.00,75.00

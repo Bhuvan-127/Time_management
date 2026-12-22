@@ -1,16 +1,19 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:layout="sap.ui.layout">
-    <Dialog id="CreateAllocationDialog" title="Allocate Resource to Project" contentWidth="38rem">
+    <Dialog id="CreateAllocationDialog" title="Allocate Resource to Project" contentWidth="46rem">
         <content>
             <VBox class="dialogBody">
                 <VBox class="dialogFieldGroup">
                     <Label text="Select Project" required="true" class="customLabel"/>
                     <ComboBox selectedKey="{/newAllocation/projectId}" selectionChange="onAllocProjectChange" items="{/projects}" width="100%" class="customInput" placeholder="Select a project...">
-                        <core:Item key="{id}" text="{name} ({id})" />
+                        <core:Item key="{id}" text="{name} ({id}) [{status}]" />
                     </ComboBox>
                 </VBox>
 
                 <VBox class="dialogFieldGroup">
-                    <Label text="Resource Slots" required="true" class="customLabel" />
+                    <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
+                        <Label text="Resource Slots (Module, % Capacity, Shift &amp; Dates)" required="true" class="customLabel" />
+                        <Button text="+ Add Slot" press="onAddAllocSlot" class="lightBlueBtn" visible="{= ${/newAllocation/projectId} !== '' }" />
+                    </HBox>
 
                     <VBox class="emptySlotsContainer" visible="{= ${/newAllocation/projectId} === '' }" alignItems="Center" justifyContent="Center">
                         <Text text="Select a project first to view resource slots." class="emptySlotsText" />
@@ -23,37 +26,66 @@
                                 <core:Icon src="sap-icon://information" class="infoIconColor sapUiTinyMarginEnd sapUiTinyMarginTop" />
                                 <VBox>
                                     <Text text="Project Capacity: {/selectedProjectCapacity} standard hours." class="boldText infoTextColor" />
-                                    <Text text="Calculated as 8 hrs/day (excluding weekends) from {path: '/selectedProjectStartDate', formatter: '.formatDate'} to {path: '/selectedProjectEndDate', formatter: '.formatDate'}. Hours assigned beyond this are marked as weekend/overhead." class="infoTextColor textXs sapUiTinyMarginTop" />
+                                    <Text text="Calculated as 8 hrs/day (excluding weekends) from {path: '/selectedProjectStartDate', formatter: '.formatDate'} to {path: '/selectedProjectEndDate', formatter: '.formatDate'}. Overlapping allocations across projects >100% require a Practice Head override." class="infoTextColor textXs sapUiTinyMarginTop" />
                                 </VBox>
                             </HBox>
                         </VBox>
 
                         <VBox items="{/newAllocationSlots}">
-                            <HBox class="slotRowBox sapUiTinyMarginBottom" alignItems="Center" width="100%" wrap="Wrap">
-                                <ComboBox selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" visible="{customRole}" class="customInput sapUiTinyMarginEnd" width="8rem" placeholder="Role...">
-                                    <!-- Bind to the current simple role value (same pattern as other fragments) -->
-                                    <core:Item key="{}" text="{}" />
-                                </ComboBox>
-                                
-                                <HBox class="greyRolePill sapUiTinyMarginEnd" visible="{= !${customRole} }" width="8rem" alignItems="Center">
-                                    <Text text="{role}" class="boldText rolePillText" wrapping="false" />
+                            <VBox class="slotRowBox sapUiSmallMarginBottom">
+                                <HBox alignItems="Center" width="100%" wrap="Wrap" class="sapUiTinyMarginBottom">
+                                    <ComboBox selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" visible="{customRole}" class="customInput allocSlotRole sapUiTinyMarginEnd" width="9rem" placeholder="Module / Role...">
+                                        <core:Item key="{}" text="{}" />
+                                    </ComboBox>
+                                    
+                                    <HBox class="greyRolePill allocSlotRole sapUiTinyMarginEnd" visible="{= !${customRole} }" width="9rem" alignItems="Center">
+                                        <Text text="{role}" class="boldText rolePillText" wrapping="false" />
+                                    </HBox>
+                                    
+                                    <VBox class="selectFloatWrap allocSlotResource sapUiTinyMarginEnd" renderType="Bare">
+                                        <layoutData><FlexItemData growFactor="1" /></layoutData>
+                                        <Select selectedKey="{resourceId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" change="onAllocSlotFieldChange" width="100%" class="customInput">
+                                            <core:Item key="{id}" text="{name} ({poolType} • {path: 'hourlyRate', formatter: '.formatCurrency'}/hr)" />
+                                        </Select>
+                                        <Text text="Select resource" visible="{= !${resourceId} }" class="selectFloatPlaceholder" />
+                                    </VBox>
+
+                                    <Input value="{allocationPct}" type="Number" change="onAllocSlotFieldChange" class="customInput allocSlotHours sapUiTinyMarginEnd" width="4.5rem" placeholder="%" tooltip="Allocation %" />
+                                    <Input value="{hours}" type="Number" class="customInput allocSlotHours sapUiTinyMarginEnd" width="4.5rem" placeholder="Hrs" tooltip="Hours" />
+
+                                    <Button icon="sap-icon://delete" type="Transparent" press="onRemoveAllocSlot" tooltip="Remove slot" class="actionBtnDelete"/>
                                 </HBox>
-                                
-                                <VBox class="selectFloatWrap sapUiTinyMarginEnd" renderType="Bare">
-                                    <layoutData><FlexItemData growFactor="1" /></layoutData>
-                                    <Select selectedKey="{resourceId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="customInput">
-                                        <core:Item key="{id}" text="{name} ({path: 'hourlyRate', formatter: '.formatCurrency'}/hr)" />
-                                    </Select>
-                                    <Text text="Select resource" visible="{= !${resourceId} }" class="selectFloatPlaceholder" />
-                                </VBox>
-                                
-                                <Input value="{hours}" type="Number" class="customInput sapUiTinyMarginEnd" width="4rem" placeholder="Hrs" />
-                                
-                                <Button icon="sap-icon://delete" type="Transparent" press="onRemoveAllocSlot" visible="{customRole}" class="actionDelete"/>
-                            </HBox>
+
+                                <HBox class="dialogThreeColRow" alignItems="End">
+                                    <VBox width="100%">
+                                        <Label text="Start Date" class="lightText textXs" />
+                                        <DatePicker value="{startDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" width="100%" class="customInput" />
+                                    </VBox>
+                                    <VBox width="100%">
+                                        <Label text="End Date" class="lightText textXs" />
+                                        <DatePicker value="{endDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" width="100%" class="customInput" />
+                                    </VBox>
+                                    <VBox width="100%">
+                                        <Label text="Shift &amp; Ticket Access" class="lightText textXs" />
+                                        <HBox width="100%" class="mappingPillRow">
+                                            <Select selectedKey="{shiftCode}" items="{path: '/shifts', templateShareable: true}" forceSelection="false" width="50%" class="forceWhiteSelect">
+                                                <core:Item key="{code}" text="{code}" />
+                                            </Select>
+                                            <Select selectedKey="{ticketAccess}" width="50%" class="forceWhiteSelect">
+                                                <core:Item key="All in Module" text="All Tickets" />
+                                                <core:Item key="Named Tickets Only" text="Named Only" />
+                                            </Select>
+                                        </HBox>
+                                    </VBox>
+                                </HBox>
+
+                                <HBox alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap" class="sapUiTinyMarginTop">
+                                    <CheckBox text="Billable Assignment" selected="{isBillable}" />
+                                    <CheckBox text="Practice Head >100% Override" selected="{practiceHeadOverride}" visible="{= ${/auth/isPracticeHead} || ${/auth/isAdmin} }" />
+                                </HBox>
+                                <Input value="{overrideReason}" placeholder="Override reason (required if >100%)..." width="100%" class="customInput sapUiTinyMarginTop" visible="{= !!${practiceHeadOverride} }" />
+                            </VBox>
                         </VBox>
-                        
-                        <!-- <Button text="+ Add Additional Slot" press="onAddAllocSlot" type="Transparent" class="lightBlueTextBtn sapUiTinyMarginTop" /> -->
                     </VBox>
                 </VBox>
             </VBox>

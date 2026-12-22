@@ -1,0 +1,7 @@
+code,name,channel,subjectTemplate,bodyTemplate,isMandatory,active
+TS_MISSING_WEEKLY,Weekly Missing Timesheet Reminder,Email,Action Required: Submit Weekly Timesheet,Please submit your timesheet for the week ending {periodEnd}.,true,true
+TS_OVERDUE_ESC,Overdue Timesheet Manager Escalation,Email,Escalation: Timesheet Overdue ({employeeName}),{employeeName} has not submitted timesheet for {periodEnd} ({daysOverdue}d overdue).,true,true
+TS_SUBMITTED_DIGEST,Module Lead Approval Digest,InApp,Pending Approvals: {count} items waiting,You have {count} submitted timesheet items awaiting Module Lead review.,false,true
+TS_REJECTED_NOTICE,Timesheet Line Rejected Notice,InApp,Timesheet Returned for Revision,Your entry on {date} for {projectId} was returned: {reason},true,true
+BATCH_RELEASED_PMO,Billing Batch Released to PMO,Email,Billing Batch {batchNumber} Ready for Invoicing,PM released {hours} hours ({currency} {amount}) on {projectId}.,true,true
+ALLOC_THRESHOLD_ALERT,Allocation / Budget Threshold Alert,Teams,Governance Alert on {projectId},Threshold reached on {projectId}: {reason},false,true

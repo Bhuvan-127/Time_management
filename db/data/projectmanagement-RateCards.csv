@@ -1,0 +1,6 @@
+ID,name,rateType,grade,role,currency,hourlyRate
+RC_CUST_SNR,Customer Senior Consultant Rate,Customer,Senior Consultant,ABAP,USD,95.00
+RC_CUST_LEAD,Customer Lead / Architect Rate,Customer,Lead,Project Manager,USD,115.00
+RC_CUST_FUNC,Customer Functional Rate,Customer,Senior Consultant,SD,USD,90.00
+RC_INT_STD,Internal Transfer Standard,Internal Transfer,Consultant,,USD,65.00
+RC_INT_SNR,Internal Transfer Senior,Internal Transfer,Senior Consultant,,USD,75.00

@@ -7,10 +7,15 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function loadView1ControllerPrototype() {
-    const controllerPath = path.resolve(
+    const dedicatedPath = path.resolve(
         __dirname,
         '../../project-management-ui/webapp/controller/View1.controller.js'
     );
+    const localAppPath = path.resolve(
+        __dirname,
+        '../app/project-management-ui/webapp/controller/View1.controller.js'
+    );
+    const controllerPath = fs.existsSync(dedicatedPath) ? dedicatedPath : localAppPath;
     const code = fs.readFileSync(controllerPath, 'utf8');
     let proto = null;
 
@@ -236,5 +241,287 @@ describe('Global Filter Options ("None" and "All") Across Sections', () => {
         assert.equal(updatedReqs.length, 1);
         assert.equal(updatedReqs[0].role, 'ABAP');
         assert.equal(updatedReqs[0].count, 2);
+
+        // Switching to 24/7 calculates full calendar days (Mon-Fri = 5 * 24 = 120h) without throwing
+        model.setProperty('/newProject/supportShift', '24/7');
+        model.setProperty('/newProject/onCallSupport', false);
+        instance.onRecalcProjectEstimatedBudget();
+        // 2 * 70 * 120h = $16800
+        assert.equal(model.getProperty('/newProject/estimatedBudget'), 16800);
+    });
+
+    it('supports ManualLogWork ticket/module filtering and E-Diary ticket column enrichment', async () => {
+        const createdEntries = [];
+        const model = createMockModel({
+            ...baseState,
+            availableRoles: ['ABAP', 'SD'],
+            tickets: [
+                { id: 'T1', projectId: 'P1', projectName: 'Alpha', module: 'ABAP', ticketNo: 'INC-100', description: 'Fix pricing dump', status: 'In Progress', resourceId: 'R1', onBehalfOfId: '' },
+                { id: 'T2', projectId: 'P1', projectName: 'Alpha', module: 'SD', ticketNo: 'INC-200', description: 'Tax determination', status: 'Open', resourceId: 'R2', onBehalfOfId: '' }
+            ],
+            employeeSelectedResourceId: 'R1',
+            eDiaryView: [
+                ...baseState.eDiaryView,
+                { id: 'L3', date: '2026-03-05', hours: 3, isBillable: true, nonBillableType: '', description: 'Debugged routine', employeeId: 'R1', employeeName: 'Alice', wbsId: null, taskName: null, phaseName: null, ticketId: 'T1', ticketNo: 'INC-100', ticketDescription: 'Fix pricing dump', moduleName: 'ABAP', projectId: 'P1', projectName: 'Alpha' }
+            ]
+        });
+
+        const instance = Object.create(controllerProto);
+        instance.getView = () => ({ getModel: () => model });
+        instance._openDialog = () => {};
+        instance.byId = () => ({ close: () => {} });
+        instance._getODataModel = () => ({ submitBatch: async () => {} });
+        instance._createEntry = (_m, entitySet, payload) => createdEntries.push({ entitySet, payload });
+        instance._loadBackendData = async () => {};
+
+        instance.onOpenManualLogWork();
+        assert.equal(model.getProperty('/manualProjects').length, 1);
+
+        instance.onManualProjectChange({ getSource: () => ({ getSelectedKey: () => 'P1' }) });
+        assert.equal(model.getProperty('/manualModules').length, 2);
+        assert.equal(model.getProperty('/manualTickets').length, 2);
+
+        instance.onManualModuleChange({ getSource: () => ({ getSelectedKey: () => 'ABAP' }) });
+        assert.equal(model.getProperty('/manualTickets').length, 1);
+        assert.equal(model.getProperty('/manualTickets')[0].id, 'T1');
+
+        instance.onManualTicketChange({ getSource: () => ({ getSelectedKey: () => 'T1' }) });
+        assert.equal(model.getProperty('/newManualWorkLog/ticketDescription'), 'Fix pricing dump');
+
+        model.setProperty('/newManualWorkLog/hours', '3.5');
+        model.setProperty('/newManualWorkLog/description', 'Patched pricing exit');
+        await instance.onSaveManualWorkLog();
+
+        assert.equal(createdEntries.length, 1);
+        assert.equal(createdEntries[0].payload.ticket_ID, 'T1');
+        assert.equal(createdEntries[0].payload.module, 'ABAP');
+        assert.equal(createdEntries[0].payload.hours, 3.5);
+
+        // Verify E-Diary preserves ticket-linked row project & ticket fields
+        instance._computeTimesheetData();
+        const rows = model.getProperty('/timesheetsForDisplay');
+        const ticketRow = rows.find((r) => r.id === 'L3');
+        assert.ok(ticketRow);
+        assert.equal(ticketRow.projectName, 'Alpha');
+        assert.equal(ticketRow.ticketNo, 'INC-100');
+        assert.equal(ticketRow.ticketDescription, 'Fix pricing dump');
+        assert.equal(ticketRow.description, 'Debugged routine');
+        assert.equal(ticketRow.status, 'In Progress');
+    });
+
+    it('computes budget health RAG thresholds, resource allocation %, and separate ticket category analytics/filters', () => {
+        const model = createMockModel({
+            projects: [
+                { id: 'P1', name: 'Green Proj', budget: 10000, startDate: '2026-03-02', endDate: '2026-03-31', amberThresholdPct: 80, redThresholdPct: 100 },
+                { id: 'P2', name: 'Amber Proj', budget: 10000, startDate: '2026-03-02', endDate: '2026-03-31', amberThresholdPct: 80, redThresholdPct: 100 },
+                { id: 'P3', name: 'Red Proj', budget: 10000, startDate: '2026-03-02', endDate: '2026-03-31', amberThresholdPct: 80, redThresholdPct: 100 }
+            ],
+            resources: [
+                { id: 'R1', name: 'Alice', hourlyRate: 100, poolType: 'Shared Pool' }
+            ],
+            allocations: [
+                { projectId: 'P1', resourceId: 'R1', hours: 50, allocationPct: 40 },
+                { projectId: 'P2', resourceId: 'R1', hours: 85, allocationPct: 40 },
+                { projectId: 'P3', resourceId: 'R1', hours: 110, allocationPct: 40 }
+            ],
+            templates: [],
+            wbsTasks: [],
+            workLogs: [],
+            eDiaryView: [],
+            tickets: [
+                { id: 'T1', projectId: 'P1', category: 'Incident', dashboardStatus: 'Open', status: 'Open', resourceId: 'R1' },
+                { id: 'T2', projectId: 'P1', category: 'CR', dashboardStatus: 'In Progress', status: 'In Progress', resourceId: 'R1' },
+                { id: 'T3', projectId: 'P2', category: 'Event', dashboardStatus: 'Closed', status: 'Closed', resourceId: 'R1' },
+                { id: 'T4', projectId: 'P3', category: 'Problem', dashboardStatus: 'Open', status: 'Open', resourceId: 'R1' }
+            ],
+            filters: { projectId: '__ALL__', resourceId: '__ALL__' },
+            ticketFilters: { category: '__ALL__', dashboardStatus: '__ALL__' },
+            analytics: {}
+        });
+
+        const instance = Object.create(controllerProto);
+        instance.getView = () => ({ getModel: () => model });
+        instance._calculateAnalytics();
+        instance._computeTicketFilters();
+
+        const enriched = model.getProperty('/analytics/enrichedProjects');
+        assert.equal(enriched.find((p) => p.id === 'P1').budgetHealthLabel, 'Green');
+        assert.equal(enriched.find((p) => p.id === 'P2').budgetHealthLabel, 'Amber');
+        assert.equal(enriched.find((p) => p.id === 'P3').budgetHealthLabel, 'Red');
+
+        const res = model.getProperty('/analytics/enrichedResources')[0];
+        assert.equal(res.totalAllocationPct, 120);
+
+        const catSummary = model.getProperty('/analytics/ticketCategorySummary');
+        assert.equal(catSummary.Incident.total, 1);
+        assert.equal(catSummary.Incident.open, 1);
+        assert.equal(catSummary.CR.total, 1);
+        assert.equal(catSummary.CR.inProgress, 1);
+        assert.equal(catSummary.Event.total, 1);
+        assert.equal(catSummary.Event.closed, 1);
+        assert.equal(catSummary.Problem.total, 1);
+
+        assert.equal(model.getProperty('/ticketsForDisplay').length, 4);
+        model.setProperty('/ticketFilters', { category: 'CR', dashboardStatus: '__ALL__' });
+        instance.onTicketFilterChange();
+        assert.equal(model.getProperty('/ticketsForDisplay').length, 1);
+        assert.equal(model.getProperty('/ticketsForDisplay')[0].id, 'T2');
+
+        instance.onClearTicketFilters();
+        assert.equal(model.getProperty('/ticketsForDisplay').length, 4);
+    });
+
+    it('saves ticket LogWork dialog via direct service POST and formats dd/MM/yyyy dates cleanly', async () => {
+        const fetchCalls = [];
+        let closedDialog = false;
+        let updatedTicket = false;
+        let reloaded = false;
+
+        const model = createMockModel({
+            ...baseState,
+            auth: { isConsultant: true, resourceId: 'R003' },
+            employeeSelectedResourceId: 'R003',
+            tickets: [
+                { id: 'T_INC', projectId: 'P001', projectName: 'S/4HANA Core Migration', module: 'SD', ticketNo: 'INC10421', category: 'Incident', description: 'Pricing issue', status: 'Paused', dashboardStatus: 'In Progress', resourceId: 'R003', timerStartedAt: null, unloggedHours: 0.25 }
+            ],
+            newWorkLog: {
+                taskId: '',
+                ticketId: 'T_INC',
+                ticketNo: 'INC10421',
+                ticketCategory: 'Incident',
+                module: 'SD',
+                nextTicketStatus: 'Resolved',
+                projectName: 'S/4HANA Core Migration',
+                projectId: 'P001',
+                employeeId: 'R003',
+                employeeName: 'Marcus Vance',
+                date: '22/12/2026',
+                hours: '1',
+                isBillable: true,
+                nonBillableType: '',
+                description: 'UI has done'
+            }
+        });
+
+        const instance = Object.create(controllerProto);
+        instance.getView = () => ({ getModel: () => model });
+        instance.byId = (id) => (id === 'LogWorkDialog' ? { close: () => { closedDialog = true; } } : null);
+        instance._serviceFetch = async (url, opts) => {
+            fetchCalls.push({ url, opts, body: opts && opts.body ? JSON.parse(opts.body) : null });
+            return { ID: 'WL_NEW' };
+        };
+        instance._updateEmployeeTicketStatus = async (_tk, status, reset) => {
+            updatedTicket = status === 'Resolved' && reset === true;
+        };
+        instance._loadBackendData = async () => { reloaded = true; };
+
+        await instance.onSaveWorkLog();
+
+        assert.equal(closedDialog, true);
+        assert.equal(updatedTicket, true);
+        assert.equal(reloaded, true);
+        assert.equal(fetchCalls.length, 1);
+        assert.equal(fetchCalls[0].url, '/browse/WorkLogs');
+        assert.equal(fetchCalls[0].opts.method, 'POST');
+        assert.equal(fetchCalls[0].body.date, '2026-12-22');
+        assert.equal(fetchCalls[0].body.hours, 1);
+        assert.equal(fetchCalls[0].body.ticket_ID, 'T_INC');
+        assert.equal(fetchCalls[0].body.description, 'UI has done');
+    });
+
+    it('marks ticket Completed on Stop -> Save and moves it from Assigned Tickets to filterable Completed Tickets', async () => {
+        const dNow = new Date();
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const todayIso = dNow.getFullYear() + '-' + pad2(dNow.getMonth() + 1) + '-' + pad2(dNow.getDate());
+        const oldMonthDate = '2025-11-10';
+
+        const model = createMockModel({
+            ...baseState,
+            auth: { isConsultant: true, resourceId: 'R003' },
+            employeeSelectedResourceId: 'R003',
+            projects: [
+                { id: 'P1', name: 'S/4HANA Core Migration' },
+                { id: 'P3', name: 'AMS Support Rollout' },
+                { id: 'P_OTHER', name: 'Unassigned Project' }
+            ],
+            allocations: [
+                { projectId: 'P1', resourceId: 'R003', moduleCode: 'SD' },
+                { projectId: 'P3', resourceId: 'R003', moduleCode: 'SD' }
+            ],
+            wbsTasks: [],
+            workLogs: [
+                { id: 'WL_OLD', ticket_ID: 'T_OLD', project_ID: 'P3', employee_ID: 'R003', date: oldMonthDate, hours: 2, isBillable: true }
+            ],
+            tickets: [
+                { id: 'T_ACT', projectId: 'P1', projectName: 'S/4HANA Core Migration', module: 'SD', ticketNo: 'INC10421', category: 'Incident', description: 'Active issue', date: todayIso, status: 'In Progress', dashboardStatus: 'In Progress', resourceId: 'R003', timerStartedAt: String(Date.now() - 900000), unloggedHours: 0 },
+                { id: 'T_OLD', projectId: 'P3', projectName: 'AMS Support Rollout', module: 'SD', ticketNo: 'INC10099', category: 'Incident', description: 'Prior sprint ticket', date: oldMonthDate, resolvedDate: oldMonthDate, status: 'Completed', dashboardStatus: 'Closed', resourceId: 'R003', timerStartedAt: null, unloggedHours: 0 }
+            ],
+            completedTicketsFilters: { projectId: '__ALL__', period: '__ALL__', startDate: '', endDate: '' }
+        });
+
+        const instance = Object.create(controllerProto);
+        instance.getView = () => ({ getModel: () => model });
+        instance._openDialog = () => {};
+        instance.byId = (id) => (id === 'LogWorkDialog' ? { close: () => {} } : null);
+        instance._serviceFetch = async () => ({ ok: true });
+        instance._stopEmployeeTimer = () => {};
+        instance._startEmployeeTimer = () => {};
+        instance._loadBackendData = async () => {};
+
+        // Initial state: 1 active ticket in Assigned Tickets, 1 completed in Completed Tickets
+        instance._computeEmployeeTickets();
+        assert.equal(model.getProperty('/employeeTickets').length, 1);
+        assert.equal(model.getProperty('/employeeTickets')[0].id, 'T_ACT');
+        assert.equal(model.getProperty('/employeeCompletedTickets').length, 1);
+
+        // Assigned project filter only includes P1 & P3 (not P_OTHER)
+        const projOptIds = model.getProperty('/completedTicketProjectOptions').map((o) => o.id);
+        assert.equal(JSON.stringify(projOptIds), JSON.stringify(['__ALL__', 'P1', 'P3']));
+
+        // Stop active ticket -> opens LogWork with nextTicketStatus = 'Completed'
+        await instance.onTicketStop({
+            getSource: () => ({
+                getBindingContext: () => ({ getObject: () => model.getProperty('/employeeTickets')[0] })
+            })
+        });
+        assert.equal(model.getProperty('/newWorkLog/nextTicketStatus'), 'Completed');
+
+        model.setProperty('/newWorkLog/hours', '0.5');
+        model.setProperty('/newWorkLog/description', 'Completed fix');
+        model.setProperty('/newWorkLog/date', todayIso);
+        await instance.onSaveWorkLog();
+
+        // After save: removed from Assigned Tickets, shows Completed in Completed Tickets
+        assert.equal(model.getProperty('/employeeTickets').length, 0);
+        assert.equal(model.getProperty('/employeeCompletedTickets').length, 2);
+        const movedTicket = model.getProperty('/employeeCompletedTickets').find((t) => t.id === 'T_ACT');
+        assert.ok(movedTicket);
+        assert.equal(movedTicket.status, 'Completed');
+        assert.equal(movedTicket.dashboardStatus, 'Closed');
+
+        // Filter Completed Tickets by Assigned Project = P1
+        model.setProperty('/completedTicketsFilters/projectId', 'P1');
+        instance.onCompletedTicketFilterChange();
+        assert.equal(model.getProperty('/employeeCompletedTickets').length, 1);
+        assert.equal(model.getProperty('/employeeCompletedTickets')[0].id, 'T_ACT');
+
+        // Clear project filter & filter by Time Period = TODAY
+        model.setProperty('/completedTicketsFilters/projectId', '__ALL__');
+        model.setProperty('/completedTicketsFilters/period', 'TODAY');
+        instance.onCompletedTicketFilterChange();
+        assert.equal(model.getProperty('/employeeCompletedTickets').length, 1);
+        assert.equal(model.getProperty('/employeeCompletedTickets')[0].id, 'T_ACT');
+
+        // Custom date range matching older completed ticket T_OLD
+        model.setProperty('/completedTicketsFilters/period', 'CUSTOM');
+        model.setProperty('/completedTicketsFilters/startDate', '2025-11-01');
+        model.setProperty('/completedTicketsFilters/endDate', '2025-11-30');
+        instance.onCompletedTicketFilterChange();
+        assert.equal(model.getProperty('/employeeCompletedTickets').length, 1);
+        assert.equal(model.getProperty('/employeeCompletedTickets')[0].id, 'T_OLD');
+
+        // Clear resets back to showing all 2 completed tickets
+        instance.onClearCompletedTicketFilters();
+        assert.equal(model.getProperty('/employeeCompletedTickets').length, 2);
     });
 });

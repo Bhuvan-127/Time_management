@@ -1,0 +1,116 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+    <VBox class="tableWrapper">
+        <HBox justifyContent="SpaceBetween" alignItems="Center" class="tableHeaderBar" wrap="Wrap">
+            <VBox>
+                <Title text="Weekly Timesheet Grid (Mon–Sun)" class="tableTitle" />
+                <Text text="Expected shift hours adjust automatically for Customer Holidays and Approved Leaves." class="lightText textXs" />
+            </VBox>
+            <HBox alignItems="Center" wrap="Wrap" class="toolbarBtnPair">
+                <Select selectedKey="{/weeklyGrid/employeeId}" items="{/resources}" change="onWeeklyGridEmployeeChange" width="12rem" class="forceWhiteSelect" visible="{= !${/auth/isConsultant} || ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isHead} }">
+                    <core:Item key="{id}" text="{name} ({poolType})" />
+                </Select>
+                <Button icon="sap-icon://nav-back" tooltip="Previous Week" press="onWeeklyGridPrevWeek" class="lightBlueBtn" />
+                <DatePicker value="{/weeklyGrid/weekStart}" valueFormat="yyyy-MM-dd" displayFormat="MMM dd, yyyy" change="onWeeklyGridDateChange" width="9.5rem" class="customInput" />
+                <Button icon="sap-icon://navigation-right-arrow" tooltip="Next Week" press="onWeeklyGridNextWeek" class="lightBlueBtn" />
+            </HBox>
+        </HBox>
+
+        <!-- Weekly Summary Strip -->
+        <HBox wrap="Wrap" class="kpiContainer sapUiSmallMarginBottom">
+            <VBox class="kpiCard kpiBlue">
+                <Label text="PERIOD (MON–SUN)" class="kpiLabel" />
+                <Title text="{/weeklyGrid/weekStart} .. {/weeklyGrid/weekEnd}" class="kpiValue" />
+                <ObjectStatus text="{/weeklyGrid/status}" state="{= ${/weeklyGrid/status} === 'Rejected' ? 'Error' : (${/weeklyGrid/status} === 'Submitted' ? 'Information' : 'Success') }" inverted="true" />
+            </VBox>
+            <VBox class="kpiCard kpiPurple">
+                <Label text="LOGGED vs EXPECTED" class="kpiLabel" />
+                <Title text="{/weeklyGrid/loggedTotal}h / {/weeklyGrid/expectedTotal}h" class="kpiValue" />
+                <Text text="{= ${/weeklyGrid/isSharedPool} ? 'Shared Pool (Cross-Project Grid)' : 'Dedicated Resource' }" class="kpiSubText" />
+            </VBox>
+            <VBox class="kpiCard kpiGreen">
+                <Label text="FAVORITE TICKETS" class="kpiLabel" />
+                <HBox items="{/weeklyGrid/favorites}" wrap="Wrap" class="mappingPillRow sapUiTinyMarginTop">
+                    <Button text="+ {moduleCode}" press="onWeeklyGridAddFavorite" class="lightBlueBtn" />
+                </HBox>
+                <Text text="Click to pin recurring work rows" visible="{= ${/weeklyGrid/favorites}.length > 0 }" class="kpiSubText" />
+            </VBox>
+        </HBox>
+
+        <!-- Action Controls -->
+        <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" class="sapUiSmallMarginBottom">
+            <HBox wrap="Wrap" class="toolbarBtnPair">
+                <Button text="+ Add Row" press="onWeeklyGridAddRow" class="lightBlueBtn" />
+                <Button text="Copy Previous Week" press="onWeeklyGridCopyPreviousWeek" class="lightBlueBtn" />
+                <Button text="Validate Rules (Sec 4.4)" press="onWeeklyGridValidate" class="lightBlueBtn" />
+                <Button text="Request Unlock" press="onOpenUnlockRequestDialog" class="compactOutlineBtn" />
+            </HBox>
+            <HBox wrap="Wrap" class="toolbarBtnPair">
+                <Button text="Save Draft" press="onWeeklyGridSaveDraft" class="customOutlineBtn" />
+                <Button text="Submit Timesheet" press="onWeeklyGridSubmit" class="customPrimaryBtn" />
+                <Button text="Recall" press="onWeeklyGridRecall" type="Reject" visible="{= ${/weeklyGrid/status} === 'Submitted' }" />
+            </HBox>
+        </HBox>
+
+        <!-- Responsive Mon-Sun Grid Table -->
+        <Table items="{/weeklyGrid/rows}" class="customTable" noDataText="No rows yet. Click '+ Add Row' or 'Copy Previous Week' to start.">
+            <columns>
+                <Column width="11rem"><Text text="Project" class="colText" /></Column>
+                <Column width="8rem" demandPopin="true" minScreenWidth="Tablet"><Text text="Module" class="colText" /></Column>
+                <Column width="7rem" demandPopin="true" minScreenWidth="Tablet"><Text text="Category" class="colText" /></Column>
+                <Column width="9rem" demandPopin="true" minScreenWidth="Desktop"><Text text="Ticket" class="colText" /></Column>
+                <Column width="7.5rem" demandPopin="true" minScreenWidth="Desktop"><Text text="Activity" class="colText" /></Column>
+                <Column width="3.8rem" hAlign="Center"><Text text="Mon" class="colText" /></Column>
+                <Column width="3.8rem" hAlign="Center"><Text text="Tue" class="colText" /></Column>
+                <Column width="3.8rem" hAlign="Center"><Text text="Wed" class="colText" /></Column>
+                <Column width="3.8rem" hAlign="Center"><Text text="Thu" class="colText" /></Column>
+                <Column width="3.8rem" hAlign="Center"><Text text="Fri" class="colText" /></Column>
+                <Column width="3.8rem" hAlign="Center" demandPopin="true" minScreenWidth="Tablet"><Text text="Sat" class="colText" /></Column>
+                <Column width="3.8rem" hAlign="Center" demandPopin="true" minScreenWidth="Tablet"><Text text="Sun" class="colText" /></Column>
+                <Column width="4.5rem" hAlign="End"><Text text="Total" class="colText" /></Column>
+                <Column width="7rem" demandPopin="true" minScreenWidth="Tablet"><Text text="Status" class="colText" /></Column>
+                <Column width="5.5rem" hAlign="Center"><Text text="Actions" class="colText" /></Column>
+            </columns>
+            <items>
+                <ColumnListItem>
+                    <cells>
+                        <VBox>
+                            <Select selectedKey="{projectId}" items="{path: '/weeklyGrid/availableProjects', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{ID}" text="{name} ({allocationPct}%)" />
+                            </Select>
+                            <Text text="Budget Rem: {remainingModuleBudgetHours}h" class="lightText textXs" />
+                        </VBox>
+                        <Input value="{moduleCode}" placeholder="Module..." width="100%" class="customInput" />
+                        <Select selectedKey="{ticketCategory}" width="100%" class="forceWhiteSelect">
+                            <core:Item key="Incident" text="Incident" />
+                            <core:Item key="CR" text="CR" />
+                            <core:Item key="Event" text="Event" />
+                            <core:Item key="Problem" text="Problem" />
+                            <core:Item key="Non-Ticket" text="Non-Ticket" />
+                        </Select>
+                        <Select selectedKey="{ticketId}" items="{path: '/weeklyGrid/availableTickets', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{ID}" text="{ticketNo} ({priority})" />
+                        </Select>
+                        <Select selectedKey="{activityTypeCode}" items="{path: '/weeklyGrid/activityTypes', templateShareable: true}" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{code}" text="{name}" />
+                        </Select>
+                        <Input value="{d0}" type="Number" change="onWeeklyGridCellChange" class="customInput" />
+                        <Input value="{d1}" type="Number" change="onWeeklyGridCellChange" class="customInput" />
+                        <Input value="{d2}" type="Number" change="onWeeklyGridCellChange" class="customInput" />
+                        <Input value="{d3}" type="Number" change="onWeeklyGridCellChange" class="customInput" />
+                        <Input value="{d4}" type="Number" change="onWeeklyGridCellChange" class="customInput" />
+                        <Input value="{d5}" type="Number" change="onWeeklyGridCellChange" class="customInput" />
+                        <Input value="{d6}" type="Number" change="onWeeklyGridCellChange" class="customInput" />
+                        <Text text="{rowTotal}h" class="boldText customBlueText" />
+                        <ObjectStatus text="{lineStatus}" state="{= ${lineStatus} === 'Rejected' ? 'Error' : (${lineStatus} === 'Approved' || ${lineStatus} === 'Released for billing' || ${lineStatus} === 'Invoiced' ? 'Success' : (${lineStatus} === 'Project Manager approved' ? 'Warning' : 'Information')) }" />
+                        <HBox justifyContent="Center">
+                            <Button icon="sap-icon://detail-view" type="Transparent" press="onOpenWeeklyRowDetails" tooltip="Details, Ticket Extra Fields &amp; Attachments" class="actionBtnEdit" />
+                            <Button icon="sap-icon://delete" type="Transparent" press="onWeeklyGridRemoveRow" tooltip="Remove Row" class="actionBtnDelete" />
+                        </HBox>
+                    </cells>
+                </ColumnListItem>
+            </items>
+        </Table>
+    </VBox>
+</core:FragmentDefinition>

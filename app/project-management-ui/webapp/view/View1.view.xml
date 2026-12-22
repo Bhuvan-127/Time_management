@@ -7,26 +7,57 @@
     
     <Page id="page" showHeader="false" class="customPageBackground">
         
-        <HBox class="customTopBar" alignItems="Center" justifyContent="SpaceBetween">
+        <HBox class="customTopBar" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
             <HBox alignItems="Center">
                 <core:Icon src="sap-icon://stack" class="headerIcon sapUiSmallMarginEnd"/>
-                <Title text="SAP Fiori Prototype" class="headerTitle"/>
+                <Title text="SAP Practice Time Tracking" class="headerTitle"/>
             </HBox>
-            <Avatar initials="JD" displaySize="XS" class="headerAvatar" />
+            <HBox alignItems="Center" wrap="Wrap" class="headerUserBar">
+                <Button
+                    text="{/insights/unreadNotificationCount}"
+                    icon="sap-icon://bell"
+                    press="onJumpToAlerts"
+                    type="Transparent"
+                    tooltip="Notifications &amp; Defaulter Alerts"
+                    visible="{= ${/auth/authenticated} }"
+                    class="headerActionBtn sapUiTinyMarginEnd" />
+                <VBox alignItems="End" class="sapUiSmallMarginEnd headerUserMeta" visible="{= ${/auth/authenticated} }">
+                    <Text text="{/auth/displayName}" class="headerUserName" />
+                    <Text text="{/auth/rolesText}" class="headerUserRoles" />
+                </VBox>
+                <Button
+                    text="Switch Role"
+                    icon="sap-icon://role"
+                    press="onOpenAuthDialog"
+                    type="Transparent"
+                    visible="{= ${/auth/authMode} === 'mocked' }"
+                    class="headerActionBtn sapUiTinyMarginEnd" />
+                <Button
+                    text="Sign Out"
+                    icon="sap-icon://log"
+                    press="onAuthLogout"
+                    type="Transparent"
+                    visible="{= ${/auth/authenticated} &amp;&amp; ${/auth/authMode} === 'mocked' }"
+                    class="headerActionBtn sapUiTinyMarginEnd" />
+                <Avatar initials="{= ${/auth/initials} || '??' }" displaySize="XS" class="headerAvatar" />
+            </HBox>
         </HBox>
 
         <HBox class="customSubHeader" alignItems="Center" justifyContent="SpaceBetween" wrap="Wrap">
             <VBox class="sapUiSmallMarginBottom">
-                <Title text="Delivery Operations &amp; Resource Hub" class="subHeaderTitle"/>
-                <Text text="Manage project budgets, team allocations, E-Diary logs, and ticket workflows seamlessly." class="subHeaderSubtitle"/>
+                <HBox alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
+                    <Title text="Delivery Operations &amp; Resource Hub" class="subHeaderTitle sapUiSmallMarginEnd"/>
+                    <Text text="{/auth/workspaceBadge}" visible="{= ${/auth/authenticated} }" class="roleContextChip" />
+                </HBox>
+                <Text text="{/auth/welcomeSubtitle}" class="subHeaderSubtitle"/>
             </VBox>
         </HBox>
 
         <VBox class="customContentArea">
-            <IconTabBar id="idIconTabBar" class="customTabs" headerBackgroundDesign="Transparent" headerMode="Inline">
+            <IconTabBar id="idIconTabBar" selectedKey="{/activeTab}" select="onMainTabSelect" class="customTabs" headerBackgroundDesign="Transparent" headerMode="Inline">
                 <items>
                     
-                    <IconTabFilter text="Projections &amp; Reports" icon="sap-icon://bar-chart">
+                    <IconTabFilter text="Projections &amp; Reports" key="projections" icon="sap-icon://bar-chart" visible="{= ${/auth/isPM} || ${/auth/isFinance} || ${/auth/isHead} }">
                         <VBox class="tableWrapper">
                             <HBox justifyContent="SpaceBetween" alignItems="Center" class="tableHeaderBar">
                                 <Title text="Projections &amp; Reports" class="tableTitle"/>
@@ -49,9 +80,31 @@
                                 <VBox class="kpiCard borderOrange">
                                     <Text text="Total Allocated Hours" class="kpiTitle"/>
                                     <Title text="{/analytics/summary/totalAllocatedHours} hrs" class="kpiValue"/>
-                                    <Text 
-    text="{path: '/analytics/summary/hoursUtilization', formatter: '.formatDecimal'}% Utilized" 
-    class="{= ${/analytics/summary/hoursUtilization} > 100 ? 'kpiSubError' : 'kpiSubText'}" />
+                                    <Text text="{path: '/analytics/summary/hoursUtilization', formatter: '.formatDecimal'}% Utilized" class="{= ${/analytics/summary/hoursUtilization} > 100 ? 'kpiSubError' : 'kpiSubText'}" />
+                                </VBox>
+                            </HBox>
+
+                            <!-- Ticket Category Breakdown (Strictly Separate Categories — Sec 1 & 7) -->
+                            <HBox wrap="Wrap" justifyContent="SpaceBetween" class="kpiContainer">
+                                <VBox class="kpiCard borderBlue">
+                                    <Text text="Incidents (INC)" class="kpiTitle"/>
+                                    <Title text="{/analytics/ticketCategorySummary/Incident/total}" class="kpiValue"/>
+                                    <Text text="Open: {/analytics/ticketCategorySummary/Incident/open} • In Prog: {/analytics/ticketCategorySummary/Incident/inProgress} • Closed: {/analytics/ticketCategorySummary/Incident/closed}" class="kpiSubText"/>
+                                </VBox>
+                                <VBox class="kpiCard borderPurple">
+                                    <Text text="Change Requests (CR)" class="kpiTitle"/>
+                                    <Title text="{/analytics/ticketCategorySummary/CR/total}" class="kpiValue"/>
+                                    <Text text="Open: {/analytics/ticketCategorySummary/CR/open} • In Prog: {/analytics/ticketCategorySummary/CR/inProgress} • Closed: {/analytics/ticketCategorySummary/CR/closed}" class="kpiSubText"/>
+                                </VBox>
+                                <VBox class="kpiCard borderTeal">
+                                    <Text text="Event Mgmt (EVT)" class="kpiTitle"/>
+                                    <Title text="{/analytics/ticketCategorySummary/Event/total}" class="kpiValue"/>
+                                    <Text text="Open: {/analytics/ticketCategorySummary/Event/open} • In Prog: {/analytics/ticketCategorySummary/Event/inProgress} • Closed: {/analytics/ticketCategorySummary/Event/closed}" class="kpiSubText"/>
+                                </VBox>
+                                <VBox class="kpiCard borderOrange">
+                                    <Text text="Problem Mgmt (PRB)" class="kpiTitle"/>
+                                    <Title text="{/analytics/ticketCategorySummary/Problem/total}" class="kpiValue"/>
+                                    <Text text="Open: {/analytics/ticketCategorySummary/Problem/open} • In Prog: {/analytics/ticketCategorySummary/Problem/inProgress} • Closed: {/analytics/ticketCategorySummary/Problem/closed}" class="kpiSubText"/>
                                 </VBox>
                             </HBox>
 
@@ -92,20 +145,27 @@
                                             <Table items="{/analytics/projectionsByResource}" class="customTable">
                                                 <columns>
                                                     <Column><Text text="Name" class="colText"/></Column>
-                                                    <Column><Text text="Type" class="colText"/></Column>
+                                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Pool / Type" class="colText"/></Column>
+                                                    <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Home Dept" class="colText"/></Column>
                                                     <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Roles" class="colText"/></Column>
                                                     <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Assigned Projects" class="colText"/></Column>
+                                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Allocation %" class="colText"/></Column>
                                                     <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Allocated Time" class="colText"/></Column>
                                                 </columns>
                                                 <items>
                                                     <ColumnListItem vAlign="Middle">
                                                         <cells>
                                                             <VBox><Text text="{name}" class="boldText" /><Text text="{id}" class="lightText"/></VBox>
-                                                            <ObjectStatus text="{type}" state="{= ${type} === 'Contract' ? 'Warning' : 'Success'}" inverted="true" class="customStatusPill" />
+                                                            <VBox>
+                                                                <ObjectStatus text="{poolType}" state="{= ${poolType} === 'Shared Pool' ? 'Information' : 'Success'}" inverted="true" class="customStatusPill" />
+                                                                <Text text="{type}" class="lightText textXs sapUiTinyMarginTop" />
+                                                            </VBox>
+                                                            <Text text="{homeDepartmentName}" class="lightText textXs" />
                                                             <HBox items="{roles}" wrap="Wrap">
                                                                 <Text text="{}" class="rolePill sapUiTinyMarginEnd" />
                                                             </HBox>
                                                             <Text text="{projectsAssigned}" class="lightText" />
+                                                            <ObjectStatus text="{totalAllocationPct}%" state="{= ${totalAllocationPct} > 100 ? 'Error' : (${totalAllocationPct} >= 80 ? 'Success' : 'None') }" inverted="true" />
                                                             <VBox alignItems="End">
                                                                 <Text text="{totalHours} hrs / {totalTaskHours} hrs" class="boldText" />
                                                                 <Text text="+{extraTaskHours} extra hrs" visible="{= ${extraTaskHours} > 0}" class="textXs textRed" />
@@ -129,8 +189,10 @@
                                             <Table items="{/analytics/projectionsByProject}" class="customTable">
                                                 <columns>
                                                     <Column><Text text="Project" class="colText"/></Column>
+                                                    <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Classification" class="colText"/></Column>
                                                     <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Active Resources" class="colText"/></Column>
                                                     <Column hAlign="End"><Text text="Allocated Hours" class="colText"/></Column>
+                                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Budget Health" class="colText"/></Column>
                                                     <Column hAlign="End"><Text text="Total Budget" class="colText"/></Column>
                                                     <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Consumed Cost" class="colText"/></Column>
                                                     <Column hAlign="End"><Text text="Remaining" class="colText"/></Column>
@@ -138,9 +200,17 @@
                                                 <items>
                                                     <ColumnListItem vAlign="Middle">
                                                         <cells>
-                                                            <VBox><Text text="{name}" class="boldText" /><Text text="{id}" class="lightText"/></VBox>
+                                                            <VBox>
+                                                                <Text text="{name}" class="boldText" />
+                                                                <Text text="{id} • {status}" class="lightText textXs"/>
+                                                            </VBox>
+                                                            <VBox>
+                                                                <ObjectStatus text="{= ${isHomeProject} ? 'Home Project' : 'Billable Project' }" state="{= ${isHomeProject} ? 'Information' : 'Success' }" inverted="true" />
+                                                                <Text text="{owningDepartmentName}" class="lightText textXs sapUiTinyMarginTop" />
+                                                            </VBox>
                                                             <Text text="{resourceCount} resources" class="lightText" />
                                                             <Text text="{allocatedPlanHours} hrs" class="boldText" />
+                                                            <ObjectStatus text="{budgetConsumedPct}% ({budgetHealthLabel})" state="{budgetHealthState}" inverted="true" />
                                                             <Text text="{path: 'budget', formatter: '.formatCurrency'}" class="boldText" />
                                                             <Text text="{path: 'allocatedCost', formatter: '.formatCurrency'}" class="lightText" />
                                                             <ObjectStatus text="{path: 'remaining', formatter: '.formatCurrency'}" state="{statusState}" icon="{= ${statusState} === 'Success' ? 'sap-icon://sys-enter-2' : 'sap-icon://alert'}" />
@@ -157,37 +227,53 @@
                         </VBox>
                     </IconTabFilter>
 
-                    <IconTabFilter text="Resources" icon="sap-icon://group">
+                    <IconTabFilter text="Resources" key="resources" icon="sap-icon://group" visible="{= ${/auth/isPM} || ${/auth/isHead} }">
                         <VBox class="tableWrapper">
-                            <HBox justifyContent="SpaceBetween" alignItems="Center" class="tableHeaderBar">
+                            <HBox justifyContent="SpaceBetween" alignItems="Center" class="tableHeaderBar" wrap="Wrap">
                                 <Title text="Resources &amp; Price Profiles" class="tableTitle"/>
-                                <Button text="Add Resource" press="onAddResource" class="customOutlineBtn"/>
+                                <HBox alignItems="Center" class="toolbarBtnPair" visible="{= ${/auth/canManageResources} }">
+                                    <Button text="Bulk Roster Upload" press="onOpenBulkUploadRosters" class="lightBlueBtn toolbarActionBtn" />
+                                    <Button text="Add Resource" press="onAddResource" class="customOutlineBtn toolbarActionBtn"/>
+                                </HBox>
                             </HBox>
                             <Table items="{/analytics/enrichedResources}" class="customTable">
                                 <columns>
                                     <Column><Text text="Name" class="colText"/></Column>
-                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Type" class="colText"/></Column>
+                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Pool &amp; Dept" class="colText"/></Column>
+                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Type &amp; Grade" class="colText"/></Column>
                                     <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Modules" class="colText"/></Column>
-                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Cost Profile / Year" class="colText"/></Column>
+                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Allocation %" class="colText"/></Column>
+                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Cost Profile / Year" class="colText"/></Column>
                                     <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Rate" class="colText"/></Column>
-                                    <Column hAlign="Center" width="4rem"></Column>
+                                    <Column hAlign="Center" width="5rem" visible="{= ${/auth/canManageResources} }"></Column>
                                 </columns>
                                 <items>
                                     <ColumnListItem vAlign="Middle">
                                         <cells>
-                                            <VBox><Text text="{name}" class="boldText"/><Text text="{id}" class="lightText"/></VBox>
-                                            <ObjectStatus text="{type}" state="{= ${type} === 'Contract' ? 'Warning' : 'Success'}" inverted="true" class="customStatusPill" />
+                                            <VBox>
+                                                <Text text="{name}" class="boldText"/>
+                                                <Text text="{id} • {email}" class="lightText textXs"/>
+                                            </VBox>
+                                            <VBox>
+                                                <ObjectStatus text="{poolType}" state="{= ${poolType} === 'Shared Pool' ? 'Information' : 'Success'}" inverted="true" class="customStatusPill" />
+                                                <Text text="{homeDepartmentName}" class="lightText textXs sapUiTinyMarginTop" />
+                                            </VBox>
+                                            <VBox>
+                                                <ObjectStatus text="{type}" state="{= ${type} === 'Contract' ? 'Warning' : 'Success'}" inverted="true" class="customStatusPill" />
+                                                <Text text="{grade} • {defaultShiftCode}" class="lightText textXs sapUiTinyMarginTop" />
+                                            </VBox>
                                             <HBox items="{roles}" wrap="Wrap">
                                                 <Text text="{}" class="rolePill sapUiTinyMarginEnd" />
                                             </HBox>
+                                            <ObjectStatus text="{totalAllocationPct}%" state="{= ${totalAllocationPct} > 100 ? 'Error' : (${totalAllocationPct} > 0 ? 'Success' : 'None') }" inverted="true" />
                                             <VBox alignItems="End">
                                                 <Text text="{path: 'salary', formatter: '.formatCurrency'} Base" class="boldText" />
-                                                <Text text="+ {parts: [{path: 'officeCost'}, {path: 'overheadCost'}], formatter: 'sap.ui.core.format.NumberFormat.getFloatInstance().format'} Extra" visible="{= ${officeCost} + ${overheadCost} > 0}" class="lightText textXs" />
+                                                <Text text="+ {parts: [{path: 'officeCost'}, {path: 'overheadCost'}], formatter: '.formatSumExtraCost'} Extra" visible="{= ${officeCost} + ${overheadCost} > 0}" class="lightText textXs" />
                                             </VBox>
                                             <Text text="{path: 'hourlyRate', formatter: '.formatCurrency'}/hr" class="customBlueText" />
-                                            <HBox justifyContent="Center">
-                                                <core:Icon src="sap-icon://edit" class="actionEdit" press="onEditResource" />
-                                                <core:Icon src="sap-icon://delete" class="actionDelete sapUiSmallMarginBegin" press="onDeleteResource" />
+                                            <HBox justifyContent="Center" alignItems="Center">
+                                                <Button icon="sap-icon://edit" type="Transparent" tooltip="Edit resource" press="onEditResource" class="actionBtnEdit" />
+                                                <Button icon="sap-icon://delete" type="Transparent" tooltip="Delete resource" press="onDeleteResource" class="actionBtnDelete" />
                                             </HBox>
                                         </cells>
                                     </ColumnListItem>
@@ -196,35 +282,48 @@
                         </VBox>
                     </IconTabFilter>
 
-                    <IconTabFilter text="Projects" icon="sap-icon://folder-blank">
+                    <IconTabFilter text="Projects" key="projects" icon="sap-icon://folder-blank" visible="{= ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isFinance} || ${/auth/isHead} }">
                         <VBox class="tableWrapper">
                             <HBox justifyContent="SpaceBetween" alignItems="Center" class="tableHeaderBar" wrap="Wrap">
-                                <Title text="Project Portfolio" class="tableTitle"/>
-                                <HBox alignItems="Center" class="toolbarBtnPair">
-                                    <Button text="+ Allocate Resource" press="onAddAllocation" class="customPrimaryBtn toolbarActionBtn"/>
-                                    <Button text="Create Project" press="onAddProject" class="customOutlineBtn toolbarActionBtn"/>
+                                <Title text="Project Portfolio &amp; Master" class="tableTitle"/>
+                                <HBox alignItems="Center" class="toolbarBtnPair" wrap="Wrap">
+                                    <Button text="+ Allocate Resource" press="onAddAllocation" visible="{= ${/auth/canAllocate} }" class="customPrimaryBtn toolbarActionBtn"/>
+                                    <Button text="Bulk Upload" press="onOpenBulkUploadDialog" visible="{= ${/auth/canManageProjects} || ${/auth/canAllocate} }" class="lightBlueBtn toolbarActionBtn"/>
+                                    <Button text="Create Project" press="onAddProject" visible="{= ${/auth/canManageProjects} }" class="customOutlineBtn toolbarActionBtn"/>
                                 </HBox>
                             </HBox>
                             <Table items="{/analytics/enrichedProjects}" class="customTable">
                                 <columns>
-                                    <Column width="5.5rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project ID" class="colText"/></Column>
+                                    <Column width="6rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="ID &amp; Status" class="colText"/></Column>
                                     <Column><Text text="Project Name" class="colText"/></Column>
+                                    <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Customer &amp; Dept" class="colText"/></Column>
                                     <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Scope &amp; Coverage" class="colText"/></Column>
                                     <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Shift &amp; Support" class="colText"/></Column>
                                     <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Timeline" class="colText"/></Column>
-                                    <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Req. Roles" class="colText"/></Column>
                                     <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Allocated Resources" class="colText"/></Column>
-                                    <!-- <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Template" class="colText"/></Column> -->
-                                    <Column hAlign="End" width="6.5rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Budgeted FTEs" class="colText"/></Column>
-                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Actual Costs" class="colText"/></Column>
-                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project Budget" class="colText"/></Column>
-                                    <Column hAlign="Center" width="4rem"></Column>
+                                    <Column hAlign="End" width="7rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Budget Health" class="colText"/></Column>
+                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Actual / Budget" class="colText"/></Column>
+                                    <Column hAlign="Center" width="8.5rem"></Column>
                                 </columns>
                                 <items>
                                     <ColumnListItem vAlign="Middle">
                                         <cells>
-                                            <Text text="{id}" class="boldText" />
-                                            <Text text="{name}" class="boldText"/>
+                                            <VBox>
+                                                <Text text="{id}" class="boldText" />
+                                                <ObjectStatus text="{status}" state="{= ${status} === 'Active' ? 'Success' : (${status} === 'Closed' ? 'Error' : (${status} === 'On hold' ? 'Warning' : 'None')) }" inverted="true" class="sapUiTinyMarginTop" />
+                                            </VBox>
+                                            <VBox>
+                                                <Text text="{name}" class="boldText"/>
+                                                <HBox wrap="Wrap" class="mappingPillRow sapUiTinyMarginTop">
+                                                    <Text text="{= ${isHomeProject} ? 'Home Project' : 'Billable' }" class="{= ${isHomeProject} ? 'shiftBadge' : 'onCallBadge' }" />
+                                                    <Text text="{projectType}" class="mappingPill" />
+                                                </HBox>
+                                            </VBox>
+                                            <VBox>
+                                                <Text text="{customerName}" class="boldText textXs" />
+                                                <Text text="{owningDepartmentName}" class="lightText textXs" />
+                                                <Text text="PM: {projectManagerName}" visible="{= !!${projectManagerName} }" class="lightText textXs" />
+                                            </VBox>
                                             <VBox>
                                                 <Text text="{= ${scopeModulesText} || 'No modules set' }" class="boldText textXs" />
                                                 <Text text="{scopeCoverageText}" visible="{= !!${scopeCoverageText} }" class="lightText textXs sapUiTinyMarginTop" />
@@ -235,28 +334,30 @@
                                                     <Text text="On-Call" visible="{= !!${onCallSupport} }" class="onCallBadge" />
                                                 </HBox>
                                                 <Text text="{clientBusinessShift}" visible="{= !!${clientBusinessShift} }" class="lightText textXs sapUiTinyMarginTop" />
-                                                <Text text="{onCallNotes}" visible="{= !!${onCallSupport} &amp;&amp; !!${onCallNotes} }" class="lightText textXs" />
                                             </VBox>
                                             <VBox>
                                                 <Text text="{path: 'startDate', formatter: '.formatDate'} - {path: 'endDate', formatter: '.formatDate'}" class="textXs" />
                                                 <Text text="{standardCapacity} std hrs" class="textXs customBlueText sapUiTinyMarginTop" />
                                             </VBox>
-                                            <VBox items="{requiredRoles}">
-                                                <Text text="• {count}x {role}" class="lightText textXs" />
-                                            </VBox>
                                             <VBox items="{assignedResources}">
-                                                <HBox class="allocPill sapUiTinyMarginBottom">
-                                                    <Text text="{name} - {role} ({hours}h)" class="textXs" />
+                                                <HBox class="allocPill sapUiTinyMarginBottom" wrap="Wrap">
+                                                    <Text text="{name} - {role} ({allocationPct}% / {hours}h)" class="textXs" />
                                                     <Text text="+{weekendHrs}h wkd" visible="{= ${weekendHrs} > 0}" class="textXs textRed sapUiTinyMarginBegin" />
                                                 </HBox>
                                             </VBox>
-                                            <!-- <Text text="{templateName}" class="lightText" /> -->
-                                            <Text text="{= ${budgetedFtes} ? ${budgetedFtes} + ' FTE' : '-' }" class="boldText" />
-                                            <Text text="{path: 'actualCost', formatter: '.formatCurrency'}" class="customBlueText" />
-                                            <Text text="{path: 'budget', formatter: '.formatCurrency'}" class="boldText" />
-                                            <HBox justifyContent="Center">
-                                                <core:Icon src="sap-icon://edit" class="actionEdit" press="onEditProject" />
-                                                <core:Icon src="sap-icon://delete" class="actionDelete sapUiSmallMarginBegin" press="onDeleteProject" />
+                                            <VBox alignItems="End">
+                                                <ObjectStatus text="{budgetConsumedPct}% ({budgetHealthLabel})" state="{budgetHealthState}" inverted="true" />
+                                                <Text text="{= ${budgetedFtes} ? ${budgetedFtes} + ' FTE' : '-' }" class="lightText textXs sapUiTinyMarginTop" />
+                                            </VBox>
+                                            <VBox alignItems="End">
+                                                <Text text="{path: 'actualCost', formatter: '.formatCurrency'}" class="customBlueText" />
+                                                <Text text="/ {path: 'budget', formatter: '.formatCurrency'}" class="lightText textXs" />
+                                            </VBox>
+                                            <HBox justifyContent="Center" alignItems="Center" wrap="Wrap">
+                                                <Button icon="sap-icon://edit" type="Transparent" tooltip="Edit project" press="onEditProject" visible="{= ${/auth/canManageProjects} }" class="actionBtnEdit" />
+                                                <Button icon="sap-icon://duplicate" type="Transparent" tooltip="Clone project" press="onCloneProject" visible="{= ${/auth/canManageProjects} }" class="actionBtnEdit" />
+                                                <Button icon="sap-icon://history" type="Transparent" tooltip="Audit history" press="onViewProjectHistory" visible="{= ${/auth/canViewAudit} }" class="actionBtnEdit" />
+                                                <Button icon="sap-icon://delete" type="Transparent" tooltip="Delete project" press="onDeleteProject" visible="{= ${/auth/canManageProjects} }" class="actionBtnDelete" />
                                             </HBox>
                                         </cells>
                                     </ColumnListItem>
@@ -265,259 +366,21 @@
                         </VBox>
                     </IconTabFilter>
 
-
-
-
-
-
-
-
-
-
-                    
-
-                    <!-- Hidden from view (Project WBS section)
-                    <IconTabFilter text="Project WBS" key="wbs" icon="sap-icon://org-chart">
-                        <VBox class="tableWrapper sapUiMediumMarginTop">
-                            <VBox class="kpiCard sapUiSmallMarginBottom" style="padding: 1rem;">
-                                <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%" wrap="Wrap">
-                                    <VBox width="100%">
-                                        <Label text="Select Project for WBS" class="filterLabel" />
-                                        <HBox alignItems="Center" width="100%">
-                                            <Select selectedKey="{/wbsSelectedProjectId}" items="{path: '/projects'}" forceSelection="false" change="onWbsProjectChange" width="100%" class="sapUiTinyMarginEnd forceWhiteSelect">
-                                                <core:Item key="{id}" text="{name}" />
-                                                <layoutData>
-                                                    <FlexItemData growFactor="1" maxWidth="25rem" />
-                                                </layoutData>
-                                            </Select>
-                                        </HBox>
-                                    </VBox>
-                                </HBox>
-
-                                <VBox visible="{= !!${/wbsSelectedProjectId} }" class="sapUiMediumMarginTop" style="border-top: 1px solid #e5e7eb; padding-top: 0.5rem;">
-                                    <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" width="100%">
-                                        <Title text="Project Plan &amp; Allocations" class="tableTitle sapUiSmallMarginBottom" />
-                                        <HBox alignItems="Center" class="sapUiSmallMarginBottom" wrap="Wrap">
-                                            <u:FileUploader id="wbsExcelFileUploader" visible="false" fileType="xlsx,xls,csv" change="onImportExcelFile" />
-                                            <Button text="Import" press="onImportCSV" class="customPrimaryBtn sapUiSmallMarginEnd" />
-                    -->
-                                            <!-- <Button text="Delete All Tasks" press="onDeleteAllWbsTasks" type="Reject" class="sapUiSmallMarginEnd" /> -->
-                    <!--
-                                            <Button text="+ Add Task" press="onAddWbsTask" class="customPrimaryBtn" />
-                                        </HBox>
-                                    </HBox>
-                                </VBox>
-                            </VBox>
-
-                    -->
-                            <!-- WBS Tasks Table -->
-                    <!--
-                            <VBox visible="{= !!${/wbsSelectedProjectId} &amp;&amp; ${/wbsTasksForSelectedProject}.length > 0 }" class="customPanel" style="overflow-x: auto;">
-                                <Table items="{/wbsTasksForSelectedProject}" class="customTable" mode="None">
-                                    <columns>
-                                        <Column width="2rem" hAlign="Center" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="#" class="colText"/></Column>
-                                        <Column width="8rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Phase / Criticality" class="colText"/></Column>
-                                        <Column width="10rem"><Text text="Task Name" class="colText"/></Column>
-                                        <Column width="3rem" hAlign="Center" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Hrs" class="colText"/></Column>
-                                        <Column width="6rem" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Predecessor" class="colText"/></Column>
-                                        <Column width="7rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Start Date" class="colText"/></Column>
-                                        <Column width="7rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="End Date" class="colText"/></Column>
-                                        <Column width="11rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Resource" class="colText"/></Column>
-                                        <Column width="11rem" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Reallocated To" class="colText"/></Column>
-                                        <Column width="3rem" hAlign="Center"><Text text="" class="colText"/></Column>
-                                    </columns>
-                                    <items>
-                                        <ColumnListItem vAlign="Middle" type="Inactive" class="hoverableRow">
-                                            <cells>
-                                                <Text text="{index}" class="textXs lightText" />
-                                                <Input value="{phaseName}" class="transparentInput boldText" width="100%" change="onUpdateWbsTask" />
-                                                <Input value="{name}" class="transparentInput" width="100%" change="onUpdateWbsTask" />
-                                                <Input value="{hours}" type="Number" class="customInput textAlignCenter" width="100%" change="onUpdateWbsTaskHours" />
-                                                <Input value="{predecessor}" type="Number" placeholder="" class="customInput textAlignCenter" width="100%" change="onUpdateWbsTaskPredecessor" />
-                                                <Input value="{startDateEdit}" type="Date" placeholder="YYYY-MM-DD" class="customInput textXsInput" width="100%" editable="false"/>
-                                                <Input value="{endDateEdit}" type="Date" placeholder="YYYY-MM-DD" class="customInput textXsInput" width="100%" editable="false"/>
-                                                <Select selectedKey="{resourceId}" items="{path: '/resources'}" forceSelection="false" width="100%" class="forceWhiteSelect" change="onUpdateWbsTaskResource">
-                                                    <core:Item key="{id}" text="{name}" />
-                                                </Select>
-                                                <Select selectedKey="{reallocatedToId}" items="{path: '/resources'}" forceSelection="false" width="100%" class="forceWhiteSelect" change="onUpdateWbsTaskReallocation">
-                                                    <core:Item key="{id}" text="{name}" />
-                                                </Select>
-                                                <Button icon="sap-icon://decline" press="onRemoveWbsTask" type="Transparent" class="deleteIconHover" />
-                                            </cells>
-                                        </ColumnListItem>
-                                    </items>
-                                </Table>
-                            </VBox>
-
-                    -->
-                            <!-- Empty WBS State -->
-                    <!--
-                            <VBox visible="{= !!${/wbsSelectedProjectId} &amp;&amp; ${/wbsTasksForSelectedProject}.length === 0 }" class="kpiCard" style="background-color: #f9fafb; padding: 2rem; align-items: center; justify-content: center; min-height: 200px;">
-                                <core:Icon src="sap-icon://hierarchy" size="3rem" color="#d1d5db" class="sapUiSmallMarginBottom" />
-                                <Text text="No Work Breakdown Structure defined yet." class="boldText" />
-                                <Text text="Start adding tasks manually or select a template when creating a project." class="lightText textXs sapUiTinyMarginTop" />
-                            </VBox>
-
-                        </VBox>
-                    </IconTabFilter>
-                    -->
-
-                    <!-- Hidden from view (Timeline section)
-                    <IconTabFilter text="Timeline" key="timeline" icon="sap-icon://calendar">
-                        <VBox class="tableWrapper sapUiMediumMarginTop">
-                            <VBox class="kpiCard sapUiSmallMarginBottom" style="padding: 1.5rem 1.5rem 0 1.5rem; border-radius: 6px;">
-                                <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%">
-                                    <VBox width="20rem">
-                                        <Label text="Select Project Timeline" class="filterLabel textXs sapUiTinyMarginBottom" />
-                                        <Select selectedKey="{/timelineSelectedProjectId}" items="{path: '/projects'}" forceSelection="false" change="onTimelineProjectChange" width="100%" class="forceWhiteSelect">
-                                            <core:Item key="{id}" text="{name}" />
-                                        </Select>
-                                    </VBox>
-                                </HBox>
-
-                                <VBox visible="{= !!${/timelineSelectedProjectId} }" style="margin-top: 2rem;">
-                                    <IconTabBar selectedKey="{/timelineActiveSection}" headerBackgroundDesign="Transparent" headerMode="Inline" class="innerProjectionsTabs" expandable="false" expanded="true">
-                                        <items>
-                                            <IconTabFilter text="Task Level Timeline" key="tasks" icon="sap-icon://menu2" />
-                                            <IconTabFilter text="Resource Allocation Timeline" key="resources" icon="sap-icon://group" />
-                                        </items>
-                                    </IconTabBar>
-                                </VBox>
-                            </VBox>
-
-                            <VBox visible="{= !!${/timelineData} &amp;&amp; ${/timelineData/tasks}.length > 0 }" class="timelineChartContainer">
-                                
-                    -->
-                                <!-- Header Row with Weeks and Days -->
-                    <!--
-                                <HBox class="timelineHeaderRow">
-                                    <VBox class="timelineLabelCol timelineHeaderLabelCol">
-                                        <Text text="{= ${/timelineActiveSection} === 'tasks' ? 'Tasks &amp; Timeline' : 'Resources &amp; Allocations' }" class="boldText" style="font-size: 0.875rem; color: #374151;" />
-                                    </VBox>
-                                    
-                    -->
-                                    <!-- Dynamic weeks/days header -->
-                    <!--
-                                    <HBox items="{/timelineData/weeks}" class="timelineGridArea" style="min-width: {/timelineData/gridMinWidth}">
-                                        <VBox class="timelineWeekCol">
-                                            <layoutData>
-                                                <FlexItemData growFactor="{daysCount}" shrinkFactor="0" baseSize="0%" />
-                                            </layoutData>
-                                            <VBox class="timelineWeekLabel">
-                                                <Text text="{label}" class="timelineWeekLabelText" />
-                                            </VBox>
-                                            <HBox items="{days}" class="timelineDaysRow">
-                                                <VBox class="{= ${isWeekend} ? 'timelineDayCell timelineDayCellWeekend' : 'timelineDayCell'}">
-                                                    <Text text="{label}" class="timelineDayText" tooltip="{fullDate}" />
-                                                </VBox>
-                                            </HBox>
-                                        </VBox>
-                                    </HBox>
-                                </HBox>
-
-                    -->
-                                <!-- Body Rows -->
-                    <!--
-                                <VBox class="timelineBody">
-                                    
-                    -->
-                                    <!-- Tasks View -->
-                    <!--
-                                    <VBox items="{/timelineData/tasks}" visible="{= ${/timelineActiveSection} === 'tasks' }">
-                                        <HBox class="timelineTaskRow">
-                                            <VBox class="timelineLabelCol timelineTaskLabelCol">
-                                                <Text text="{name}" class="boldText" style="font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" tooltip="{name}" />
-                                                <Text text="{resourceName} ({hours}h)" class="lightText textXs" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;" tooltip="{resourceName}" />
-                                            </VBox>
-                                            
-                                            <HBox class="timelineGridArea timelineBarArea" style="min-width: {/timelineData/gridMinWidth}">
-                                                <HBox class="timelineGridOverlay" items="{/timelineData/weeks}">
-                                                    <HBox class="timelineWeekGridCol" items="{days}">
-                                                        <layoutData>
-                                                            <FlexItemData growFactor="{daysCount}" shrinkFactor="0" baseSize="0%" />
-                                                        </layoutData>
-                                                        <VBox class="{= ${isWeekend} ? 'timelineDayGridCell timelineDayGridWeekend' : 'timelineDayGridCell'}"></VBox>
-                                                    </HBox>
-                                                </HBox>
-                                                
-                    -->
-                                                <!-- Bar -->
-                    <!--
-                                                <HBox class="ganttTaskBarWrapper">
-                                                    <VBox class="ganttBarSpacer" width="{leftPx}px"></VBox>
-                                                    <VBox class="ganttBarTask" width="{widthPx}px" tooltip="Start: {startDate}&#10;End: {endDate}">
-                                                        <Text text="{name}" class="ganttBarText" />
-                                                    </VBox>
-                                                </HBox>
-                                            </HBox>
-                                        </HBox>
-                                    </VBox>
-
-                    -->
-                                    <!-- Resources View -->
-                    <!--
-                                    <VBox items="{/timelineResourceData}" visible="{= ${/timelineActiveSection} === 'resources' }">
-                                        <HBox class="timelineTaskRow resourceTimelineRow">
-                                            <VBox class="timelineLabelCol timelineTaskLabelCol">
-                                                <Text text="{resourceName}" class="boldText" style="font-size: 0.875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" tooltip="{resourceName}" />
-                                                <Text text="{totalHours}h Total Allocated" class="lightText textXs" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;" />
-                                            </VBox>
-                                            
-                    -->
-                                            <!-- Dynamic Height based on tasks -->
-                    <!--
-                                            <HBox class="timelineGridArea timelineBarArea dynamicResourcRow" style="min-width: {/timelineData/gridMinWidth}; height: auto; min-height: 3.5rem;">
-                                                <customData>
-                                                    <core:CustomData key="heightPx" value="{heightPx}" writeToDom="true" />
-                                                </customData>
-                    -->
-                                                <!-- Background Grid -->
-                    <!--
-                                                <HBox class="timelineGridOverlay" items="{/timelineData/weeks}">
-                                                    <HBox class="timelineWeekGridCol" items="{days}">
-                                                        <layoutData>
-                                                            <FlexItemData growFactor="{daysCount}" shrinkFactor="0" baseSize="0%" />
-                                                        </layoutData>
-                                                        <VBox class="{= ${isWeekend} ? 'timelineDayGridCell timelineDayGridWeekend' : 'timelineDayGridCell'}"></VBox>
-                                                    </HBox>
-                                                </HBox>
-                                                
-                                                <VBox items="{tasks}" class="ganttResourceBarsWrapper">
-                                                    <HBox class="ganttResourceBarRow">
-                                                        <VBox class="ganttBarSpacer" width="{leftPx}px"></VBox>
-                                                        <VBox class="ganttBarResource" width="{widthPx}px" tooltip="Task: {name}&#10;Start: {startDate}&#10;End: {endDate}&#10;Hours: {hours}">
-                                                            <Text text="{name}" class="ganttBarText" />
-                                                        </VBox>
-                                                    </HBox>
-                                                </VBox>
-                                            </HBox>
-                                        </HBox>
-                                    </VBox>
-
-                                </VBox>
-                            </VBox>
-
-                            <VBox visible="{= !!${/timelineSelectedProjectId} &amp;&amp; (!${/timelineData} || !${/timelineData/tasks} || ${/timelineData/tasks}.length === 0) }" style="text-align: center; padding: 2rem 1rem; border: 1px solid #e5e7eb; border-radius: 6px; background-color: #f9fafb;">
-                                <core:Icon src="sap-icon://calendar" size="2.5rem" color="#d1d5db" class="sapUiSmallMarginBottom" />
-                                <Text text="No tasks allocated to WBS for this project." class="boldText" />
-                                <Text text="Add tasks in the Project WBS tab to see the timeline." class="lightText textXs sapUiTinyMarginTop" />
-                            </VBox>
-
-                        </VBox>
-                    </IconTabFilter>
-                    -->
-
-                    <IconTabFilter text="My Timesheet" key="employees" icon="sap-icon://employee">
+                    <IconTabFilter text="My Timesheet" key="employees" icon="sap-icon://employee" visible="{= ${/auth/isConsultant} || ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isHead} }">
                         <VBox class="tableWrapper">
-                            <HBox justifyContent="SpaceBetween" alignItems="Center" class="tableHeaderBar">
-                                <Title text="My Timesheet" class="tableTitle"/>
+                            <HBox justifyContent="SpaceBetween" alignItems="Center" class="tableHeaderBar" wrap="Wrap">
+                                <Title text="My Timesheet &amp; Live Ticket Timer" class="tableTitle"/>
+                                <HBox alignItems="Center" class="toolbarBtnPair" visible="{= !!${/employeeSelectedResourceId} }">
+                                    <Button text="Manual Log Work" icon="sap-icon://add-document" press="onOpenManualLogWork" class="lightBlueBtn toolbarActionBtn" />
+                                    <Button text="Submit Week for Approval" icon="sap-icon://paper-plane" press="onSubmitCurrentWeekFromMyTimesheet" class="customPrimaryBtn toolbarActionBtn" />
+                                </HBox>
                             </HBox>
 
-                            <VBox class="kpiCard sapUiSmallMarginBottom" style="padding: 1rem;">
+                            <VBox class="kpiCard paddedCard sapUiSmallMarginBottom" visible="{= !${/auth/isConsultant} || ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isHead} }">
                                 <VBox width="100%">
                                     <Label text="Select Resource" class="filterLabel" />
                                     <VBox class="selectFloatWrap timesheetSelectWrap" renderType="Bare" width="100%">
-                                        <Select selectedKey="{/employeeSelectedResourceId}" items="{path: '/timesheetResourceOptions'}" forceSelection="false" change="onEmployeeResourceChange" width="100%" class="forceWhiteSelect">
+                                        <Select selectedKey="{/employeeSelectedResourceId}" items="{path: '/timesheetResourceOptions'}" enabled="{= !${/auth/isConsultant} || ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isHead} }" forceSelection="false" change="onEmployeeResourceChange" width="100%" class="forceWhiteSelect">
                                             <core:Item key="{id}" text="{name}" />
                                         </Select>
                                         <Text text="Select resource" visible="{= !${/employeeSelectedResourceId} }" class="selectFloatPlaceholder" />
@@ -525,32 +388,153 @@
                                 </VBox>
                             </VBox>
 
-                            <!-- KPI Summary Cards -->
-                            <VBox visible="{= !!${/employeeSelectedResourceId} &amp;&amp; ${/employeeTasks}.length > 0 &amp;&amp; !${/employeeTasksNotRunning} }">
+                            <!-- Assigned Tickets Table (Consultant Start / Pause / Stop & Update Work) -->
+                            <VBox visible="{= !!${/employeeSelectedResourceId} }" class="customPanel scrollXContainer sapUiSmallMarginBottom">
+                                <Panel backgroundDesign="Solid" class="customPanel">
+                                    <headerToolbar>
+                                        <Toolbar height="3rem" style="Clear">
+                                            <core:Icon src="sap-icon://sys-monitor" class="sapUiTinyMarginEnd lightText"/>
+                                            <Title text="Assigned Tickets (Start / Stop &amp; Update Work)" class="tableTitle"/>
+                                            <ToolbarSpacer />
+                                            <Text text="Start timer while working, then Stop to complete &amp; log hours." class="lightText textXs" />
+                                        </Toolbar>
+                                    </headerToolbar>
+                                    <Table items="{/employeeTickets}" class="customTable" mode="None" noDataText="No active assigned tickets right now. Completed tickets are listed below.">
+                                        <columns>
+                                            <Column width="7rem"><Text text="Ticket #" class="colText" /></Column>
+                                            <Column width="6rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Category" class="colText" /></Column>
+                                            <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project / Module" class="colText" /></Column>
+                                            <Column><Text text="Description" class="colText" /></Column>
+                                            <Column hAlign="Center" width="7rem"><Text text="Time Worked" class="colText" /></Column>
+                                            <Column hAlign="Center" width="6.5rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Status" class="colText" /></Column>
+                                            <Column hAlign="Center" width="13.5rem"><Text text="Timer &amp; Work" class="colText" /></Column>
+                                        </columns>
+                                        <items>
+                                            <ColumnListItem vAlign="Middle" class="hoverableRow">
+                                                <cells>
+                                                    <Text text="{ticketNo}" class="boldText customBlueText" />
+                                                    <ObjectStatus text="{category}" state="{= ${category} === 'Incident' ? 'Error' : (${category} === 'CR' ? 'Information' : (${category} === 'Problem' ? 'Warning' : 'Success')) }" inverted="true" />
+                                                    <VBox>
+                                                        <Text text="{projectName}" class="boldText textXs" />
+                                                        <Text text="{module}" class="lightText textXs" />
+                                                    </VBox>
+                                                    <Text text="{description}" class="lightText textXs" />
+                                                    <VBox alignItems="Center">
+                                                        <Text text="{elapsedDisplay}" class="{= ${isTimerRunning} ? 'liveTimerBadge' : 'boldText customBlueText' }" />
+                                                        <Text text="LIVE" visible="{isTimerRunning}" class="textXs textGreen sapUiTinyMarginTop" />
+                                                    </VBox>
+                                                    <ObjectStatus text="{status}" state="{= ${dashboardStatus} === 'Closed' ? 'Success' : (${status} === 'In Progress' ? 'Warning' : (${status} === 'Paused' ? 'Information' : 'None')) }" inverted="true" class="customStatusPill" />
+                                                    <HBox justifyContent="Center" alignItems="Center" wrap="Wrap" class="timesheetActionGroup">
+                                                        <Button icon="sap-icon://edit" tooltip="Update Work / Status" press="onTicketUpdateWork" type="Transparent" class="sapUiTinyMarginEnd" />
+                                                        <Button icon="sap-icon://begin" tooltip="Start Timer" press="onTicketStart" type="Accept" enabled="{canStartTimer}" class="sapUiTinyMarginEnd" />
+                                                        <Button icon="sap-icon://pause" tooltip="Pause Timer" press="onTicketPause" type="Attention" enabled="{canPauseTimer}" class="sapUiTinyMarginEnd" />
+                                                        <Button icon="sap-icon://stop" tooltip="Stop, Log Work &amp; Complete" press="onTicketStop" type="Reject" enabled="{canStopTimer}" />
+                                                    </HBox>
+                                                </cells>
+                                            </ColumnListItem>
+                                        </items>
+                                    </Table>
+                                </Panel>
+                            </VBox>
+
+                            <!-- Ticket KPI Summary Cards -->
+                            <VBox visible="{= !!${/employeeSelectedResourceId} }">
                                 <HBox wrap="Wrap" justifyContent="SpaceBetween" class="kpiContainer sapUiSmallMarginBottom">
                                     <VBox class="kpiCard borderBlue">
-                                        <Text text="Total Planned Hours" class="kpiTitle"/>
-                                        <Title text="{/employeeTimeSummary/totalPlannedHours} hrs" class="kpiValue"/>
+                                        <Text text="Active Assigned Tickets" class="kpiTitle"/>
+                                        <Title text="{/employeeTicketSummary/activeCount}" class="kpiValue"/>
+                                        <Text text="{/employeeTicketSummary/runningCount} live timer running" class="kpiSubText"/>
                                     </VBox>
                                     <VBox class="kpiCard borderPurple">
-                                        <Text text="Total Time Worked" class="kpiTitle"/>
-                                        <Title text="{/employeeTimeSummary/totalWorkedDisplay}" class="kpiValue"/>
+                                        <Text text="Ticket Time Worked" class="kpiTitle"/>
+                                        <Title text="{/employeeTicketSummary/totalWorkedDisplay}" class="kpiValue"/>
                                     </VBox>
                                     <VBox class="kpiCard borderTeal">
-                                        <Text text="Completion Rate" class="kpiTitle"/>
-                                        <Title text="{/employeeTimeSummary/completionPercent}%" class="kpiValue"/>
-                                        <Text text="{/employeeTimeSummary/completedCount} of {/employeeTimeSummary/totalCount} tasks" class="kpiSubText"/>
+                                        <Text text="Completed Tickets" class="kpiTitle"/>
+                                        <Title text="{/employeeTicketSummary/completedCount}" class="kpiValue"/>
+                                        <Text text="of {/employeeTicketSummary/totalCount} assigned tickets" class="kpiSubText"/>
                                     </VBox>
                                     <VBox class="kpiCard borderOrange">
-                                        <Text text="Active Tasks" class="kpiTitle"/>
-                                        <Title text="{/employeeTimeSummary/inProgressCount}" class="kpiValue"/>
-                                        <Text text="Currently In Progress" class="kpiSubText"/>
+                                        <Text text="Planned Ticket Hours" class="kpiTitle"/>
+                                        <Title text="{/employeeTicketSummary/totalPlannedHours} hrs" class="kpiValue"/>
                                     </VBox>
                                 </HBox>
                             </VBox>
 
-                            <!-- Employee Tasks Table (planning data only) -->
-                            <VBox visible="{= !!${/employeeSelectedResourceId} &amp;&amp; ${/employeeTasks}.length > 0 }" class="customPanel" style="overflow-x: auto;">
+                            <!-- Completed Tickets Table with Project & Time Period Filters -->
+                            <VBox visible="{= !!${/employeeSelectedResourceId} }" class="customPanel scrollXContainer sapUiSmallMarginBottom">
+                                <Panel backgroundDesign="Solid" class="customPanel">
+                                    <headerToolbar>
+                                        <Toolbar height="3rem" style="Clear">
+                                            <core:Icon src="sap-icon://complete" class="sapUiTinyMarginEnd lightText"/>
+                                            <Title text="Completed Tickets" class="tableTitle"/>
+                                            <ToolbarSpacer />
+                                            <Text text="{= ${/employeeCompletedTickets}.length + ' shown' }" class="lightText textXs" />
+                                        </Toolbar>
+                                    </headerToolbar>
+                                    <VBox class="sapUiSmallMargin">
+                                        <HBox alignItems="End" wrap="Wrap" class="filterBox">
+                                            <VBox class="sapUiSmallMarginEnd filterFieldWide">
+                                                <Label text="Assigned Project" class="filterLabel" />
+                                                <Select selectedKey="{/completedTicketsFilters/projectId}" items="{path: '/completedTicketProjectOptions'}" change="onCompletedTicketFilterChange" width="100%" class="forceWhiteSelect">
+                                                    <core:Item key="{id}" text="{name}" />
+                                                </Select>
+                                            </VBox>
+                                            <VBox class="sapUiSmallMarginEnd filterField">
+                                                <Label text="Time Period" class="filterLabel" />
+                                                <Select selectedKey="{/completedTicketsFilters/period}" change="onCompletedTicketFilterChange" width="100%" class="forceWhiteSelect">
+                                                    <core:Item key="__ALL__" text="All Time" />
+                                                    <core:Item key="TODAY" text="Today" />
+                                                    <core:Item key="THIS_WEEK" text="This Week (Mon–Sun)" />
+                                                    <core:Item key="LAST_7" text="Last 7 Days" />
+                                                    <core:Item key="THIS_MONTH" text="This Month" />
+                                                    <core:Item key="LAST_30" text="Last 30 Days" />
+                                                    <core:Item key="CUSTOM" text="Custom Range" />
+                                                </Select>
+                                            </VBox>
+                                            <VBox class="sapUiSmallMarginEnd filterFieldCompact" visible="{= ${/completedTicketsFilters/period} === 'CUSTOM' }">
+                                                <Label text="From Date" class="filterLabel" />
+                                                <DatePicker value="{/completedTicketsFilters/startDate}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy" change="onCompletedTicketFilterChange" width="100%" class="customInput" />
+                                            </VBox>
+                                            <VBox class="sapUiSmallMarginEnd filterFieldCompact" visible="{= ${/completedTicketsFilters/period} === 'CUSTOM' }">
+                                                <Label text="To Date" class="filterLabel" />
+                                                <DatePicker value="{/completedTicketsFilters/endDate}" valueFormat="yyyy-MM-dd" displayFormat="dd/MM/yyyy" change="onCompletedTicketFilterChange" width="100%" class="customInput" />
+                                            </VBox>
+                                            <Button text="Clear" press="onClearCompletedTicketFilters" type="Transparent" class="clearBtn" />
+                                        </HBox>
+                                    </VBox>
+                                    <Table items="{/employeeCompletedTickets}" class="customTable" mode="None" noDataText="No completed tickets match the selected project or time period.">
+                                        <columns>
+                                            <Column width="7rem"><Text text="Ticket #" class="colText" /></Column>
+                                            <Column width="6rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Category" class="colText" /></Column>
+                                            <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project / Module" class="colText" /></Column>
+                                            <Column><Text text="Description" class="colText" /></Column>
+                                            <Column hAlign="Center" width="7.5rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Completed On" class="colText" /></Column>
+                                            <Column hAlign="Center" width="7rem"><Text text="Time Worked" class="colText" /></Column>
+                                            <Column hAlign="Center" width="7rem"><Text text="Status" class="colText" /></Column>
+                                        </columns>
+                                        <items>
+                                            <ColumnListItem vAlign="Middle" class="hoverableRow">
+                                                <cells>
+                                                    <Text text="{ticketNo}" class="boldText customBlueText" />
+                                                    <ObjectStatus text="{category}" state="{= ${category} === 'Incident' ? 'Error' : (${category} === 'CR' ? 'Information' : (${category} === 'Problem' ? 'Warning' : 'Success')) }" inverted="true" />
+                                                    <VBox>
+                                                        <Text text="{projectName}" class="boldText textXs" />
+                                                        <Text text="{module}" class="lightText textXs" />
+                                                    </VBox>
+                                                    <Text text="{description}" class="lightText textXs" />
+                                                    <Text text="{path: 'completedDate', formatter: '.formatDate'}" class="lightText textXs" />
+                                                    <Text text="{elapsedDisplay}" class="boldText customBlueText" />
+                                                    <ObjectStatus text="{status}" state="Success" inverted="true" class="customStatusPill" />
+                                                </cells>
+                                            </ColumnListItem>
+                                        </items>
+                                    </Table>
+                                </Panel>
+                            </VBox>
+
+                            <!-- Employee Tasks Table (Hidden for now — Ticket-first My Timesheet) -->
+                            <VBox visible="false" class="customPanel scrollXContainer">
                                 <Panel backgroundDesign="Solid" class="customPanel">
                                     <headerToolbar>
                                         <Toolbar height="3rem" style="Clear">
@@ -587,7 +571,7 @@
                                                         <Text text="{= ${isOvertime} ? 'Overtime' : ''}" visible="{isOvertime}" class="textXs textRed" />
                                                     </VBox>
                                                     <ObjectStatus text="{status}" state="{= ${status} === 'Completed' ? 'Success' : (${status} === 'Working' ? 'Warning' : (${status} === 'Paused' ? 'Information' : 'None'))}" inverted="true" class="customStatusPill" />
-                                                    <HBox justifyContent="Center" alignItems="Center">
+                                                    <HBox justifyContent="Center" alignItems="Center" wrap="Wrap" class="timesheetActionGroup">
                                                         <Button icon="sap-icon://edit" tooltip="Update Progress" press="onEmployeeTaskEditDialog" type="Transparent" class="sapUiTinyMarginEnd" />
                                                         <Button icon="sap-icon://begin" tooltip="Start" press="onEmployeeTaskStart" type="Accept" enabled="{= !${isReallocatedToSomeoneElse} &amp;&amp; ${status} !== 'Working' &amp;&amp; ${status} !== 'Completed'}" class="sapUiTinyMarginEnd" />
                                                         <Button icon="sap-icon://pause" tooltip="Pause" press="onEmployeeTaskPause" type="Attention" enabled="{= !${isReallocatedToSomeoneElse} &amp;&amp; ${status} === 'Working'}" class="sapUiTinyMarginEnd" />
@@ -600,10 +584,8 @@
                                 </Panel>
                             </VBox>
 
-
-
                             <!-- Non-Billable Work Logs -->
-                            <VBox visible="{= !!${/employeeSelectedResourceId} &amp;&amp; ${/employeeNonBillableLogs}.length > 0 }" class="customPanel sapUiMediumMarginTop" style="overflow-x: auto;">
+                            <VBox visible="{= !!${/employeeSelectedResourceId} &amp;&amp; ${/employeeNonBillableLogs}.length > 0 }" class="customPanel scrollXContainer sapUiMediumMarginTop">
                                 <Panel backgroundDesign="Solid" class="customPanel">
                                     <headerToolbar>
                                         <Toolbar height="3rem" style="Clear">
@@ -636,10 +618,13 @@
                             </VBox>
 
                             <!-- Empty State -->
-                            <VBox visible="{= !!${/employeeSelectedResourceId} &amp;&amp; ${/employeeTasks}.length === 0 }" class="kpiCard" style="background-color: #f9fafb; padding: 2rem; align-items: center; justify-content: center; min-height: 200px;">
+                            <VBox visible="false" class="kpiCard emptyStateCard">
+                                <HBox justifyContent="SpaceBetween" alignItems="Center" width="100%" class="sapUiSmallMarginBottom">
+                                    <Text text="No WBS tasks assigned to this resource." class="boldText" />
+                                    <Button text="Manual Log Work" icon="sap-icon://add-document" press="onOpenManualLogWork" type="Emphasized" />
+                                </HBox>
                                 <core:Icon src="sap-icon://task" size="3rem" color="#d1d5db" class="sapUiSmallMarginBottom" />
-                                <Text text="No tasks assigned to this resource." class="boldText" />
-                                <Text text="Assign tasks in the Project WBS tab." class="lightText textXs sapUiTinyMarginTop" />
+                                <Text text="Use 'Manual Log Work' to log project, ticket, or non-billable hours." class="lightText textXs sapUiTinyMarginTop" />
                             </VBox>
 
                         </VBox>
@@ -652,7 +637,7 @@
                             </HBox>
 
                             <!-- Filters -->
-                            <VBox class="kpiCard sapUiSmallMarginBottom" style="padding: 1rem;">
+                            <VBox class="kpiCard paddedCard sapUiSmallMarginBottom">
                                 <HBox justifyContent="SpaceBetween" alignItems="End" wrap="Wrap" width="100%">
                                     <HBox alignItems="End" wrap="Wrap" class="ediaryFilterRow">
                                         <VBox class="sapUiSmallMarginEnd filterFieldWide">
@@ -664,7 +649,7 @@
                                                 <Text text="Select project" visible="{= !${/timesheetFilters/projectId} }" class="selectFloatPlaceholder" />
                                             </VBox>
                                         </VBox>
-                                        <VBox class="sapUiSmallMarginEnd filterField">
+                                        <VBox class="sapUiSmallMarginEnd filterField" visible="{= !${/auth/isConsultant} || ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isHead} }">
                                             <Label text="Filter by Employee" class="filterLabel" />
                                             <VBox class="selectFloatWrap" renderType="Bare" width="100%">
                                                 <Select selectedKey="{/timesheetFilters/employeeId}" items="{path: '/ediaryEmployeeFilterOptions'}" forceSelection="false" change="onTimesheetFilterChange" width="100%" class="forceWhiteSelect">
@@ -714,54 +699,55 @@
                             </VBox>
 
                             <!-- Timesheet Table -->
-                            <VBox visible="{= ${/timesheetsForDisplay}.length > 0 }" class="customPanel" style="overflow-x: auto;">
+                            <VBox visible="{= ${/timesheetsForDisplay}.length > 0 }" class="customPanel scrollXContainer">
                                 <Panel backgroundDesign="Solid" class="customPanel">
                                     <headerToolbar>
                                         <Toolbar height="3rem" style="Clear">
                                             <core:Icon src="sap-icon://request" class="sapUiTinyMarginEnd lightText"/>
                                             <Title text="Reporting Data" class="tableTitle"/>
                                             <ToolbarSpacer/>
-                                            <!-- <Button text="Delete All Logs" icon="sap-icon://delete" type="Reject" press="onDeleteAllWorkLogs" class="sapUiSmallMarginEnd" /> -->
                                             <Text text="Read-only view" class="lightText textXs" />
                                         </Toolbar>
                                     </headerToolbar>
                                     <Table items="{/timesheetsForDisplay}" class="customTable reportingTable" mode="None">
                                         <columns>
-                                            <Column width="7rem" hAlign="Center"><Text text="Date" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Begin" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Employee" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Begin" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Center" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Ticket No" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Begin" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Ticket Description" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Begin"><Text text="Task" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Center" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Reallocation" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Center" width="8rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Status" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Center" width="5rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Hours" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Center" width="6rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Billable?" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Center" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="NB Category" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column hAlign="Begin" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Notes" class="colText" wrapping="false" textAlign="Center"/></Column>
-                                            <Column width="3rem" hAlign="Center"><Text text="" class="colText"/></Column>
+                                            <Column width="7rem" hAlign="Center"><Text text="Date" class="colText" textAlign="Center"/></Column>
+                                            <Column hAlign="Begin" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Employee" class="colText" textAlign="Begin"/></Column>
+                                            <Column hAlign="Begin" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project" class="colText" textAlign="Begin"/></Column>
+                                            <Column hAlign="Center" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Category" class="colText" textAlign="Center"/></Column>
+                                            <Column hAlign="Center" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Ticket No" class="colText" textAlign="Center"/></Column>
+                                            <Column hAlign="Begin" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Block"><Text text="Ticket Description" class="colText" textAlign="Begin"/></Column>
+                                            <Column hAlign="Begin"><Text text="Task" class="colText" textAlign="Begin"/></Column>
+                                            <Column hAlign="Center" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Approval" class="colText" textAlign="Center"/></Column>
+                                            <Column hAlign="Center" width="7.5rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Status" class="colText" textAlign="Center"/></Column>
+                                            <Column hAlign="Center" width="4.5rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Hours" class="colText" textAlign="Center"/></Column>
+                                            <Column hAlign="Center" width="5.5rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Billable?" class="colText" textAlign="Center"/></Column>
+                                            <Column hAlign="Center" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="NB Category" class="colText" textAlign="Center"/></Column>
+                                            <Column hAlign="Begin" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Block"><Text text="Notes" class="colText" textAlign="Begin"/></Column>
                                         </columns>
                                         <items>
                                             <ColumnListItem vAlign="Middle" class="{= ${isBillable} ? 'hoverableRow' : 'hoverableRow nonBillableRow'}">
                                                 <cells>
                                                     <Text text="{path: 'date', formatter: '.formatDate'}" class="boldText" textAlign="Center" width="100%" />
-                                                    <Text text="{employeeName}" class="lightText" />
+                                                    <VBox>
+                                                        <Text text="{employeeName}" class="lightText" />
+                                                        <Text text="{homeDepartmentName}" visible="{= !!${homeDepartmentName} }" class="lightText textXs" />
+                                                    </VBox>
                                                     <Text text="{= ${projectName} || 'NA'}" class="boldText" />
-                                                    <Text text="{ticketNo}" class="lightText" textAlign="Center" width="100%" />
-                                                    <Text text="{description}" class="lightText" />
+                                                    <Text text="{= ${ticketCategory} || 'Non-Ticket' }" class="lightText textXs" textAlign="Center" width="100%" />
+                                                    <Text text="{= ${ticketNo} || '—' }" class="lightText" textAlign="Center" width="100%" />
+                                                    <Text text="{= ${ticketDescription} || '—' }" class="lightText" />
                                                     <Text text="{taskName}" class="lightText" />
-                                                    <Text text="{reallocationStatusText}" class="lightText textXs" textAlign="Center" width="100%" visible="{= !!${reallocationStatusText}}" />
+                                                    <ObjectStatus text="{= ${approvalStatus} || 'Draft' }" state="{= ${approvalStatus} === 'Approved' || ${approvalStatus} === 'Released for billing' || ${approvalStatus} === 'Invoiced' ? 'Success' : (${approvalStatus} === 'Project Manager approved' ? 'Warning' : (${approvalStatus} === 'Rejected' ? 'Error' : 'Information')) }" />
                                                     <HBox justifyContent="Center">
                                                         <ObjectStatus text="{status}" state="{= ${status} === 'Completed' ? 'Success' : (${status} === 'Working' ? 'Warning' : (${status} === 'Paused' ? 'Information' : 'None'))}" inverted="true" class="customStatusPill" />
                                                     </HBox>
                                                     <Text text="{hours}" class="boldText customBlueText" textAlign="Center" width="100%" />
-                                                    <!-- Billable Flag -->
                                                     <HBox justifyContent="Center">
                                                         <core:Icon src="{= ${isBillable} ? 'sap-icon://accept' : 'sap-icon://decline'}" color="{= ${isBillable} ? '#10b981' : '#f59e0b'}" size="1.1rem" />
                                                     </HBox>
                                                     <Text text="{= ${isBillable} ? '—' : ${nonBillableType}}" class="lightText textXs" textAlign="Center" width="100%" />
-                                                    <Text text="{description}" class="lightText textXs" />
-                                                    <Button icon="sap-icon://delete" type="Transparent" press="onDeleteSingleWorkLog" tooltip="Delete this log" visible="false" />
+                                                    <Text text="{= ${description} || '—' }" class="lightText textXs" />
                                                 </cells>
                                             </ColumnListItem>
                                         </items>
@@ -770,23 +756,22 @@
                             </VBox>
 
                             <!-- Empty State -->
-                            <VBox visible="{= ${/timesheetsForDisplay}.length === 0 }" class="kpiCard" style="background-color: #f9fafb; padding: 2rem; align-items: center; justify-content: center; min-height: 200px;">
+                            <VBox visible="{= ${/timesheetsForDisplay}.length === 0 }" class="kpiCard emptyStateCard">
                                 <core:Icon src="sap-icon://time-entry-request" size="3rem" color="#d1d5db" class="sapUiSmallMarginBottom" />
                                 <Text text="No timesheet entries yet." class="boldText" />
-                                <Text text="Click 'Log Work' to record your daily work entries." class="lightText textXs sapUiTinyMarginTop" />
+                                <Text text="Log work from My Timesheet to view reporting entries here." class="lightText textXs sapUiTinyMarginTop" />
                             </VBox>
                         </VBox>
                     </IconTabFilter>
 
-                    <IconTabFilter text="Tickets Allocation" key="tickets" icon="sap-icon://sys-monitor" >
+                    <IconTabFilter text="Tickets Allocation" key="tickets" icon="sap-icon://sys-monitor" visible="{= ${/auth/isConsultant} || ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isHead} }">
                         <VBox class="tableWrapper">
                             <!-- Header Toolbar -->
                             <HBox justifyContent="SpaceBetween" alignItems="Center" class="tableHeaderBar" wrap="Wrap">
                                 <HBox alignItems="Center">
-                                    <!-- <core:Icon src="sap-icon://sys-monitor" size="1.5rem" color="#10b981" class="sapUiTinyMarginEnd" /> -->
-                                    <Title text="Tickets Allocation" class="tableTitle" />
+                                    <Title text="Tickets Allocation &amp; Tracking" class="tableTitle" />
                                 </HBox>
-                                <HBox alignItems="Center">
+                                <HBox alignItems="Center" visible="{= ${/auth/canManageTickets} }">
                                     <u:FileUploader id="ticketsExcelFileUploader" visible="false" sameFilenameAllowed="true" fileType="xlsx,xls,csv" change="onImportTicketsExcelFile" />
                                     <HBox alignItems="Center" class="toolbarBtnPair">
                                         <Button text="Import" press="onImportTicketsCSV" class="customPrimaryBtn toolbarActionBtn" />
@@ -795,11 +780,56 @@
                                 </HBox>
                             </HBox>
 
+                            <!-- Strictly Separate Ticket Category KPI Tiles (Never Merged) -->
+                            <HBox wrap="Wrap" justifyContent="SpaceBetween" class="kpiContainer">
+                                <VBox class="kpiCard borderBlue">
+                                    <Text text="Incident (INC)" class="kpiTitle"/>
+                                    <Title text="{/analytics/ticketCategorySummary/Incident/total}" class="kpiValue"/>
+                                </VBox>
+                                <VBox class="kpiCard borderPurple">
+                                    <Text text="Change Request (CR)" class="kpiTitle"/>
+                                    <Title text="{/analytics/ticketCategorySummary/CR/total}" class="kpiValue"/>
+                                </VBox>
+                                <VBox class="kpiCard borderTeal">
+                                    <Text text="Event Management (EVT)" class="kpiTitle"/>
+                                    <Title text="{/analytics/ticketCategorySummary/Event/total}" class="kpiValue"/>
+                                </VBox>
+                                <VBox class="kpiCard borderOrange">
+                                    <Text text="Problem Management (PRB)" class="kpiTitle"/>
+                                    <Title text="{/analytics/ticketCategorySummary/Problem/total}" class="kpiValue"/>
+                                </VBox>
+                            </HBox>
+
+                            <!-- Ticket Category & Status Filters -->
+                            <HBox class="filterBox" alignItems="End" wrap="Wrap">
+                                <VBox class="sapUiSmallMarginEnd filterFieldCompact">
+                                    <Label text="Ticket Category" class="filterLabel"/>
+                                    <Select selectedKey="{/ticketFilters/category}" change="onTicketFilterChange" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="__ALL__" text="All Categories (Separate Rows)" />
+                                        <core:Item key="Incident" text="Incident (INC)" />
+                                        <core:Item key="CR" text="Change Request (CR)" />
+                                        <core:Item key="Event" text="Event Management (EVT)" />
+                                        <core:Item key="Problem" text="Problem Management (PRB)" />
+                                    </Select>
+                                </VBox>
+                                <VBox class="sapUiSmallMarginEnd filterFieldCompact">
+                                    <Label text="Dashboard Status" class="filterLabel"/>
+                                    <Select selectedKey="{/ticketFilters/dashboardStatus}" change="onTicketFilterChange" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="__ALL__" text="All Statuses" />
+                                        <core:Item key="Open" text="Open" />
+                                        <core:Item key="In Progress" text="In Progress" />
+                                        <core:Item key="Closed" text="Closed" />
+                                    </Select>
+                                </VBox>
+                                <Button text="Clear Filters" press="onClearTicketFilters" type="Transparent" class="clearBtn" />
+                            </HBox>
+
                             <!-- Tickets Table -->
-                            <VBox class="customPanel" style="overflow-x: auto;" visible="{= ${/tickets}.length > 0}">
-                                <Table items="{/tickets}" class="customTable" mode="None">
+                            <VBox class="customPanel scrollXContainer" visible="{= ${/ticketsForDisplay}.length > 0}">
+                                <Table items="{/ticketsForDisplay}" class="customTable" mode="None">
                                     <columns>
                                         <Column width="6.5rem"><Text text="Date" class="colText"/></Column>
+                                        <Column demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Category" class="colText"/></Column>
                                         <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Project Name" class="colText"/></Column>
                                         <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Module" class="colText"/></Column>
                                         <Column><Text text="Ticket No / Ref" class="colText"/></Column>
@@ -807,26 +837,35 @@
                                         <Column hAlign="End" width="6rem" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Planned Hrs" class="colText"/></Column>
                                         <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Priority" class="colText"/></Column>
                                         <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Status" class="colText"/></Column>
+                                        <Column hAlign="Center" width="6.5rem" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Timer / Logged" class="colText"/></Column>
                                         <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Resource" class="colText"/></Column>
                                         <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="On Behalf Of" class="colText"/></Column>
-                                        <Column width="3rem" hAlign="Center"><Text text="" class="colText"/></Column>
+                                        <Column width="13.5rem" hAlign="Center"><Text text="Actions" class="colText"/></Column>
                                     </columns>
                                     <items>
                                         <ColumnListItem vAlign="Middle" class="hoverableRow">
                                             <cells>
                                                 <Text text="{path: 'date', formatter: '.formatDate'}" class="boldText" />
+                                                <ObjectStatus text="{category}" state="{= ${category} === 'Incident' ? 'Error' : (${category} === 'CR' ? 'Information' : (${category} === 'Problem' ? 'Warning' : 'Success')) }" inverted="true" />
                                                 <Text text="{projectName}" class="boldText" />
                                                 <Text text="{module}" class="lightText" />
                                                 <Text text="{ticketNo}" class="boldText customBlueText" />
                                                 <Text text="{description}" class="lightText textXs" />
                                                 <Text text="{= ${plannedHours} ? ${plannedHours} + 'h' : '-' }" class="boldText" />
                                                 <ObjectStatus text="{priority}" state="{= ${priority} === 'High' ? 'Error' : (${priority} === 'Medium' ? 'Warning' : 'Success')}" class="customStatusPill" inverted="true" visible="{= !!${priority}}" />
-                                                <ObjectStatus text="{= ${status} || 'Open' }" state="{= ${status} === 'Resolved' || ${status} === 'Closed' ? 'Success' : (${status} === 'In Progress' ? 'Information' : 'None') }" class="customStatusPill" />
+                                                <ObjectStatus text="{= ${status} || ${dashboardStatus} || 'Open' }" state="{= ${dashboardStatus} === 'Closed' ? 'Success' : (${dashboardStatus} === 'In Progress' ? 'Warning' : 'None') }" class="customStatusPill" />
+                                                <Text text="{elapsedDisplay}" class="{= ${isTimerRunning} ? 'liveTimerBadge' : 'boldText customBlueText textXs' }" />
                                                 <Text text="{resourceName}" class="lightText" />
-                                                <ComboBox selectedKey="{onBehalfOfId}" items="{path: '/resources', templateShareable: true}" change="onTicketOnBehalfOfChange" placeholder="Select..." width="10rem" class="customInput">
+                                                <ComboBox selectedKey="{onBehalfOfId}" items="{path: '/resources', templateShareable: true}" enabled="{= ${/auth/canManageTickets} }" change="onTicketOnBehalfOfChange" placeholder="Select..." width="100%" class="customInput ticketOnBehalfCombo">
                                                     <core:Item key="{id}" text="{name}" />
                                                 </ComboBox>
-                                                <Button icon="sap-icon://delete" type="Transparent" press="onDeleteTicket" tooltip="Delete Ticket" class="actionDelete" />
+                                                <HBox justifyContent="Center" alignItems="Center" wrap="Wrap" class="timesheetActionGroup">
+                                                    <Button icon="sap-icon://edit" tooltip="Update Work / Log Hours" press="onTicketUpdateWork" type="Transparent" class="sapUiTinyMarginEnd" />
+                                                    <Button icon="sap-icon://begin" tooltip="Start Timer" press="onTicketStart" type="Accept" enabled="{canStartTimer}" class="sapUiTinyMarginEnd" />
+                                                    <Button icon="sap-icon://pause" tooltip="Pause Timer" press="onTicketPause" type="Attention" enabled="{canPauseTimer}" class="sapUiTinyMarginEnd" />
+                                                    <Button icon="sap-icon://stop" tooltip="Stop &amp; Log Work" press="onTicketStop" type="Reject" enabled="{canStopTimer}" class="sapUiTinyMarginEnd" />
+                                                    <Button icon="sap-icon://delete" type="Transparent" press="onDeleteTicket" visible="{= ${/auth/canManageTickets} }" tooltip="Delete Ticket" class="actionBtnDelete" />
+                                                </HBox>
                                             </cells>
                                         </ColumnListItem>
                                     </items>
@@ -834,12 +873,290 @@
                             </VBox>
 
                             <!-- Empty State -->
-                            <VBox visible="{= ${/tickets}.length === 0 }" class="kpiCard" style="background-color: #f9fafb; padding: 2rem; align-items: center; justify-content: center; min-height: 200px;">
+                            <VBox visible="{= ${/ticketsForDisplay}.length === 0 }" class="kpiCard emptyStateCard">
                                 <core:Icon src="sap-icon://sys-monitor" size="3rem" color="#d1d5db" class="sapUiSmallMarginBottom" />
-                                <Text text="No tickets allocated yet." class="boldText" />
-                                <Text text="Click '+ Add Ticket' or 'Import' to add tickets." class="lightText textXs sapUiTinyMarginTop" />
+                                <Text text="No tickets match the current selection." class="boldText" />
+                                <Text text="Click '+ Add Ticket', 'Import', or adjust filters." class="lightText textXs sapUiTinyMarginTop" />
                             </VBox>
 
+                        </VBox>
+                    </IconTabFilter>
+
+                    <!-- Workstreams 4 & 5: Weekly Mon-Sun Grid, Copy Week, Validations, Submit/Recall & Unlocks -->
+                    <IconTabFilter text="Weekly Timesheet" key="weekly_timesheet" icon="sap-icon://calendar" visible="{= ${/auth/isConsultant} || ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isHead} }">
+                        <core:Fragment fragmentName="projectmanagement.view.fragments.WeeklyTimesheet" type="XML" />
+                    </IconTabFilter>
+
+                    <!-- Workstreams 5 & 8: 2-Level Approvals Inbox, PM Billable Release & PMO Invoicing, Period Locks -->
+                    <IconTabFilter
+                        text="{= 'Approvals &amp; Billing' + (${/approvals/pendingCount} > 0 ? ' (' + ${/approvals/pendingCount} + ')' : '') }"
+                        key="approvals"
+                        icon="sap-icon://approvals"
+                        visible="{= ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isFinance} || ${/auth/isHead} }">
+                        <core:Fragment fragmentName="projectmanagement.view.fragments.ApprovalsBilling" type="XML" />
+                    </IconTabFilter>
+
+                    <!-- Workstreams 6, 7, 8, 9: Dashboards, Reports 1-5, KPIs 1-16, Defaulters & Notifications -->
+                    <IconTabFilter text="Dashboards, Reports &amp; KPIs" key="insights" icon="sap-icon://business-objects-experience">
+                        <core:Fragment fragmentName="projectmanagement.view.fragments.InsightsWorkspace" type="XML" />
+                    </IconTabFilter>
+
+                    <!-- Admin, Master Data, User Roles & Audit Log Tab (Head / PMO) -->
+                    <IconTabFilter text="Governance &amp; Admin" key="governance" icon="sap-icon://key-user-settings" visible="{= ${/auth/canViewAdmin} }">
+                        <VBox class="tableWrapper">
+                            <IconTabBar class="innerProjectionsTabs" headerBackgroundDesign="Transparent" headerMode="Inline">
+                                <items>
+
+                                    <IconTabFilter text="Master Data (Depts, Customers, Shifts, Rates)" icon="sap-icon://database">
+                                        <VBox class="sapUiSmallMarginTop">
+                                            <HBox wrap="Wrap" class="kpiContainer">
+                                                <!-- Departments -->
+                                                <Panel headerText="Departments" backgroundDesign="Solid" class="customPanel kpiCard">
+                                                    <Table items="{/departments}" class="customTable">
+                                                        <columns>
+                                                            <Column><Text text="ID" class="colText" /></Column>
+                                                            <Column><Text text="Department Name" class="colText" /></Column>
+                                                            <Column><Text text="Cost Center" class="colText" /></Column>
+                                                            <Column hAlign="End"><Text text="Transfer Rate" class="colText" /></Column>
+                                                        </columns>
+                                                        <items>
+                                                            <ColumnListItem>
+                                                                <cells>
+                                                                    <Text text="{ID}" class="boldText" />
+                                                                    <Text text="{name}" />
+                                                                    <Text text="{costCenter}" class="lightText textXs" />
+                                                                    <Text text="{path: 'internalTransferRate', formatter: '.formatCurrency'}/hr" class="customBlueText" />
+                                                                </cells>
+                                                            </ColumnListItem>
+                                                        </items>
+                                                    </Table>
+                                                </Panel>
+
+                                                <!-- Customers -->
+                                                <Panel headerText="Customers" backgroundDesign="Solid" class="customPanel kpiCard">
+                                                    <Table items="{/customers}" class="customTable">
+                                                        <columns>
+                                                            <Column><Text text="ID" class="colText" /></Column>
+                                                            <Column><Text text="Customer" class="colText" /></Column>
+                                                            <Column><Text text="Contract / PO" class="colText" /></Column>
+                                                            <Column><Text text="Country" class="colText" /></Column>
+                                                        </columns>
+                                                        <items>
+                                                            <ColumnListItem>
+                                                                <cells>
+                                                                    <Text text="{ID}" class="boldText" />
+                                                                    <Text text="{name}" />
+                                                                    <Text text="{contractRef} / {poNumber}" class="lightText textXs" />
+                                                                    <Text text="{country}" class="lightText textXs" />
+                                                                </cells>
+                                                            </ColumnListItem>
+                                                        </items>
+                                                    </Table>
+                                                </Panel>
+                                            </HBox>
+
+                                            <HBox wrap="Wrap" class="kpiContainer sapUiSmallMarginTop">
+                                                <!-- Shifts Master -->
+                                                <Panel headerText="Business Shift Master" backgroundDesign="Solid" class="customPanel kpiCard">
+                                                    <Table items="{/shifts}" class="customTable">
+                                                        <columns>
+                                                            <Column><Text text="Code" class="colText" /></Column>
+                                                            <Column><Text text="Shift Name" class="colText" /></Column>
+                                                            <Column><Text text="Hours" class="colText" /></Column>
+                                                            <Column><Text text="TZ / Midnight" class="colText" /></Column>
+                                                        </columns>
+                                                        <items>
+                                                            <ColumnListItem>
+                                                                <cells>
+                                                                    <Text text="{code}" class="boldText" />
+                                                                    <Text text="{name}" class="textXs" />
+                                                                    <Text text="{startTime} - {endTime} ({standardHoursPerDay}h)" class="lightText textXs" />
+                                                                    <Text text="{timeZone}{= ${crossesMidnight} ? ' (Crosses Midnight)' : '' }" class="lightText textXs" />
+                                                                </cells>
+                                                            </ColumnListItem>
+                                                        </items>
+                                                    </Table>
+                                                </Panel>
+
+                                                <!-- Rate Cards -->
+                                                <Panel headerText="Rate Cards" backgroundDesign="Solid" class="customPanel kpiCard">
+                                                    <Table items="{/rateCards}" class="customTable">
+                                                        <columns>
+                                                            <Column><Text text="Rate Card" class="colText" /></Column>
+                                                            <Column><Text text="Type" class="colText" /></Column>
+                                                            <Column><Text text="Grade / Role" class="colText" /></Column>
+                                                            <Column hAlign="End"><Text text="Rate" class="colText" /></Column>
+                                                        </columns>
+                                                        <items>
+                                                            <ColumnListItem>
+                                                                <cells>
+                                                                    <Text text="{name}" class="boldText textXs" />
+                                                                    <Text text="{rateType}" class="lightText textXs" />
+                                                                    <Text text="{grade} {role}" class="lightText textXs" />
+                                                                    <Text text="{path: 'hourlyRate', formatter: '.formatCurrency'}/hr" class="customBlueText" />
+                                                                </cells>
+                                                            </ColumnListItem>
+                                                        </items>
+                                                    </Table>
+                                                </Panel>
+                                            </HBox>
+                                        </VBox>
+                                    </IconTabFilter>
+
+                                    <IconTabFilter text="User Roles (5 Roles)" icon="sap-icon://role" visible="{= ${/auth/isHead} }">
+                                        <VBox class="sapUiSmallMarginTop">
+                                            <VBox class="scopeSectionCard">
+                                                <Text text="Assign Role to User" class="scopeSectionTitle" />
+                                                <HBox class="dialogThreeColRow" alignItems="End">
+                                                    <VBox width="100%">
+                                                        <Label text="User ID / Username" class="customLabel" />
+                                                        <Input value="{/newUserRole/userId}" placeholder="e.g. john.doe" width="100%" class="customInput" />
+                                                    </VBox>
+                                                    <VBox width="100%">
+                                                        <Label text="Role" class="customLabel" />
+                                                        <Select selectedKey="{/newUserRole/roleName}" width="100%" class="forceWhiteSelect">
+                                                            <core:Item key="Consultant" text="Consultant" />
+                                                            <core:Item key="ProjectManager" text="Project Manager" />
+                                                            <core:Item key="ModuleManager" text="Module Manager" />
+                                                            <core:Item key="PMOFinance" text="PMO" />
+                                                            <core:Item key="ResourceDeptManager" text="Head (Resource / Dept Manager)" />
+                                                        </Select>
+                                                    </VBox>
+                                                    <VBox width="100%">
+                                                        <Label text="Linked Resource" class="customLabel" />
+                                                        <HBox alignItems="Center">
+                                                            <Select selectedKey="{/newUserRole/resourceId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect sapUiTinyMarginEnd">
+                                                                <core:Item key="{id}" text="{name}" />
+                                                            </Select>
+                                                            <Button text="Assign" press="onAssignUserRole" class="customPrimaryBtn" />
+                                                        </HBox>
+                                                    </VBox>
+                                                </HBox>
+                                            </VBox>
+
+                                            <Table items="{/userRoles}" class="customTable">
+                                                <columns>
+                                                    <Column><Text text="User ID" class="colText" /></Column>
+                                                    <Column><Text text="Display Name" class="colText" /></Column>
+                                                    <Column><Text text="Role" class="colText" /></Column>
+                                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Linked Resource" class="colText" /></Column>
+                                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Department" class="colText" /></Column>
+                                                    <Column width="4rem" hAlign="Center"><Text text="" class="colText" /></Column>
+                                                </columns>
+                                                <items>
+                                                    <ColumnListItem>
+                                                        <cells>
+                                                            <Text text="{userId}" class="boldText" />
+                                                            <Text text="{displayName}" class="lightText" />
+                                                            <ObjectStatus text="{roleName}" state="Information" inverted="true" />
+                                                            <Text text="{resource_ID}" class="lightText" />
+                                                            <Text text="{department_ID}" class="lightText" />
+                                                            <Button icon="sap-icon://delete" type="Transparent" press="onDeleteUserRole" tooltip="Revoke role" class="actionBtnDelete" />
+                                                        </cells>
+                                                    </ColumnListItem>
+                                                </items>
+                                            </Table>
+                                        </VBox>
+                                    </IconTabFilter>
+
+                                    <IconTabFilter text="Audit Log" icon="sap-icon://history" visible="{= ${/auth/canViewAudit} }">
+                                        <VBox class="sapUiSmallMarginTop">
+                                            <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiSmallMarginBottom" wrap="Wrap">
+                                                <Title text="Immutable Change &amp; Governance Audit Trail" class="tableTitle" />
+                                                <Button text="Refresh Audit Log" icon="sap-icon://refresh" press="onRefreshAuditLogs" class="lightBlueBtn" />
+                                            </HBox>
+                                            <Table items="{/auditLogs}" class="customTable" noDataText="No audit log entries recorded yet.">
+                                                <columns>
+                                                    <Column width="9rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Timestamp" class="colText" /></Column>
+                                                    <Column width="8rem"><Text text="User" class="colText" /></Column>
+                                                    <Column width="7rem"><Text text="Entity" class="colText" /></Column>
+                                                    <Column width="5.5rem"><Text text="Action" class="colText" /></Column>
+                                                    <Column width="7rem" demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Field" class="colText" /></Column>
+                                                    <Column demandPopin="true" minScreenWidth="Desktop" popinDisplay="Block"><Text text="Old Value" class="colText" /></Column>
+                                                    <Column demandPopin="true" minScreenWidth="Phone" popinDisplay="Block"><Text text="New Value / Reason" class="colText" /></Column>
+                                                </columns>
+                                                <items>
+                                                    <ColumnListItem>
+                                                        <cells>
+                                                            <Text text="{changedAtDisplay}" class="lightText textXs" />
+                                                            <Text text="{changedByName}" class="boldText textXs" />
+                                                            <Text text="{entityName} ({entityKey})" class="lightText textXs" />
+                                                            <ObjectStatus text="{action}" state="{= ${action} === 'DELETE' ? 'Error' : (${action} === 'CREATE' || ${action} === 'APPROVE' ? 'Success' : 'Information') }" />
+                                                            <Text text="{fieldName}" class="lightText textXs" />
+                                                            <Text text="{oldValue}" class="lightText textXs" />
+                                                            <VBox>
+                                                                <Text text="{newValue}" class="boldText textXs" />
+                                                                <Text text="{reason}" visible="{= !!${reason} }" class="lightText textXs" />
+                                                            </VBox>
+                                                        </cells>
+                                                    </ColumnListItem>
+                                                </items>
+                                            </Table>
+                                        </VBox>
+                                    </IconTabFilter>
+
+                                    <IconTabFilter text="System Config &amp; Integrations" icon="sap-icon://synchronize" visible="{= ${/auth/isHead} || ${/auth/isFinance} }">
+                                        <VBox class="sapUiSmallMarginTop">
+                                            <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" class="sapUiSmallMarginBottom">
+                                                <Title text="Enterprise Configuration &amp; External Connectors (Workstreams 6 &amp; 11)" class="tableTitle" />
+                                                <HBox wrap="Wrap" class="toolbarBtnPair">
+                                                    <Button text="Sync HR Leaves" icon="sap-icon://employee" press="onRunIntegrationSync" class="lightBlueBtn">
+                                                        <customData><core:CustomData key="syncType" value="HR" /></customData>
+                                                    </Button>
+                                                    <Button text="Sync ITSM Tickets" icon="sap-icon://it-system" press="onRunIntegrationSync" class="lightBlueBtn">
+                                                        <customData><core:CustomData key="syncType" value="ITSM" /></customData>
+                                                    </Button>
+                                                    <Button text="Sync Finance ERP" icon="sap-icon://money-bills" press="onRunIntegrationSync" class="customOutlineBtn">
+                                                        <customData><core:CustomData key="syncType" value="FINANCE" /></customData>
+                                                    </Button>
+                                                </HBox>
+                                            </HBox>
+                                            <Table items="{/adminConfigs}" class="customTable sapUiSmallMarginBottom">
+                                                <columns>
+                                                    <Column width="12rem"><Text text="Config Key" class="colText" /></Column>
+                                                    <Column width="7rem"><Text text="Category" class="colText" /></Column>
+                                                    <Column width="10rem"><Text text="Value" class="colText" /></Column>
+                                                    <Column><Text text="Description" class="colText" /></Column>
+                                                    <Column width="6rem" hAlign="Center"><Text text="Save" class="colText" /></Column>
+                                                </columns>
+                                                <items>
+                                                    <ColumnListItem>
+                                                        <cells>
+                                                            <Text text="{configKey}" class="boldText textXs" />
+                                                            <ObjectStatus text="{category}" state="Information" />
+                                                            <Input value="{value}" width="100%" class="customInput" />
+                                                            <Text text="{description}" class="lightText textXs" />
+                                                            <Button text="Save" press="onSaveAdminConfigValue" class="lightBlueBtn" />
+                                                        </cells>
+                                                    </ColumnListItem>
+                                                </items>
+                                            </Table>
+                                            <Title text="Integration Execution Log" class="tableTitle sapUiSmallMarginBottom" />
+                                            <Table items="{/integrationSyncLogs}" class="customTable" noDataText="No integration sync runs recorded yet.">
+                                                <columns>
+                                                    <Column><Text text="System / Direction" class="colText" /></Column>
+                                                    <Column><Text text="Entity" class="colText" /></Column>
+                                                    <Column hAlign="End"><Text text="Records" class="colText" /></Column>
+                                                    <Column><Text text="Summary" class="colText" /></Column>
+                                                    <Column><Text text="Status" class="colText" /></Column>
+                                                </columns>
+                                                <items>
+                                                    <ColumnListItem>
+                                                        <cells>
+                                                            <Text text="{systemName} ({direction})" class="boldText textXs" />
+                                                            <Text text="{entityType}" class="lightText textXs" />
+                                                            <Text text="{recordCount}" class="boldText textXs" />
+                                                            <Text text="{payloadSummary}" class="lightText textXs" />
+                                                            <ObjectStatus text="{status}" state="{= ${status} === 'Success' ? 'Success' : 'Error' }" inverted="true" />
+                                                        </cells>
+                                                    </ColumnListItem>
+                                                </items>
+                                            </Table>
+                                        </VBox>
+                                    </IconTabFilter>
+
+                                </items>
+                            </IconTabBar>
                         </VBox>
                     </IconTabFilter>
 
