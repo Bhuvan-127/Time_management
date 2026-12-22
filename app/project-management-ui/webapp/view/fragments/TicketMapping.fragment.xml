@@ -8,11 +8,19 @@
                 <Text text="Match each ticket field to a column from the sample file. This mapping will be used whenever tickets are imported for this project." class="lightText sapUiSmallMarginBottom" />
 
                 <HBox justifyContent="SpaceBetween" alignItems="Center" class="dialogContextCard" wrap="Wrap">
-                    <VBox>
+                    <VBox width="100%">
                         <Text text="Sample File: {/ticketMappingDialog/fileName}" class="boldText textXs" />
                         <Text text="{/ticketMappingDialog/headerCount} columns detected" class="lightText textXs" />
+                        <HBox alignItems="End" class="sapUiTinyMarginTop" wrap="Wrap">
+                            <VBox width="14rem" visible="{= ${/ticketMappingDialog/sheets}.length > 1 }">
+                                <Label text="Worksheet Tab" class="customLabel" />
+                                <Select selectedKey="{/ticketMappingDialog/selectedSheetName}" items="{path: '/ticketMappingDialog/sheetOptions', templateShareable: true}" change="onTicketMappingSheetChange" forceSelection="true" width="100%" class="forceWhiteSelect">
+                                    <core:Item key="{key}" text="{text}" />
+                                </Select>
+                            </VBox>
+                            <Button text="Auto-Match" press="onAutoMatchTicketMapping" class="lightBlueBtn sapUiTinyMarginBegin" tooltip="Match headers automatically where possible" />
+                        </HBox>
                     </VBox>
-                    <Button text="Auto-Match" press="onAutoMatchTicketMapping" class="lightBlueBtn" tooltip="Match headers automatically where possible" />
                 </HBox>
 
                 <HBox class="dialogFieldRow">

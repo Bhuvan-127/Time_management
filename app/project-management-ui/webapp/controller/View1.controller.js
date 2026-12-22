@@ -257,7 +257,7 @@ sap.ui.define([
                     clientBusinessShift: "",
                     onCallSupport: false,
                     onCallNotes: "",
-                    ticketMapping: { fileName: "", sampleHeaders: [], mapping: createEmptyTicketMappingFields() },
+                    ticketMapping: { fileName: "", sheetName: "", sampleHeaders: [], mapping: createEmptyTicketMappingFields() },
                     ticketMappingConfigured: false,
                     ticketMappingPreviewItems: [],
                     ticketMappingSummaryText: ""
@@ -269,6 +269,11 @@ sap.ui.define([
                     headerCount: 0,
                     sampleHeaders: [],
                     headerOptions: [],
+                    sheets: [],
+                    sheetOptions: [],
+                    selectedSheetName: "",
+                    activeSheetName: "",
+                    sheetMappings: {},
                     mapping: createEmptyTicketMappingFields()
                 },
                 ticketImportDialog: {
@@ -1403,6 +1408,7 @@ sap.ui.define([
         _parseTicketMapping: function (vRaw) {
             const empty = {
                 fileName: "",
+                sheetName: "",
                 sampleHeaders: [],
                 mapping: createEmptyTicketMappingFields()
             };
@@ -1427,6 +1433,7 @@ sap.ui.define([
                 : [];
             return {
                 fileName: obj.fileName ? String(obj.fileName) : "",
+                sheetName: obj.sheetName ? String(obj.sheetName) : "",
                 sampleHeaders: sampleHeaders,
                 mapping: mapping
             };
@@ -1958,13 +1965,15 @@ sap.ui.define([
                 MessageToast.show("Please upload a sample Excel or CSV file first.");
                 return;
             }
-            this._openTicketMappingDialog(oCurrent.fileName || "Saved Sample", oCurrent.sampleHeaders, oCurrent.mapping, "project", "");
+            this._openTicketMappingDialog(oCurrent.fileName || "Saved Sample", oCurrent.sampleHeaders, oCurrent.mapping, "project", "", [], oCurrent.sheetName);
         },
 
         _loadSampleHeadersAndOpenMapping: async function (oFile, sMode, sTargetProjectId) {
             try {
                 const oParsed = await this._extractSpreadsheetData(oFile);
-                if (!oParsed.headers || oParsed.headers.length === 0) {
+                const aSheetList = oParsed.sheets || [];
+                const aAllHeaders = aSheetList.reduce((all, sheet) => all.concat(sheet.headers || []), oParsed.headers || []);
+                if (aAllHeaders.length === 0) {
                     MessageToast.show("No column headers found in the selected file.");
                     return;
                 }
@@ -1982,40 +1991,111 @@ sap.ui.define([
                 const mInitial = createEmptyTicketMappingFields();
                 TICKET_MAPPING_FIELDS.forEach((f) => {
                     const prevHeader = oExisting.mapping[f.key];
-                    if (prevHeader && oParsed.headers.includes(prevHeader)) {
+                    if (prevHeader && aAllHeaders.includes(prevHeader)) {
                         mInitial[f.key] = prevHeader;
                     }
                 });
 
-                this._openTicketMappingDialog(oParsed.fileName, oParsed.headers, mInitial, sMode, sTargetProjectId);
+                const oInitialSheet = aSheetList.find((sheet) => sheet.name === oExisting.sheetName && sheet.headers.length > 0)
+                    || aSheetList.find((sheet) => sheet.headers.length > 0)
+                    || aSheetList[0];
+                this._openTicketMappingDialog(
+                    oParsed.fileName,
+                    (oInitialSheet && oInitialSheet.headers) || oParsed.headers,
+                    mInitial,
+                    sMode,
+                    sTargetProjectId,
+                    aSheetList,
+                    oInitialSheet && oInitialSheet.name
+                );
             } catch (e) {
                 MessageBox.error("Error reading sample file. Ensure it is a valid Excel or CSV file.");
                 console.error("Sample header read error", e);
             }
         },
 
-        _openTicketMappingDialog: function (sFileName, aHeaders, mMapping, sMode, sTargetProjectId) {
+        _openTicketMappingDialog: function (sFileName, aHeaders, mMapping, sMode, sTargetProjectId, aSheets, sSelectedSheetName) {
             const oModel = this.getView().getModel();
             const aCleanHeaders = (aHeaders || []).map((h) => String(h || "").trim()).filter(Boolean);
+            const aSheetList = Array.isArray(aSheets) && aSheets.length > 0
+                ? aSheets.map((sheet) => ({
+                    name: sheet.name,
+                    headers: (sheet.headers || []).map((h) => String(h || "").trim()).filter(Boolean),
+                    rowCount: Number(sheet.rowCount) || 0
+                }))
+                : [{ name: sSelectedSheetName || "", headers: aCleanHeaders, rowCount: 0 }];
+            const sActiveSheetName = aSheetList.some((sheet) => sheet.name === sSelectedSheetName)
+                ? sSelectedSheetName
+                : aSheetList[0].name;
+            const oActiveSheet = aSheetList.find((sheet) => sheet.name === sActiveSheetName);
+            const aActiveHeaders = oActiveSheet ? oActiveSheet.headers : aCleanHeaders;
             const aHeaderOptions = [{ key: "__UNMAPPED__", text: "-- Not mapped --" }].concat(
-                aCleanHeaders.map((h) => ({ key: h, text: h }))
+                aActiveHeaders.map((h) => ({ key: h, text: h }))
             );
-            const mCopy = createEmptyTicketMappingFields();
-            TICKET_MAPPING_FIELDS.forEach((f) => {
-                const val = mMapping && mMapping[f.key] ? String(mMapping[f.key]).trim() : "";
-                mCopy[f.key] = aCleanHeaders.includes(val) ? val : "";
+            const aSheetOptions = aSheetList.map((sheet) => ({
+                key: sheet.name,
+                text: `${sheet.name} (${sheet.headers.length} cols, ${sheet.rowCount} rows)`
+            }));
+            const mSheetMappings = {};
+            aSheetList.forEach((sheet) => {
+                const mSheetMapping = createEmptyTicketMappingFields();
+                TICKET_MAPPING_FIELDS.forEach((f) => {
+                    const val = mMapping && mMapping[f.key] ? String(mMapping[f.key]).trim() : "";
+                    mSheetMapping[f.key] = sheet.headers.includes(val) ? val : "";
+                });
+                mSheetMappings["sheet:" + sheet.name] = mSheetMapping;
             });
+            const mCopy = mSheetMappings["sheet:" + sActiveSheetName] || createEmptyTicketMappingFields();
 
             oModel.setProperty("/ticketMappingDialog", {
                 mode: sMode || "project",
                 targetProjectId: sTargetProjectId || "",
                 fileName: sFileName || "Sample File",
-                headerCount: aCleanHeaders.length,
-                sampleHeaders: aCleanHeaders,
+                sheetName: sActiveSheetName,
+                headerCount: aActiveHeaders.length,
+                sampleHeaders: aActiveHeaders,
                 headerOptions: aHeaderOptions,
+                sheets: aSheetList,
+                sheetOptions: aSheetOptions,
+                selectedSheetName: sActiveSheetName,
+                activeSheetName: sActiveSheetName,
+                sheetMappings: mSheetMappings,
                 mapping: mCopy
             });
             this._openDialog("TicketMapping");
+        },
+
+        onTicketMappingSheetChange: function (oEvent) {
+            const sSheetName = oEvent.getParameter("selectedItem") && oEvent.getParameter("selectedItem").getKey();
+            if (!sSheetName) return;
+
+            const oModel = this.getView().getModel();
+            const oState = oModel.getProperty("/ticketMappingDialog") || {};
+            const sCurrentSheetName = oState.activeSheetName || oState.selectedSheetName;
+            const oNextSheet = (oState.sheets || []).find((sheet) => sheet.name === sSheetName);
+            if (!oNextSheet) return;
+
+            const mSheetMappings = Object.assign({}, oState.sheetMappings || {});
+            mSheetMappings["sheet:" + sCurrentSheetName] = Object.assign({}, oState.mapping || {});
+            const mNextMapping = Object.assign(createEmptyTicketMappingFields(), mSheetMappings["sheet:" + sSheetName] || {});
+            TICKET_MAPPING_FIELDS.forEach((field) => {
+                if (mNextMapping[field.key] && !oNextSheet.headers.includes(mNextMapping[field.key])) {
+                    mNextMapping[field.key] = "";
+                }
+            });
+            mSheetMappings["sheet:" + sSheetName] = mNextMapping;
+
+            const aHeaderOptions = [{ key: "__UNMAPPED__", text: "-- Not mapped --" }].concat(
+                oNextSheet.headers.map((header) => ({ key: header, text: header }))
+            );
+            oModel.setProperty("/ticketMappingDialog/selectedSheetName", sSheetName);
+            oModel.setProperty("/ticketMappingDialog/activeSheetName", sSheetName);
+            oModel.setProperty("/ticketMappingDialog/sheetName", sSheetName);
+            oModel.setProperty("/ticketMappingDialog/sampleHeaders", oNextSheet.headers);
+            oModel.setProperty("/ticketMappingDialog/headerCount", oNextSheet.headers.length);
+            oModel.setProperty("/ticketMappingDialog/headerOptions", aHeaderOptions);
+            oModel.setProperty("/ticketMappingDialog/sheetMappings", mSheetMappings);
+            oModel.setProperty("/ticketMappingDialog/mapping", mNextMapping);
         },
 
         onAutoMatchTicketMapping: function () {
@@ -2024,6 +2104,10 @@ sap.ui.define([
             const mCurrent = oModel.getProperty("/ticketMappingDialog/mapping") || {};
             const mMatched = this._autoMatchMappingFromHeaders(aHeaders, mCurrent);
             oModel.setProperty("/ticketMappingDialog/mapping", mMatched);
+            const mSheetMappings = Object.assign({}, oModel.getProperty("/ticketMappingDialog/sheetMappings") || {});
+            const sActiveSheetName = oModel.getProperty("/ticketMappingDialog/activeSheetName") || oModel.getProperty("/ticketMappingDialog/selectedSheetName");
+            mSheetMappings["sheet:" + sActiveSheetName] = mMatched;
+            oModel.setProperty("/ticketMappingDialog/sheetMappings", mSheetMappings);
             MessageToast.show("Matched compatible headers automatically.");
         },
 
@@ -2039,6 +2123,7 @@ sap.ui.define([
             const oDlgState = oModel.getProperty("/ticketMappingDialog") || {};
             const oSavedMapping = this._parseTicketMapping({
                 fileName: oDlgState.fileName || "",
+                sheetName: oDlgState.activeSheetName || oDlgState.selectedSheetName || "",
                 sampleHeaders: oDlgState.sampleHeaders || [],
                 mapping: oDlgState.mapping || {}
             });
@@ -6084,15 +6169,25 @@ sap.ui.define([
                         try {
                             const data = new Uint8Array(e.target.result);
                             const workbook = XLSX.read(data, { type: "array" });
-                            const firstSheetName = workbook.SheetNames[0];
-                            const worksheet = workbook.Sheets[firstSheetName];
-                            const aoa = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
-                            const headerRow = aoa.find((r) => Array.isArray(r) && r.some((c) => String(c || "").trim() !== "")) || [];
-                            const headers = headerRow
-                                .map((c) => String(c || "").trim())
-                                .filter((h, idx, arr) => h !== "" && arr.indexOf(h) === idx);
-                            const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-                            resolve({ fileName: sName, headers: headers, rows: rows || [] });
+                            let firstSheetRows = [];
+                            const sheets = workbook.SheetNames.map((sheetName, index) => {
+                                const worksheet = workbook.Sheets[sheetName];
+                                const aoa = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+                                const headerRow = aoa.find((r) => Array.isArray(r) && r.some((c) => String(c || "").trim() !== "")) || [];
+                                const headers = headerRow
+                                    .map((c) => String(c || "").trim())
+                                    .filter((h, idx, arr) => h !== "" && arr.indexOf(h) === idx);
+                                const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "" }) || [];
+                                if (index === 0) firstSheetRows = rows;
+                                return { name: sheetName, headers: headers, rowCount: rows.length };
+                            });
+                            const firstSheet = sheets[0] || { headers: [], name: "", rowCount: 0 };
+                            resolve({
+                                fileName: sName,
+                                headers: firstSheet.headers,
+                                rows: firstSheetRows,
+                                sheets: sheets
+                            });
                         } catch (error) {
                             reject(error);
                         }
@@ -6108,7 +6203,7 @@ sap.ui.define([
                     const reader = new FileReader();
                     reader.onload = (e) => {
                         const parsed = this._parseCSVHeadersAndRows(e.target.result || "");
-                        resolve({ fileName: sName, headers: parsed.headers, rows: parsed.rows });
+                        resolve({ fileName: sName, headers: parsed.headers, rows: parsed.rows, sheets: [] });
                     };
                     reader.onerror = () => reject(reader.error || new Error("CSV read failed"));
                     reader.readAsText(oFile);
