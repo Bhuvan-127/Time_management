@@ -296,6 +296,7 @@ async function getOperationalReport({ reportType, startDate, endDate, projectId,
                 projectName: (p && p.name) || 'Non-Billable / Internal',
                 moduleCode: l.module || '',
                 ticketCategory: l.ticketCategory || 'Non-Ticket',
+                ticketId: l.ticket_ID || '',
                 ticketNo: (tk && tk.ticketNo) || '',
                 ticketTitle: (tk && tk.description) || '',
                 activityType: l.activityType_code || '',
@@ -383,6 +384,11 @@ async function getOperationalReport({ reportType, startDate, endDate, projectId,
                 crTickets: g.distinctCRs.size,
                 eventTickets: g.distinctEvents.size,
                 problemTickets: g.distinctProblems.size,
+                ticketIds: Array.from(new Set([...g.distinctIncidents, ...g.distinctCRs, ...g.distinctEvents, ...g.distinctProblems])),
+                ticketNos: Array.from(new Set([...g.distinctIncidents, ...g.distinctCRs, ...g.distinctEvents, ...g.distinctProblems]))
+                    .map((tid) => (tkMap[tid] && tkMap[tid].ticketNo) || '')
+                    .filter(Boolean)
+                    .join(', '),
                 moduleSharePct: round2((g.totalHours / modTot) * 100)
             };
         });
@@ -400,6 +406,7 @@ async function getOperationalReport({ reportType, startDate, endDate, projectId,
         ).map((l) => {
             const p = projMap[l.project_ID] || {};
             const emp = resMap[l.employee_ID] || {};
+            const tk = l.ticket_ID ? tkMap[l.ticket_ID] : null;
             const rate = Number(emp.hourlyRate) || 95;
             return {
                 workLogId: l.ID,
@@ -409,6 +416,8 @@ async function getOperationalReport({ reportType, startDate, endDate, projectId,
                 employeeId: l.employee_ID,
                 employeeName: emp.name || l.employee_ID,
                 ticketCategory: l.ticketCategory || 'Non-Ticket',
+                ticketId: l.ticket_ID || '',
+                ticketNo: (tk && tk.ticketNo) || '',
                 date: l.date,
                 hours: round2(l.hours),
                 rate,
@@ -423,13 +432,18 @@ async function getOperationalReport({ reportType, startDate, endDate, projectId,
                 const p = projMap[b.project_ID] || {};
                 const cust = custMap[b.customer_ID || p.customer_ID] || {};
                 const dept = deptMap[b.owningDepartment_ID || p.owningDepartment_ID] || {};
+                const batchLogs = allLogs.filter((l) => l.billingBatchId === b.batchNumber && l.ticket_ID);
+                const derivedIds = Array.from(new Set(batchLogs.map((l) => l.ticket_ID)));
+                const derivedNos = Array.from(new Set(derivedIds.map((tid) => (tkMap[tid] && tkMap[tid].ticketNo) || '').filter(Boolean)));
                 return {
                     ...b,
                     projectName: p.name || b.project_ID,
                     customerName: cust.name || '',
                     poNumber: cust.poNumber || '',
                     contractRef: cust.contractRef || '',
-                    owningDepartmentName: dept.name || ''
+                    owningDepartmentName: dept.name || '',
+                    ticketNos: b.ticketNos || derivedNos.join(', '),
+                    ticketIdsJson: b.ticketIdsJson || JSON.stringify(derivedIds)
                 };
             });
 
@@ -454,6 +468,7 @@ async function getOperationalReport({ reportType, startDate, endDate, projectId,
         const rows = logs.map((l) => {
             const p = projMap[l.project_ID];
             const emp = resMap[l.employee_ID];
+            const tk = l.ticket_ID ? tkMap[l.ticket_ID] : null;
             const homeDeptId = l.homeDepartment_ID || emp.homeDepartment_ID;
             const ownerDeptId = p.owningDepartment_ID;
             const homeDept = deptMap[homeDeptId] || {};
@@ -484,6 +499,9 @@ async function getOperationalReport({ reportType, startDate, endDate, projectId,
                 billableHours: hrs,
                 internalTransferRate: rate,
                 chargeAmount,
+                ticketCategory: l.ticketCategory || 'Non-Ticket',
+                ticketId: l.ticket_ID || '',
+                ticketNo: (tk && tk.ticketNo) || '',
                 approvalStatus: l.approvalStatus,
                 billingBatchId: l.billingBatchId || 'Unbatched'
             };

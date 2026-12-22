@@ -407,6 +407,8 @@ describe('Workstreams 5 & 6 — Approvals, Delegations, Billing Batches, Period 
         assert.equal(rel1.status, 200);
         assert.equal(rel1.json.status, 'Released');
         assert.equal(Number(rel1.json.totalHours), 44.5);
+        assert.ok(rel1.json.ticketNos && rel1.json.ticketNos.includes('PRB10458'));
+        assert.ok(rel1.json.ticketIdsJson && rel1.json.ticketIdsJson.includes('80000000-0000-4000-8000-000000000002'));
 
         // Reverse Batch -> reverts WorkLogs back to Approved
         const rev1 = await reqAs(app, 'project_manager', 'POST', '/browse/reverseBillingBatch', {

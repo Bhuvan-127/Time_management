@@ -177,6 +177,7 @@ describe('Workstreams 7, 8, 9 & 11 — Dashboards, Reports 1-5, KPIs 1-16, Expor
         const rep1 = JSON.parse(r1.json.value);
         assert.ok(rep1.rows.length >= 3);
         assert.ok(rep1.rows.every((r) => r.employeeId === 'R001'));
+        assert.ok(rep1.rows.some((r) => r.ticketId && r.ticketNo));
 
         // REPORT_2: Pivot / Cross-Tab by Project, Module, User & 4 Ticket Categories
         const r2 = await reqAs(app, 'dept_manager', 'GET', "/browse/getOperationalReport(reportType='REPORT_2',startDate=2026-01-01,endDate=2026-12-31,projectId='P001',departmentId='__ALL__',moduleCode='__ALL__',employeeId='__ALL__',ticketCategory='__ALL__',budgetVersionId='',includePending=false)");
@@ -186,12 +187,15 @@ describe('Workstreams 7, 8, 9 & 11 — Dashboards, Reports 1-5, KPIs 1-16, Expor
         assert.equal(abapR001.problemHours, 36.5);
         assert.equal(abapR001.incidentHours, 0);
         assert.equal(abapR001.moduleSharePct, 100);
+        assert.ok(Array.isArray(abapR001.ticketIds) && abapR001.ticketIds.length === 1);
+        assert.equal(abapR001.ticketNos, 'PRB10458');
 
         // REPORT_3: PM Release & PMO Invoicing Report
         const r3 = await reqAs(app, 'pmo_finance', 'GET', "/browse/getOperationalReport(reportType='REPORT_3',startDate=2026-01-01,endDate=2026-12-31,projectId='__ALL__',departmentId='__ALL__',moduleCode='__ALL__',employeeId='__ALL__',ticketCategory='__ALL__',budgetVersionId='',includePending=false)");
         const rep3 = JSON.parse(r3.json.value);
         assert.ok(rep3.rows.length >= 2, 'Should list BillingBatches');
         assert.equal(rep3.readyToRelease.length, 3, '003, 004, 007 are Approved & unreleased');
+        assert.ok(rep3.readyToRelease.every((l) => l.ticketId && l.ticketNo), 'Ticket-linked ready lines include ticketId and ticketNo');
 
         // REPORT_4: IDB Inter-Departmental Billable Settlement (excludes same-department rows; includes R001 DEPT_BTP -> P001 DEPT_DEL)
         const r4 = await reqAs(app, 'pmo_finance', 'GET', "/browse/getOperationalReport(reportType='REPORT_4',startDate=2026-01-01,endDate=2026-12-31,projectId='__ALL__',departmentId='__ALL__',moduleCode='__ALL__',employeeId='__ALL__',ticketCategory='__ALL__',budgetVersionId='',includePending=false)");
@@ -203,6 +207,8 @@ describe('Workstreams 7, 8, 9 & 11 — Dashboards, Reports 1-5, KPIs 1-16, Expor
         assert.equal(rep4.rows[0].billableHours, 36.5);
         assert.equal(rep4.rows[0].internalTransferRate, 70);
         assert.equal(rep4.rows[0].chargeAmount, 2555);
+        assert.ok(rep4.rows[0].ticketId);
+        assert.equal(rep4.rows[0].ticketNo, 'PRB10458');
         const btpNet = rep4.matrixSummary.find((m) => m.departmentId === 'DEPT_BTP');
         const delNet = rep4.matrixSummary.find((m) => m.departmentId === 'DEPT_DEL');
         assert.equal(btpNet.netCharge, 2555);

@@ -212,15 +212,21 @@ cds.once('served', () => {
             );
             const hasWorkLogs = await db.run("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projectmanagement_WorkLogs'");
             const hasTickets = await db.run("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projectmanagement_Tickets'");
+            const hasApprovalTasks = await db.run("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projectmanagement_ApprovalTasks'");
+            const hasBillingBatches = await db.run("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projectmanagement_BillingBatches'");
             const hasUserRoles = await db.run("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projectmanagement_UserRoles'");
             let hasNewCols = false;
             let hasValidRolesOnly = false;
             let hasCurrentSeedDates = false;
-            if (hasWorkLogs && hasWorkLogs.length > 0 && hasTickets && hasTickets.length > 0) {
+            if (hasWorkLogs && hasWorkLogs.length > 0 && hasTickets && hasTickets.length > 0 && hasApprovalTasks && hasApprovalTasks.length > 0 && hasBillingBatches && hasBillingBatches.length > 0) {
                 const wlCols = await db.run("PRAGMA table_info('projectmanagement_WorkLogs')");
                 const tkCols = await db.run("PRAGMA table_info('projectmanagement_Tickets')");
+                const atCols = await db.run("PRAGMA table_info('projectmanagement_ApprovalTasks')");
+                const bbCols = await db.run("PRAGMA table_info('projectmanagement_BillingBatches')");
                 hasNewCols = Array.isArray(wlCols) && wlCols.some((c) => c.name === 'activityType_code')
-                    && Array.isArray(tkCols) && tkCols.some((c) => c.name === 'timerStartedAt');
+                    && Array.isArray(tkCols) && tkCols.some((c) => c.name === 'timerStartedAt')
+                    && Array.isArray(atCols) && atCols.some((c) => c.name === 'ticket_ID')
+                    && Array.isArray(bbCols) && bbCols.some((c) => c.name === 'ticketNos');
             }
             if (hasUserRoles && hasUserRoles.length > 0) {
                 const legacyRoles = await db.run(

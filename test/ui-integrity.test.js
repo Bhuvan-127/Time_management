@@ -140,6 +140,17 @@ describe('UI Views, Bindings, and Responsive CSS Integrity', () => {
             'utf8'
         );
         assert.ok(logWorkXml.includes('<core:Item key="Completed" text="Completed" />'));
+        const approvalsXml = fs.readFileSync(
+            path.join(WEBAPP_DIR, 'view/fragments/ApprovalsBilling.fragment.xml'),
+            'utf8'
+        );
+        assert.ok(approvalsXml.includes('Ticket #'));
+        assert.ok(approvalsXml.includes("{= ${ticketNo} || '—' }"));
+        const insightsXml = fs.readFileSync(
+            path.join(WEBAPP_DIR, 'view/fragments/InsightsWorkspace.fragment.xml'),
+            'utf8'
+        );
+        assert.ok(insightsXml.includes("${ticketNo} ? ' • ' + ${ticketNo} : ''"));
     });
 
     it('removes localStorage dependencies, missing helpers, and external SheetJS CDN from View1.controller.js', () => {

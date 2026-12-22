@@ -166,7 +166,7 @@
                                         <Text text="{= ${projectName} || ${month} || ${date} || '-' }" class="boldText textXs" />
                                         <Text text="{= ${moduleCode} || ${batchNumber} || ${customerName} || ${owningDepartmentName} || '-' }" class="lightText textXs" />
                                         <Text text="{= ${employeeName} || ${status} || ${health} || '-' }" class="lightText textXs" />
-                                        <Text text="{= ${ticketCategory} ? ${ticketCategory} : ('INC:' + (${incidentHours}||0) + ' CR:' + (${crHours}||0) + ' EVT:' + (${eventHours}||0) + ' PRB:' + (${problemHours}||0) + ' NT:' + (${nonTicketHours}||0)) }" class="lightText textXs" />
+                                        <Text text="{= ${ticketCategory} ? (${ticketCategory} + (${ticketNo} ? ' • ' + ${ticketNo} : '')) : ('INC:' + (${incidentHours}||0) + ' CR:' + (${crHours}||0) + ' EVT:' + (${eventHours}||0) + ' PRB:' + (${problemHours}||0) + ' NT:' + (${nonTicketHours}||0)) }" class="lightText textXs" />
                                         <Text text="{= (${totalHours} || ${hours} || ${billableHours} || ${actualHours} || 0) + 'h' + (${chargeAmount} ? ' • $' + ${chargeAmount} : '') + (${totalAmount} ? ' • $' + ${totalAmount} : '') + (${consumedPct} !== undefined ? ' (' + ${consumedPct} + '%)' : '') }" class="boldText customBlueText textXs" />
                                     </cells>
                                 </ColumnListItem>

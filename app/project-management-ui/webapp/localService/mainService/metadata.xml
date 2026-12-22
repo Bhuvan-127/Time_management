@@ -105,6 +105,7 @@
         <EntitySet Name="ApprovalTasks" EntityType="ProjectManagerService.ApprovalTasks">
           <NavigationPropertyBinding Path="timesheet" Target="Timesheets"/>
           <NavigationPropertyBinding Path="workLog" Target="WorkLogs"/>
+          <NavigationPropertyBinding Path="ticket" Target="Tickets"/>
           <NavigationPropertyBinding Path="project" Target="Projects"/>
           <NavigationPropertyBinding Path="employee" Target="Resources"/>
           <NavigationPropertyBinding Path="approver" Target="Resources"/>
@@ -655,6 +656,10 @@
           <ReferentialConstraint Property="workLog_ID" ReferencedProperty="ID"/>
         </NavigationProperty>
         <Property Name="workLog_ID" Type="Edm.Guid"/>
+        <NavigationProperty Name="ticket" Type="ProjectManagerService.Tickets">
+          <ReferentialConstraint Property="ticket_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="ticket_ID" Type="Edm.Guid"/>
         <NavigationProperty Name="project" Type="ProjectManagerService.Projects">
           <ReferentialConstraint Property="project_ID" ReferencedProperty="ID"/>
         </NavigationProperty>
@@ -770,6 +775,8 @@
         <Property Name="releasedAt" Type="Edm.DateTimeOffset" Precision="7"/>
         <Property Name="invoiceNumber" Type="Edm.String" MaxLength="60"/>
         <Property Name="invoiceDate" Type="Edm.Date"/>
+        <Property Name="ticketNos" Type="Edm.String" MaxLength="500"/>
+        <Property Name="ticketIdsJson" Type="Edm.String"/>
         <Property Name="returnReason" Type="Edm.String" MaxLength="500"/>
         <Property Name="overrideReason" Type="Edm.String" MaxLength="500"/>
       </EntityType>

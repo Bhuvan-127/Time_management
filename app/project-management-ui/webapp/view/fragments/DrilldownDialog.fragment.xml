@@ -21,7 +21,7 @@
                                 <Text text="{projectName} • {moduleCode}" class="lightText textXs" />
                                 <Text text="{ticketNo} ({ticketCategory})" class="lightText textXs" />
                                 <Text text="{hours}h" class="boldText textXs" />
-                                <ObjectStatus text="{approvalStatus}" state="{= ${approvalStatus} === 'Invoiced' || ${approvalStatus} === 'PM approved' ? 'Success' : 'Information' }" />
+                                <ObjectStatus text="{approvalStatus}" state="{= ${approvalStatus} === 'Invoiced' || ${approvalStatus} === 'Released for billing' || ${approvalStatus} === 'Approved' ? 'Success' : 'Information' }" />
                             </cells>
                         </ColumnListItem>
                     </items>

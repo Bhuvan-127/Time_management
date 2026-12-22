@@ -67,7 +67,7 @@
                                             <Text text="{moduleCode}" class="lightText textXs" />
                                         </VBox>
                                         <VBox>
-                                            <Text text="{ticketCategory} {ticketNo}" class="boldText textXs" />
+                                            <Text text="{= ${ticketCategory} + (${ticketNo} ? ' • ' + ${ticketNo} : '') }" class="boldText textXs" />
                                             <Text text="{description}" class="lightText textXs" />
                                         </VBox>
                                         <Text text="{hours}h / {expectedHours}h" class="boldText customBlueText" />
@@ -115,6 +115,7 @@
                                     <Column><Text text="Project / Module" class="colText" /></Column>
                                     <Column><Text text="Employee" class="colText" /></Column>
                                     <Column><Text text="Category" class="colText" /></Column>
+                                    <Column><Text text="Ticket #" class="colText" /></Column>
                                     <Column hAlign="End"><Text text="Hours" class="colText" /></Column>
                                     <Column hAlign="End"><Text text="Amount" class="colText" /></Column>
                                 </columns>
@@ -124,6 +125,7 @@
                                             <Text text="{projectName} ({moduleCode})" class="boldText textXs" />
                                             <Text text="{employeeName}" class="lightText textXs" />
                                             <Text text="{ticketCategory}" class="lightText textXs" />
+                                            <Text text="{= ${ticketNo} || '—' }" class="boldText customBlueText textXs" />
                                             <Text text="{hours}h" class="boldText textXs" />
                                             <Text text="{amount} {currency}" class="customBlueText textXs" />
                                         </cells>
@@ -147,7 +149,10 @@
                                         <cells>
                                             <Text text="{batchNumber}" class="boldText textXs" />
                                             <Text text="{customerName} ({poNumber})" class="lightText textXs" />
-                                            <Text text="{projectName}" class="boldText textXs" />
+                                            <VBox>
+                                                <Text text="{projectName}" class="boldText textXs" />
+                                                <Text text="Tickets: {ticketNos}" visible="{= !!${ticketNos} }" class="lightText textXs" />
+                                            </VBox>
                                             <Text text="{totalHours}h • {totalAmount} {currency}" class="customBlueText textXs" />
                                             <VBox>
                                                 <ObjectStatus text="{status}" state="{= ${status} === 'Invoiced' ? 'Success' : (${status} === 'Returned to PM' ? 'Error' : 'Information') }" />

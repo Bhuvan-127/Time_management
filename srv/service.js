@@ -1023,6 +1023,8 @@ module.exports = cds.service.impl(async function () {
         if (!id) return;
         req._prevTicket = await SELECT.one.from(Tickets).where({ ID: id });
         await UPDATE(WorkLogs).set({ ticket_ID: null }).where({ ticket_ID: id });
+        await UPDATE(ApprovalTasks).set({ ticket_ID: null }).where({ ticket_ID: id });
+        await DELETE.from(FavoriteTickets).where({ ticket_ID: id });
     });
 
     this.after('DELETE', Tickets, async (_data, req) => {

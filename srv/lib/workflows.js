@@ -598,6 +598,7 @@ async function submitTimesheet({ timesheetId, employeeId, weekStartDate, referen
             ID: crypto.randomUUID(),
             timesheet_ID: tsId,
             workLog_ID: log.ID,
+            ticket_ID: log.ticket_ID || null,
             project_ID: log.project_ID || null,
             moduleCode: log.module || '',
             employee_ID: targetEmpId,
@@ -722,7 +723,8 @@ async function getApproverInbox({ projectId, moduleCode, category, employeeId, s
         if (projectId && projectId !== '__ALL__' && (t.project_ID || '') !== projectId) continue;
         if (moduleCode && moduleCode !== '__ALL__' && (t.moduleCode || '') !== moduleCode) continue;
         if (employeeId && employeeId !== '__ALL__' && (t.employee_ID || '') !== employeeId) continue;
-        const tk = wl.ticket_ID ? tkMap[wl.ticket_ID] : null;
+        const ticketId = t.ticket_ID || wl.ticket_ID || null;
+        const tk = ticketId ? tkMap[ticketId] : null;
         const cat = wl.ticketCategory || (tk && tk.category) || 'Non-Ticket';
         if (category && category !== '__ALL__' && cat !== category) continue;
 
@@ -737,6 +739,7 @@ async function getApproverInbox({ projectId, moduleCode, category, employeeId, s
             taskId: t.ID,
             timesheetId: t.timesheet_ID,
             workLogId: t.workLog_ID,
+            ticketId: ticketId || '',
             projectId: t.project_ID || '',
             projectName: (p && p.name) || 'Home / Internal',
             moduleCode: t.moduleCode || '',
@@ -926,6 +929,7 @@ async function reviewApprovalTasks({ taskIds = [], decision, reason = '', overri
                     ID: l2TaskId,
                     timesheet_ID: task.timesheet_ID,
                     workLog_ID: wl.ID,
+                    ticket_ID: task.ticket_ID || wl.ticket_ID || null,
                     project_ID: task.project_ID,
                     moduleCode: task.moduleCode,
                     employee_ID: task.employee_ID,
@@ -1027,7 +1031,7 @@ async function resolveHourlyRate({ projectId, resourceId, role }, entities) {
 }
 
 async function releaseBillingBatch({ projectId, periodStart, periodEnd, workLogIdsJson, overrideReason }, ctx, entities, req, writeAuditFn) {
-    const { Projects, WorkLogs, BillingBatches, Timesheets } = entities;
+    const { Projects, WorkLogs, Tickets, BillingBatches, Timesheets } = entities;
     if (!hasAnyRole(ctx, ['ResourceDeptManager', 'ProjectManager'])) {
         return req.reject(403, 'Only Project Manager or Head (Resource / Dept Manager) can release billable hours.');
     }
@@ -1077,6 +1081,12 @@ async function releaseBillingBatch({ projectId, periodStart, periodEnd, workLogI
     const batchNumber = `BATCH-${ym}-${seq}`;
     const batchId = crypto.randomUUID();
     const now = new Date().toISOString();
+    const ticketIds = Array.from(new Set(releasable.map((l) => l.ticket_ID).filter(Boolean)));
+    let ticketNos = '';
+    if (ticketIds.length > 0 && Tickets) {
+        const tRows = await SELECT.from(Tickets).columns('ID', 'ticketNo').where({ ID: { in: ticketIds } });
+        ticketNos = Array.from(new Set(tRows.map((t) => t.ticketNo).filter(Boolean))).join(', ');
+    }
 
     const batchRow = {
         ID: batchId,
@@ -1092,6 +1102,8 @@ async function releaseBillingBatch({ projectId, periodStart, periodEnd, workLogI
         status: 'Released',
         releasedBy: ctx.resourceId || ctx.userId,
         releasedAt: now,
+        ticketNos,
+        ticketIdsJson: JSON.stringify(ticketIds),
         overrideReason: overrideReason || ''
     };
     await INSERT.into(BillingBatches).entries(batchRow);

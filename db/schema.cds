@@ -366,6 +366,7 @@ entity FavoriteTickets : cuid {
 entity ApprovalTasks : cuid {
     timesheet      : Association to Timesheets;
     workLog        : Association to WorkLogs;
+    ticket         : Association to Tickets;
     project        : Association to Projects;
     moduleCode     : String(50);
     employee       : Association to Resources;
@@ -430,6 +431,8 @@ entity BillingBatches : cuid {
     releasedAt       : Timestamp;
     invoiceNumber    : String(60);
     invoiceDate      : Date;
+    ticketNos        : String(500);
+    ticketIdsJson    : LargeString;
     returnReason     : String(500);
     overrideReason   : String(500);
 }
