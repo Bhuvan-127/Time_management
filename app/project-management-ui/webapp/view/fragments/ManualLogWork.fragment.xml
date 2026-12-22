@@ -40,26 +40,25 @@
                     </VBox>
                 </HBox>
 
-                <HBox class="dialogFieldRow" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
-                    <VBox width="100%">
-                        <Label text="ITSM Ticket (Incident / CR / Event / Problem)" class="customLabel" />
-                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                            <Select selectedKey="{/newManualWorkLog/ticketId}" items="{/manualTickets}" forceSelection="false" change="onManualTicketChange" width="100%" class="forceWhiteSelect">
-                                <core:Item key="{id}" text="{ticketNo} · {category}" />
-                            </Select>
-                            <Text text="Select ticket (if ticket work)" visible="{= !${/newManualWorkLog/ticketId} }" class="selectFloatPlaceholder" />
-                        </VBox>
+                <VBox width="100%" class="dialogFieldGroup" visible="{= !!${/newManualWorkLog/projectId} &amp;&amp; ${/newManualWorkLog/isBillable}}">
+                    <Label text="ITSM Ticket (Incident / CR / Event / Problem)" class="customLabel" />
+                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                        <Select selectedKey="{/newManualWorkLog/ticketId}" items="{/manualTickets}" forceSelection="false" change="onManualTicketChange" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{id}" text="{ticketNo} · {category}" />
+                        </Select>
+                        <Text text="Select ticket (if ticket work)" visible="{= !${/newManualWorkLog/ticketId} }" class="selectFloatPlaceholder" />
                     </VBox>
-                    <VBox width="100%">
-                        <Label text="Project WBS Task (Optional)" class="customLabel" />
-                        <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                            <Select selectedKey="{/newManualWorkLog/taskId}" items="{path: '/manualTasks'}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                                <core:Item key="{id}" text="{name} ({phaseName})" />
-                            </Select>
-                            <Text text="Select WBS task" visible="{= !${/newManualWorkLog/taskId} }" class="selectFloatPlaceholder" />
-                        </VBox>
+                </VBox>
+
+                <VBox width="100%" class="dialogFieldGroup" visible="false">
+                    <Label text="Project WBS Task (Optional)" class="customLabel" />
+                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                        <Select selectedKey="{/newManualWorkLog/taskId}" items="{path: '/manualTasks'}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{id}" text="{name} ({phaseName})" />
+                        </Select>
+                        <Text text="Select WBS task" visible="{= !${/newManualWorkLog/taskId} }" class="selectFloatPlaceholder" />
                     </VBox>
-                </HBox>
+                </VBox>
 
                 <HBox class="dialogFieldRow">
                     <VBox width="100%">

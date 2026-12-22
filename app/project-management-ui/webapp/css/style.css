@@ -6,8 +6,9 @@
 /* Header Styling */
 .customTopBar {
     background-color: #354a5f;
-    padding: 0 1rem;
-    height: 3rem;
+    padding: 0.35rem 1.25rem;
+    min-height: 3.25rem;
+    gap: 0.5rem;
 }
 
 .headerIcon {
@@ -22,9 +23,80 @@
 }
 
 .headerAvatar {
-    background-color: rgba(255, 255, 255, 0.2) !important;
+    background-color: rgba(255, 255, 255, 0.22) !important;
     color: white !important;
-    border: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    font-weight: 600 !important;
+}
+
+.personaHeaderControls {
+    gap: 0.25rem;
+}
+
+.personaTopLabel {
+    color: rgba(255, 255, 255, 0.82) !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+}
+
+.personaTopSelect.sapMSlt {
+    height: 2rem !important;
+    line-height: 1.9rem !important;
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.32) !important;
+    border-radius: 6px !important;
+    min-width: 10.5rem;
+}
+
+.personaTopSelect.sapMSlt:hover {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+    border-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.personaTopSelect .sapMSltLabel {
+    color: #ffffff !important;
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+    line-height: 1.9rem !important;
+}
+
+.personaTopSelect .sapMSltArrow {
+    color: #ffffff !important;
+    line-height: 1.9rem !important;
+}
+
+.personaBannerCard {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #0070f2;
+    border-radius: 8px;
+    padding: 0.6rem 0.95rem;
+    max-width: 34rem;
+}
+
+.personaBannerIcon {
+    color: #0070f2 !important;
+    font-size: 1.25rem !important;
+}
+
+.personaRoleBadge {
+    background-color: #eff6ff;
+    color: #1d4ed8 !important;
+    border: 1px solid #bfdbfe;
+    border-radius: 4px;
+    padding: 0.1rem 0.45rem;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+}
+
+.governanceHintPill {
+    background-color: #f1f5f9;
+    color: #475569 !important;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
 }
 
 /* Subheader Styling */
@@ -385,6 +457,35 @@
     border-radius: 4px;
     padding: 0.1rem 0.4rem;
     color: #4338ca !important;
+}
+
+.dayCoverageRow {
+    gap: 0.5rem;
+}
+
+.dayPill {
+    border-radius: 6px;
+    padding: 0.35rem 0.6rem;
+    min-width: 6.2rem;
+    border: 1px solid #e5e7eb;
+}
+
+.dayPillComplete {
+    background-color: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46 !important;
+}
+
+.dayPillPartial {
+    background-color: #fffbeb;
+    border-color: #fde68a;
+    color: #92400e !important;
+}
+
+.dayPillMissing {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b !important;
 }
 
 /* --- Dialog Specific Styling --- */
@@ -1865,4 +1966,33 @@ span.ganttBarText {
 
 .exportBtnGroup {
     gap: 0.4rem;
+}
+
+.itsmUploadBanner {
+    background-color: #f8fafc;
+    border: 1px solid #dbeafe;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    gap: 0.5rem;
+}
+
+.itsmStatusPillSynced {
+    background-color: #dcfce7;
+    color: #166534 !important;
+    border: 1px solid #bbf7d0;
+    border-radius: 999px;
+    padding: 0.15rem 0.65rem;
+    font-size: 0.72rem !important;
+    font-weight: 600;
+}
+
+.itsmStatusPillPending {
+    background-color: #fef3c7;
+    color: #92400e !important;
+    border: 1px solid #fde68a;
+    border-radius: 999px;
+    padding: 0.15rem 0.65rem;
+    font-size: 0.72rem !important;
+    font-weight: 600;
 }

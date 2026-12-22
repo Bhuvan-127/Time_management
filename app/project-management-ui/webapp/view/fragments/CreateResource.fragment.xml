@@ -56,6 +56,25 @@
                     </VBox>
                 </HBox>
 
+                <HBox class="dialogFieldRow">
+                    <VBox width="100%">
+                        <Label text="Pool Type" class="customLabel"/>
+                        <Select selectedKey="{/newResource/resourcePoolType}" width="100%" class="customInput forceWhiteSelect">
+                            <core:Item key="Dedicated" text="Dedicated Resource" />
+                            <core:Item key="SharedPool" text="Shared Support Pool" />
+                        </Select>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Default Shift" class="customLabel"/>
+                        <Select selectedKey="{/newResource/defaultShift}" width="100%" class="customInput forceWhiteSelect">
+                            <core:Item key="GENERAL" text="General (09:00 – 18:00)" />
+                            <core:Item key="EARLY" text="EMEA / Early (06:00 – 15:00)" />
+                            <core:Item key="LATE" text="Americas / Late (14:00 – 23:00)" />
+                            <core:Item key="NIGHT" text="Night / 24x7 Support (22:00 – 07:00)" />
+                        </Select>
+                    </VBox>
+                </HBox>
+
                 <VBox class="dialogFieldGroup">
                     <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
                         <Label text="Roles / Modules" required="true" class="customLabel"/>

@@ -95,13 +95,17 @@ describe('Global Filter Options ("None" and "All") Across Sections', () => {
             { id: 'W1', projectId: 'P1', phaseName: 'Build', name: 'Task 1', resourceId: 'R1', reallocatedToId: '', hours: 16, status: 'Working' },
             { id: 'W2', projectId: 'P1', phaseName: 'Test', name: 'Task 2', resourceId: 'R2', reallocatedToId: '', hours: 8, status: 'Not Started' }
         ],
+        tickets: [
+            { id: 'T1', projectId: 'P1', module: 'ABAP', category: 'Incident', ticketNo: 'INC-101', description: 'Fix dump', plannedHours: 16, status: 'In Progress', resourceId: 'R1', onBehalfOfId: '' },
+            { id: 'T2', projectId: 'P1', module: 'SD', category: 'Change Request', ticketNo: 'CR-202', description: 'Pricing update', plannedHours: 8, status: 'Open', resourceId: 'R2', onBehalfOfId: '' }
+        ],
         workLogs: [
-            { id: 'L1', task_ID: 'W1', employee_ID: 'R1', date: '2026-03-03', hours: 4, isBillable: true, nonBillableType: '', description: 'Dev' },
-            { id: 'L2', task_ID: null, employee_ID: 'R1', date: '2026-03-04', hours: 2, isBillable: false, nonBillableType: 'Internal Meeting', description: 'Sync' }
+            { id: 'L1', ticket_ID: 'T1', employee_ID: 'R1', date: '2026-03-03', hours: 4, isBillable: true, nonBillableType: '', description: 'Dev' },
+            { id: 'L2', ticket_ID: null, employee_ID: 'R1', date: '2026-03-04', hours: 2, isBillable: false, nonBillableType: 'Internal Meeting', description: 'Sync' }
         ],
         eDiaryView: [
-            { id: 'L1', date: '2026-03-03', hours: 4, isBillable: true, nonBillableType: '', description: 'Dev', employeeId: 'R1', employeeName: 'Alice', taskId: 'W1', taskName: 'Task 1', phaseName: 'Build', projectId: 'P1', projectName: 'Alpha' },
-            { id: 'L2', date: '2026-03-04', hours: 2, isBillable: false, nonBillableType: 'Internal Meeting', description: 'Sync', employeeId: 'R1', employeeName: 'Alice', taskId: null, taskName: null, phaseName: null, projectId: null, projectName: null }
+            { id: 'L1', date: '2026-03-03', hours: 4, isBillable: true, nonBillableType: '', description: 'Dev', employeeId: 'R1', employeeName: 'Alice', ticketId: 'T1', ticketNo: 'INC-101', ticketCategory: 'Incident', module: 'ABAP', projectId: 'P1', projectName: 'Alpha' },
+            { id: 'L2', date: '2026-03-04', hours: 2, isBillable: false, nonBillableType: 'Internal Meeting', description: 'Sync', employeeId: 'R1', employeeName: 'Alice', ticketId: null, ticketNo: null, ticketCategory: 'Non-Ticket', module: null, projectId: null, projectName: null }
         ],
         filters: { projectId: '', resourceId: '' },
         timesheetFilters: { projectId: '', employeeId: '', status: '' },

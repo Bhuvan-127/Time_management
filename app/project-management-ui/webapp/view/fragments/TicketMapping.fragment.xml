@@ -47,15 +47,25 @@
                         </VBox>
                     </VBox>
                     <VBox width="100%">
-                        <Label text="Description" class="customLabel" />
+                        <Label text="Category (Incident / CR / Event / Problem)" class="customLabel" />
                         <VBox class="selectFloatWrap" renderType="Bare" width="100%">
-                            <Select selectedKey="{/ticketMappingDialog/mapping/description}" items="{path: '/ticketMappingDialog/headerOptions', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <Select selectedKey="{/ticketMappingDialog/mapping/category}" items="{path: '/ticketMappingDialog/headerOptions', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
                                 <core:Item key="{key}" text="{text}" />
                             </Select>
-                            <Text text="Select column" visible="{= !${/ticketMappingDialog/mapping/description} }" class="selectFloatPlaceholder" />
+                            <Text text="Select column (optional)" visible="{= !${/ticketMappingDialog/mapping/category} }" class="selectFloatPlaceholder" />
                         </VBox>
                     </VBox>
                 </HBox>
+
+                <VBox class="dialogFieldGroup">
+                    <Label text="Description" class="customLabel" />
+                    <VBox class="selectFloatWrap" renderType="Bare" width="100%">
+                        <Select selectedKey="{/ticketMappingDialog/mapping/description}" items="{path: '/ticketMappingDialog/headerOptions', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{key}" text="{text}" />
+                        </Select>
+                        <Text text="Select column" visible="{= !${/ticketMappingDialog/mapping/description} }" class="selectFloatPlaceholder" />
+                    </VBox>
+                </VBox>
 
                 <HBox class="dialogFieldRow">
                     <VBox width="100%">

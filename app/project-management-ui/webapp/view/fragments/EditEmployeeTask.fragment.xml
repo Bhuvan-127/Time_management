@@ -3,11 +3,11 @@
     xmlns:core="sap.ui.core"
     xmlns:f="sap.ui.layout.form">
 
-    <Dialog id="EditEmployeeTaskDialog" title="Log Work for Task" contentWidth="28rem">
+    <Dialog id="EditEmployeeTaskDialog" title="Log Work for Ticket" contentWidth="28rem">
         <content>
             <VBox class="dialogBody">
                 <VBox class="dialogContextCard">
-                    <Label text="Task Name" class="lightText textXs" />
+                    <Label text="Ticket" class="lightText textXs" />
                     <Text text="{/editingEmployeeTask/name}" class="boldText" />
                 </VBox>
 

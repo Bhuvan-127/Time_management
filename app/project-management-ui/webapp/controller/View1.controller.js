@@ -12,6 +12,7 @@ sap.ui.define([
         { key: "date", label: "Date", aliases: ["date", "ticket date", "created date", "logged date", "in created on", "created on", "created"] },
         { key: "ticketNo", label: "Ticket No / Ref", aliases: ["ticket no / ref", "ticket no/ref", "ticket no", "ticket ref", "ticketno", "ticket number", "ticket #", "ticket", "ref", "reference", "in id", "incident id", "cr id", "id"] },
         { key: "module", label: "Module", aliases: ["module", "module name", "roles", "role", "area", "in category", "category", "component"] },
+        { key: "category", label: "Category", aliases: ["ticket category", "ticket type", "type", "in type", "issue type", "classification"] },
         { key: "description", label: "Description", aliases: ["description", "ticket description", "desc", "summary", "details", "in description", "short description"] },
         { key: "resource", label: "Assign", aliases: ["resource", "resource name", "assigned resource", "assigned to", "assign", "assignee", "employee", "in created by", "owner"] },
         { key: "onBehalfOf", label: "On Behalf Of", aliases: ["on behalf of", "onbehalfof", "on behalf", "behalf of", "behalf", "in changed by"] },
@@ -26,8 +27,241 @@ sap.ui.define([
         return m;
     }
 
+    const ROLE_OPTIONS = [
+        { key: "Consultant", label: "Consultant" },
+        { key: "ModuleLead", label: "Module Lead" },
+        { key: "ProjectManager", label: "Project Manager" },
+        { key: "PMO", label: "Practice Head / PMO" }
+    ];
+
+    const ROLE_CONFIGS = {
+        Consultant: {
+            key: "Consultant",
+            label: "Consultant",
+            icon: "sap-icon://employee",
+            description: "Records time against assigned tickets and tracks own timesheet submissions.",
+            defaultTab: "employees",
+            allowedTabs: ["employees", "ediary", "tickets"],
+            permissions: {
+                canViewProjections: false,
+                canViewResources: false,
+                canManageResources: false,
+                canViewProjects: false,
+                canManageProjects: false,
+                canAllocateResources: false,
+                canSwitchTimesheetResource: false,
+                canFilterAllEmployeesInEDiary: false,
+                canManageTickets: false,
+                canViewApprovals: false,
+                canViewBilling: false
+            }
+        },
+        ModuleLead: {
+            key: "ModuleLead",
+            label: "Module Lead",
+            icon: "sap-icon://collaborate",
+            description: "Reviews module-level time & approvals • Owns resource allocation, resource changes & ticket assignment.",
+            defaultTab: "projects",
+            allowedTabs: ["projections", "resources", "projects", "employees", "ediary", "tickets", "approvals"],
+            permissions: {
+                canViewProjections: true,
+                canViewResources: true,
+                canManageResources: true,
+                canViewProjects: true,
+                canManageProjects: false,
+                canAllocateResources: true,
+                canSwitchTimesheetResource: true,
+                canFilterAllEmployeesInEDiary: true,
+                canManageTickets: true,
+                canViewApprovals: true,
+                canViewBilling: false
+            }
+        },
+        ProjectManager: {
+            key: "ProjectManager",
+            label: "Project Manager",
+            icon: "sap-icon://manager",
+            description: "Manages project master, scope & budgets • Approves project time and releases billable hours.",
+            defaultTab: "projects",
+            allowedTabs: ["projections", "resources", "projects", "employees", "ediary", "tickets", "approvals", "billing"],
+            permissions: {
+                canViewProjections: true,
+                canViewResources: true,
+                canManageResources: false,
+                canViewProjects: true,
+                canManageProjects: true,
+                canAllocateResources: false,
+                canSwitchTimesheetResource: true,
+                canFilterAllEmployeesInEDiary: true,
+                canManageTickets: true,
+                canViewApprovals: true,
+                canViewBilling: true
+            }
+        },
+        PMO: {
+            key: "PMO",
+            label: "Practice Head / PMO",
+            icon: "sap-icon://business-objects-experience",
+            description: "Portfolio & financial oversight • Monitors utilization, invoicing readiness and practice KPIs.",
+            defaultTab: "projections",
+            allowedTabs: ["projections", "resources", "projects", "employees", "ediary", "tickets", "approvals", "billing"],
+            permissions: {
+                canViewProjections: true,
+                canViewResources: true,
+                canManageResources: false,
+                canViewProjects: true,
+                canManageProjects: false,
+                canAllocateResources: false,
+                canSwitchTimesheetResource: true,
+                canFilterAllEmployeesInEDiary: true,
+                canManageTickets: false,
+                canViewApprovals: true,
+                canViewBilling: true
+            }
+        }
+    };
+
+    function computeInitials(sName, sFallback) {
+        const parts = String(sName || "").trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return sFallback || "JD";
+        if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
     return Controller.extend("projectmanagement.controller.View1", {
         _customRolesStorageKey: "customRoles",
+        _personaAuthStorageKey: "activePersonaAuth",
+
+        _getSavedPersonaAuth: function () {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(this._personaAuthStorageKey) || "{}");
+                const role = ROLE_CONFIGS[parsed.role] ? parsed.role : "ProjectManager";
+                return { role: role, userId: parsed.userId ? String(parsed.userId) : "" };
+            } catch (e) {
+                return { role: "ProjectManager", userId: "" };
+            }
+        },
+
+        _savePersonaAuth: function (sRole, sUserId) {
+            try {
+                localStorage.setItem(this._personaAuthStorageKey, JSON.stringify({
+                    role: sRole || "ProjectManager",
+                    userId: sUserId || ""
+                }));
+            } catch (ignore) { }
+        },
+
+        _buildInitialAuthState: function () {
+            const saved = this._getSavedPersonaAuth();
+            const cfg = ROLE_CONFIGS[saved.role] || ROLE_CONFIGS.ProjectManager;
+            return {
+                role: cfg.key,
+                roleLabel: cfg.label,
+                roleIcon: cfg.icon,
+                roleDescription: cfg.description,
+                roles: ROLE_OPTIONS,
+                userId: saved.userId || "",
+                userName: "",
+                userInitials: computeInitials(cfg.label, "PM"),
+                userModules: [],
+                userModulesText: "",
+                personaUsers: [],
+                permissions: Object.assign({}, cfg.permissions)
+            };
+        },
+
+        _requirePermission: function (sPermissionKey, sDeniedMessage) {
+            const oView = this.getView && this.getView();
+            const oModel = oView && oView.getModel && oView.getModel();
+            const oAuth = oModel && oModel.getProperty ? oModel.getProperty("/auth") : null;
+            if (!oAuth || typeof oAuth !== "object" || !oAuth.permissions) {
+                return true;
+            }
+            if (oAuth.permissions[sPermissionKey]) {
+                return true;
+            }
+            MessageToast.show(sDeniedMessage || `Action not permitted for role "${oAuth.roleLabel}".`);
+            return false;
+        },
+
+        _syncPersonaState: function (bSwitchToRoleDefaultTab) {
+            const oModel = this.getView().getModel();
+            const oAuth = oModel.getProperty("/auth");
+            if (!oAuth || typeof oAuth !== "object") return;
+
+            const sRole = ROLE_CONFIGS[oAuth.role] ? oAuth.role : "ProjectManager";
+            const cfg = ROLE_CONFIGS[sRole];
+            const aResources = oModel.getProperty("/resources") || [];
+
+            const aPersonaUsers = aResources.map((r) => ({
+                id: r.id,
+                label: r.roles && r.roles.length > 0 ? `${r.name} (${r.roles.join(", ")})` : r.name
+            }));
+
+            let sUserId = oAuth.userId || "";
+            let oActiveUser = aResources.find((r) => r.id === sUserId) || null;
+            if (!oActiveUser && aResources.length > 0) {
+                oActiveUser = aResources[0];
+                sUserId = oActiveUser.id;
+            }
+
+            const sUserName = oActiveUser ? oActiveUser.name : "";
+            const aUserModules = (oActiveUser && Array.isArray(oActiveUser.roles)) ? oActiveUser.roles : [];
+
+            oModel.setProperty("/auth", {
+                role: cfg.key,
+                roleLabel: cfg.label,
+                roleIcon: cfg.icon,
+                roleDescription: cfg.description,
+                roles: ROLE_OPTIONS,
+                userId: sUserId,
+                userName: sUserName,
+                userInitials: computeInitials(sUserName || cfg.label, "PM"),
+                userModules: aUserModules,
+                userModulesText: aUserModules.join(", "),
+                personaUsers: aPersonaUsers,
+                permissions: Object.assign({}, cfg.permissions)
+            });
+
+            this._savePersonaAuth(cfg.key, sUserId);
+
+            const sCurrentTab = oModel.getProperty("/activeTab") || "projects";
+            if (bSwitchToRoleDefaultTab || !cfg.allowedTabs.includes(sCurrentTab)) {
+                const sNextTab = !cfg.allowedTabs.includes(sCurrentTab) ? cfg.defaultTab : (bSwitchToRoleDefaultTab ? cfg.defaultTab : sCurrentTab);
+                oModel.setProperty("/activeTab", sNextTab);
+            }
+
+            if (cfg.key === "Consultant" && sUserId) {
+                oModel.setProperty("/employeeSelectedResourceId", sUserId);
+            }
+
+            this._computeTicketsData();
+            this._computeTimesheetData();
+            if (oModel.getProperty("/employeeSelectedResourceId")) {
+                this._computeEmployeeTasks();
+            }
+        },
+
+        onRoleChange: function () {
+            const oModel = this.getView().getModel();
+            const sRole = oModel.getProperty("/auth/role");
+            const cfg = ROLE_CONFIGS[sRole] || ROLE_CONFIGS.ProjectManager;
+            const sCurrentTab = oModel.getProperty("/activeTab");
+            const bNeedTabRedirect = !cfg.allowedTabs.includes(sCurrentTab) || sRole === "Consultant";
+            this._syncPersonaState(bNeedTabRedirect);
+            MessageToast.show(`Switched active role to ${cfg.label}`);
+        },
+
+        onPersonaUserChange: function () {
+            this._syncPersonaState(false);
+        },
+
+        onMainTabSelect: function (oEvent) {
+            const sKey = oEvent.getParameter("key");
+            if (sKey) {
+                this.getView().getModel().setProperty("/activeTab", sKey);
+            }
+        },
 
         _getODataModel: function () {
             const oComp = this.getOwnerComponent();
@@ -103,8 +337,11 @@ sap.ui.define([
         },
 
         onInit() {
+            const oInitialAuth = this._buildInitialAuthState();
+            const oInitialCfg = ROLE_CONFIGS[oInitialAuth.role] || ROLE_CONFIGS.ProjectManager;
             const oData = {
-                activeTab: "projects",
+                activeTab: oInitialCfg.defaultTab,
+                auth: oInitialAuth,
                 availableRoles: [],
 
                 projects: [],
@@ -129,6 +366,8 @@ sap.ui.define([
                     clientBusinessShift: "",
                     onCallSupport: false,
                     onCallNotes: "",
+                    maxDailyHoursCap: "12",
+                    sharedSupportPool: false,
                     ticketMapping: { fileName: "", sampleHeaders: [], mapping: createEmptyTicketMappingFields() },
                     ticketMappingConfigured: false,
                     ticketMappingPreviewItems: [],
@@ -190,7 +429,14 @@ sap.ui.define([
                 tickets: [],
                 ticketsForDisplay: [],
                 ticketSelectedProjectId: "",
+                ticketSelectedCategory: "__ALL__",
                 ticketProjectFilterOptions: [{ id: "__ALL__", name: "All" }],
+                itsmUploadBanner: {
+                    title: "ITSM Upload Status:",
+                    detail: "No ITSM ticket file uploaded yet.",
+                    statusText: "No Upload Yet",
+                    hasUpload: false
+                },
                 ticketCategorySummary: { Incident: 0, ChangeRequest: 0, EventManagement: 0, ProblemManagement: 0 },
                 newTicket: { date: "", category: "Incident", severity: "P3", slaDueDate: "", module: "", ticketNo: "", description: "", priority: "Medium", plannedHours: "", status: "Open", resourceId: "", onBehalfOfId: "" },
 
@@ -261,7 +507,11 @@ sap.ui.define([
                     draftCount: 0,
                     rejectedCount: 0,
                     timesheetId: "",
-                    logs: []
+                    logs: [],
+                    dayCoverage: [],
+                    missingDaysCount: 0,
+                    partialDaysCount: 0,
+                    missingSummaryText: ""
                 },
 
                 timesheetsForDisplay: [],
@@ -272,6 +522,7 @@ sap.ui.define([
                 manualTickets: [],
 
                 approvalFilters: { approverId: "__ALL__", decision: "Pending", projectId: "__ALL__" },
+                approvalSummary: { pendingModuleCount: 0, pendingPmCount: 0, approvedCount: 0, rejectedCount: 0, pendingVisibleCount: 0 },
                 defaulterScan: { periodStart: "2026-04-06", periodEnd: "2026-04-12", minExpectedHours: 40, defaulters: [] },
                 billingControl: { projectId: "P001", periodMonth: "2026-03", eligibleHours: 0, eligibleAmount: 0, eligibleCount: 0 },
                 governanceDialog: {
@@ -441,6 +692,7 @@ sap.ui.define([
                         grade: r.grade || "",
                         appRole: r.appRole || "Consultant",
                         resourcePoolType: r.resourcePoolType || "Dedicated",
+                        defaultShift: (this._getResourceUiMetaMap()[r.ID] && this._getResourceUiMetaMap()[r.ID].defaultShift) || "GENERAL",
                         homeDepartmentId: r.homeDepartment_ID || "",
                         transferRate: Number(r.transferRate) || 0,
                         salary: Number(r.salary) || 0,
@@ -652,11 +904,7 @@ sap.ui.define([
                 this._calculateAnalytics();
                 this._computeWbsTasks();
                 this._computeTimelineData();
-                this._computeTimesheetData();
-                this._computeTicketsData();
-                if (this.getView().getModel().getProperty("/employeeSelectedResourceId")) {
-                    this._computeEmployeeTasks();
-                }
+                this._syncPersonaState(false);
             } catch (e) {
                 MessageToast.show("Failed to load data from service");
                 // eslint-disable-next-line no-console
@@ -721,10 +969,10 @@ sap.ui.define([
                     }
                 });
 
-                // Calculate allocated hours from the Work Breakdown Structure
-                const allocatedPlanHours = data.wbsTasks
-                    .filter(t => t.projectId === p.id)
-                    .reduce((sum, t) => sum + (t.hours || 0), 0);
+                // Calculate allocated hours from resource allocations (strictly ticket/allocation based)
+                const allocatedPlanHours = data.allocations
+                    .filter(a => a.projectId === p.id)
+                    .reduce((sum, a) => sum + (a.hours || 0), 0);
 
                 const remaining = p.budget - allocatedCost;
                 let statusState = "Success";
@@ -990,6 +1238,7 @@ sap.ui.define([
                 return {
                     role: sMod,
                     count: prev ? (parseInt(prev.count, 10) || 1) : 1,
+                    budgetedHours: prev && prev.budgetedHours != null ? String(prev.budgetedHours) : "",
                     autoScoped: true
                 };
             });
@@ -998,6 +1247,9 @@ sap.ui.define([
         },
 
         onAddProject: function () {
+            if (!this._requirePermission("canManageProjects", "Only a Project Manager can create projects.")) {
+                return;
+            }
             const oModel = this.getView().getModel();
             const aProjects = oModel.getProperty("/projects") || [];
             let maxId = 0;
@@ -1035,6 +1287,8 @@ sap.ui.define([
                     clientBusinessShift: "",
                     onCallSupport: false,
                     onCallNotes: "",
+                    maxDailyHoursCap: "12",
+                    sharedSupportPool: false,
                     requiredRoles: []
                 },
                 null
@@ -1044,6 +1298,9 @@ sap.ui.define([
         },
 
         onEditProject: function (oEvent) {
+            if (!this._requirePermission("canManageProjects", "Only a Project Manager can edit projects.")) {
+                return;
+            }
             const oItem = oEvent.getSource().getBindingContext().getObject();
             const oModel = this.getView().getModel();
             const itemCopy = JSON.parse(JSON.stringify(oItem));
@@ -1065,10 +1322,23 @@ sap.ui.define([
             itemCopy.clientBusinessShift = itemCopy.clientBusinessShift || "";
             itemCopy.onCallSupport = Boolean(itemCopy.onCallSupport);
             itemCopy.onCallNotes = itemCopy.onCallNotes || "";
-            itemCopy.requiredRoles = (itemCopy.requiredRoles || []).map((r) => ({
-                ...r,
-                autoScoped: itemCopy.scopeModules.includes(r.role)
-            }));
+            const oUiCtrl = this._getProjectUiControlsMap()[itemCopy.id] || {};
+            const mSavedModHrs = oUiCtrl.moduleBudgetedHours || {};
+            const aProjModules = (oModel.getProperty("/projectModules") || []).filter((pm) => pm.project_ID === itemCopy.id);
+            itemCopy.maxDailyHoursCap = String(oUiCtrl.maxDailyHoursCap || "12");
+            itemCopy.sharedSupportPool = Boolean(oUiCtrl.sharedSupportPool);
+            itemCopy.requiredRoles = (itemCopy.requiredRoles || []).map((r) => {
+                const sSavedHrs = mSavedModHrs[r.role];
+                const oMatchedMod = aProjModules.find((pm) => pm.moduleCode === r.role || pm.moduleName === r.role);
+                const sBudgetHrs = sSavedHrs != null && sSavedHrs !== ""
+                    ? String(sSavedHrs)
+                    : (oMatchedMod && Number(oMatchedMod.budgetedHours) > 0 ? String(oMatchedMod.budgetedHours) : "");
+                return {
+                    ...r,
+                    budgetedHours: sBudgetHrs,
+                    autoScoped: itemCopy.scopeModules.includes(r.role)
+                };
+            });
 
             this._applyMappingPreviewToNewProject(itemCopy, itemCopy.ticketMapping);
 
@@ -1251,7 +1521,7 @@ sap.ui.define([
 
         onAddRoleToProject: function () {
             const roles = this.getView().getModel().getProperty("/newProject/requiredRoles") || [];
-            roles.push({ role: "", count: 1, autoScoped: false });
+            roles.push({ role: "", count: 1, budgetedHours: "", autoScoped: false });
             this.getView().getModel().setProperty("/newProject/requiredRoles", roles);
         },
 
@@ -1370,6 +1640,20 @@ sap.ui.define([
                 }
 
                 await oODataModel.submitBatch(BATCH_GROUP);
+                const mModuleBudgetedHours = {};
+                (newProj.requiredRoles || []).forEach((r) => {
+                    if (r && r.role && r.budgetedHours !== "" && r.budgetedHours != null) {
+                        const fHrs = parseFloat(r.budgetedHours);
+                        if (Number.isFinite(fHrs) && fHrs >= 0) {
+                            mModuleBudgetedHours[r.role] = fHrs;
+                        }
+                    }
+                });
+                this._saveProjectUiControls(sProjectId, {
+                    maxDailyHoursCap: String(newProj.maxDailyHoursCap || "12"),
+                    sharedSupportPool: Boolean(newProj.sharedSupportPool),
+                    moduleBudgetedHours: mModuleBudgetedHours
+                });
                 this.byId("CreateProjectDialog").close();
                 MessageToast.show(editId ? "Project Updated" : "Project Saved");
                 await this._loadBackendData();
@@ -1402,6 +1686,9 @@ sap.ui.define([
         },
 
         onDeleteProject: function (oEvent) {
+            if (!this._requirePermission("canManageProjects", "Only a Project Manager can delete projects.")) {
+                return;
+            }
             let oItem = oEvent.getSource();
             while (oItem && !oItem.getBindingContext) {
                 oItem = oItem.getParent();
@@ -1528,6 +1815,9 @@ sap.ui.define([
         },
 
         onAddResource: function () {
+            if (!this._requirePermission("canManageResources", "Resource changes are managed by the Module Lead.")) {
+                return;
+            }
             const oModel = this.getView().getModel();
             const count = oModel.getProperty("/resources").length;
             oModel.setProperty("/editingResourceId", null);
@@ -1538,6 +1828,8 @@ sap.ui.define([
                 type: "Full Time",
                 grade: "",
                 appRole: "Consultant",
+                resourcePoolType: "Dedicated",
+                defaultShift: "GENERAL",
                 homeDepartmentId: "",
                 transferRate: null,
                 roles: [],
@@ -1550,9 +1842,15 @@ sap.ui.define([
         },
 
         onEditResource: function (oEvent) {
+            if (!this._requirePermission("canManageResources", "Resource changes are managed by the Module Lead.")) {
+                return;
+            }
             const oItem = oEvent.getSource().getBindingContext().getObject();
             const oModel = this.getView().getModel();
             const itemCopy = JSON.parse(JSON.stringify(oItem));
+            const oResUiMeta = this._getResourceUiMetaMap()[itemCopy.id] || {};
+            itemCopy.resourcePoolType = itemCopy.resourcePoolType || "Dedicated";
+            itemCopy.defaultShift = itemCopy.defaultShift || oResUiMeta.defaultShift || "GENERAL";
             oModel.setProperty("/editingResourceId", itemCopy.id);
             oModel.setProperty("/newResource", itemCopy);
             this._openDialog("CreateResource");
@@ -1596,6 +1894,7 @@ sap.ui.define([
                     type: newRes.type || "Full Time",
                     grade: newRes.grade || null,
                     appRole: newRes.appRole || "Consultant",
+                    resourcePoolType: newRes.resourcePoolType || "Dedicated",
                     homeDepartment_ID: newRes.homeDepartmentId || null,
                     transferRate: parseFloat(newRes.transferRate) || 0,
                     salary: parseFloat(newRes.salary) || 0,
@@ -1642,6 +1941,9 @@ sap.ui.define([
                 }
 
                 await oODataModel.submitBatch(BATCH_GROUP);
+                this._saveResourceUiMeta(sResId, {
+                    defaultShift: newRes.defaultShift || "GENERAL"
+                });
                 this.byId("CreateResourceDialog").close();
                 MessageToast.show(editId ? "Resource Updated" : "Resource Saved");
                 await this._loadBackendData();
@@ -1662,6 +1964,9 @@ sap.ui.define([
         },
 
         onDeleteResource: function (oEvent) {
+            if (!this._requirePermission("canManageResources", "Resource changes are managed by the Module Lead.")) {
+                return;
+            }
             let oItem = oEvent.getSource();
             while (oItem && !oItem.getBindingContext) {
                 oItem = oItem.getParent();
@@ -1751,6 +2056,9 @@ sap.ui.define([
         },
 
         onAddAllocation: function () {
+            if (!this._requirePermission("canAllocateResources", "Resource Allocation and Changes are performed by the Module Lead.")) {
+                return;
+            }
             this.getView().getModel().setProperty("/newAllocation", { projectId: "" });
             this.getView().getModel().setProperty("/newAllocationSlots", []);
             this.getView().getModel().setProperty("/selectedProjectCapacity", 0);
@@ -3003,7 +3311,8 @@ sap.ui.define([
                     };
                 });
 
-            const employeeTasks = [...wbsEmployeeTasks, ...ticketEmployeeTasks];
+            // Strictly ticket-based: only show assigned tickets in My Timesheet
+            const employeeTasks = [...ticketEmployeeTasks];
             oModel.setProperty("/employeeTasks", employeeTasks);
 
             const isDoneStatus = (s) => s === "Completed" || s === "Resolved" || s === "Closed";
@@ -3450,8 +3759,8 @@ sap.ui.define([
                 sap.m.MessageToast.show("Please fill all required fields");
                 return;
             }
-            if (wl.isBillable && (!wl.projectId || (!wl.taskId && !wl.ticketId))) {
-                sap.m.MessageToast.show("Please select a Project and a Ticket or WBS Task for billable work");
+            if (wl.isBillable && (!wl.projectId || !wl.ticketId)) {
+                sap.m.MessageToast.show("Please select a Project and a Ticket for billable work");
                 return;
             }
             if (!wl.isBillable && !wl.nonBillableType) {
@@ -3521,6 +3830,9 @@ sap.ui.define([
 
             let enriched = eDiaryData.map(log => Object.assign({}, log));
 
+            // Strictly ticket-based: exclude WBS-task-only work logs and do not generate WBS task dummy rows
+            enriched = enriched.filter(log => !(log.taskId && !log.ticketId));
+
             // 1. Inject status into existing logs
             enriched.forEach(log => {
                 log.reallocationStatusText = "";
@@ -3555,40 +3867,7 @@ sap.ui.define([
                 }
             });
 
-            // 2. Add 'dummy' log rows for assigned tasks that don't have any WorkLogs yet so they show up as 'Not Started' etc.
-            const tasksWithLogs = new Set(enriched.map(log => log.taskId).filter(Boolean));
-            const assignedTasks = wbsTasks.filter(t => t.resourceId);
-
-            assignedTasks.forEach(task => {
-                if (!tasksWithLogs.has(task.id)) {
-                    const proj = projects.find(p => p.id === task.projectId);
-                    const res = resources.find(r => r.id === task.resourceId);
-                    
-                    let dummyReallocStr = "";
-                    if (task.reallocatedToId && task.reallocatedToId !== task.resourceId) {
-                        const targetRes = resources.find(r => r.id === task.reallocatedToId);
-                        dummyReallocStr = "Reallocated To: " + (targetRes ? targetRes.name : "Unknown");
-                    }
-
-                    enriched.push({
-                        id: "dummy_" + task.id,
-                        date: "",
-                        hours: 0,
-                        isBillable: true,
-                        nonBillableType: "",
-                        description: "",
-                        employeeId: task.resourceId,
-                        employeeName: res ? res.name : task.resourceId,
-                        taskId: task.id,
-                        taskName: task.name,
-                        phaseName: task.phaseName,
-                        projectId: task.projectId,
-                        projectName: proj ? proj.name : task.projectId,
-                        status: task.status || "Not Started",
-                        reallocationStatusText: dummyReallocStr
-                    });
-                }
-            });
+            // 2. (Hidden — strictly ticket-based project; WBS task dummy rows are omitted)
 
             // 3. Add rows for imported/allocated Tickets that don't have any WorkLogs yet
             const ticketsWithLogs = new Set(enriched.map(log => log.ticketId).filter(Boolean));
@@ -3630,8 +3909,10 @@ sap.ui.define([
             });
 
             // Apply filters (using the flattened fields from the view)
+            const oAuth = oModel.getProperty("/auth");
+            const bIsConsultant = Boolean(oAuth && oAuth.role === "Consultant" && oAuth.userId);
             const projFilter = filters.projectId === "__ALL__" ? "" : filters.projectId;
-            const empFilter = filters.employeeId === "__ALL__" ? "" : filters.employeeId;
+            const empFilter = bIsConsultant ? oAuth.userId : (filters.employeeId === "__ALL__" ? "" : filters.employeeId);
             const statusFilter = filters.status === "__ALL__" ? "" : filters.status;
             const categoryFilter = (!filters.category || filters.category === "__ALL__") ? "" : filters.category;
             const approvalBasis = filters.approvalBasis || "ALL";
@@ -3865,26 +4146,164 @@ sap.ui.define([
             return !sProjId || sProjId === "__ALL__" ? "" : sProjId;
         },
 
+        _getProjectUiControlsMap: function () {
+            try {
+                const raw = localStorage.getItem("pm_project_ui_controls");
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        },
+
+        _saveProjectUiControls: function (sProjectId, oControls) {
+            if (!sProjectId) return;
+            try {
+                const mAll = this._getProjectUiControlsMap();
+                mAll[sProjectId] = oControls;
+                localStorage.setItem("pm_project_ui_controls", JSON.stringify(mAll));
+            } catch (e) {
+                // ignore storage errors
+            }
+        },
+
+        _getResourceUiMetaMap: function () {
+            try {
+                const raw = localStorage.getItem("pm_resource_ui_meta");
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        },
+
+        _saveResourceUiMeta: function (sResourceId, oMeta) {
+            if (!sResourceId) return;
+            try {
+                const mAll = this._getResourceUiMetaMap();
+                mAll[sResourceId] = oMeta;
+                localStorage.setItem("pm_resource_ui_meta", JSON.stringify(mAll));
+            } catch (e) {
+                // ignore storage errors
+            }
+        },
+
+        _getItsmUploadMetaMap: function () {
+            try {
+                const raw = localStorage.getItem("pm_itsm_upload_meta");
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        },
+
+        _recordItsmUploadMeta: function (sProjectId, sProjectName, sFileName, iTicketCount) {
+            try {
+                const mAll = this._getItsmUploadMetaMap();
+                const sKey = sProjectId || "__GLOBAL__";
+                const oEntry = {
+                    projectId: sProjectId || "",
+                    projectName: sProjectName || "All Projects",
+                    fileName: sFileName || "ITSM_Tickets_Upload",
+                    ticketCount: Number(iTicketCount) || 0,
+                    uploadedAt: new Date().toISOString()
+                };
+                mAll[sKey] = oEntry;
+                mAll.__LATEST__ = oEntry;
+                localStorage.setItem("pm_itsm_upload_meta", JSON.stringify(mAll));
+            } catch (e) {
+                // ignore storage errors
+            }
+        },
+
+        _updateItsmUploadBanner: function () {
+            const oModel = this.getView() && this.getView().getModel ? this.getView().getModel() : null;
+            if (!oModel || typeof oModel.setProperty !== "function") return;
+            const sProjId = this._getSelectedTicketProjectId();
+            const mAll = this._getItsmUploadMetaMap();
+            const oRec = sProjId ? mAll[sProjId] : mAll.__LATEST__;
+
+            if (!oRec) {
+                oModel.setProperty("/itsmUploadBanner", {
+                    title: "ITSM Upload Interval:",
+                    detail: sProjId
+                        ? "No ITSM ticket file uploaded yet for this project. Use Import to sync."
+                        : "No ITSM ticket file uploaded yet. Use Import to sync tickets.",
+                    statusText: "No Upload Yet",
+                    hasUpload: false
+                });
+                return;
+            }
+
+            const oDate = new Date(oRec.uploadedAt);
+            const sWhen = isNaN(oDate.getTime())
+                ? oRec.uploadedAt
+                : oDate.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+            const sScope = oRec.projectName ? ` (${oRec.projectName})` : "";
+            oModel.setProperty("/itsmUploadBanner", {
+                title: `Last ITSM Upload${sScope}:`,
+                detail: `${oRec.fileName} • ${oRec.ticketCount} ticket(s) synced on ${sWhen}`,
+                statusText: "Synced",
+                hasUpload: true
+            });
+        },
+
+        _normalizeImportedCategory: function (sRawCategory, sTicketNo) {
+            const sCat = String(sRawCategory || "").trim().toLowerCase();
+            if (sCat) {
+                if (sCat.includes("change") || sCat === "cr" || sCat.startsWith("chg")) return "Change Request";
+                if (sCat.includes("event") || sCat === "evt") return "Event Management";
+                if (sCat.includes("problem") || sCat === "prb") return "Problem Management";
+                if (sCat.includes("incident") || sCat === "inc") return "Incident";
+            }
+            const sNo = String(sTicketNo || "").trim().toUpperCase();
+            if (sNo.startsWith("CR") || sNo.startsWith("CHG")) return "Change Request";
+            if (sNo.startsWith("EVT") || sNo.startsWith("EV-")) return "Event Management";
+            if (sNo.startsWith("PRB") || sNo.startsWith("PB-")) return "Problem Management";
+            return "Incident";
+        },
+
         _computeTicketsData: function () {
             const oModel = this.getView().getModel();
             const aTickets = oModel.getProperty("/tickets") || [];
             const sProjId = this._getSelectedTicketProjectId();
-            const aFiltered = sProjId
+            const sCategory = oModel.getProperty("/ticketSelectedCategory") || "__ALL__";
+            const oAuth = oModel.getProperty("/auth");
+            const bIsConsultant = Boolean(oAuth && oAuth.role === "Consultant" && oAuth.userId);
+
+            let aFiltered = sProjId
                 ? aTickets.filter((t) => t.projectId === sProjId)
                 : [...aTickets];
+
+            if (sCategory && sCategory !== "__ALL__") {
+                aFiltered = aFiltered.filter((t) => (t.category || "Incident") === sCategory);
+            }
+
+            if (bIsConsultant) {
+                aFiltered = aFiltered.filter((t) => t.resourceId === oAuth.userId || t.onBehalfOfId === oAuth.userId);
+            }
+
             oModel.setProperty("/ticketsForDisplay", aFiltered);
+            this._updateItsmUploadBanner();
         },
 
         onTicketProjectChange: function () {
             this._computeTicketsData();
         },
 
+        onTicketCategoryChange: function () {
+            this._computeTicketsData();
+        },
+
         onClearTicketProjectFilter: function () {
-            this.getView().getModel().setProperty("/ticketSelectedProjectId", "");
+            const oModel = this.getView().getModel();
+            oModel.setProperty("/ticketSelectedProjectId", "");
+            oModel.setProperty("/ticketSelectedCategory", "__ALL__");
             this._computeTicketsData();
         },
 
         onOpenAddTicketDialog: function () {
+            if (!this._requirePermission("canManageTickets", "Ticket creation is restricted to Module Leads and Project Managers.")) {
+                return;
+            }
             const oModel = this.getView().getModel();
             const sPreselectedProjectId = this._getSelectedTicketProjectId();
             oModel.setProperty("/newTicket", {
@@ -4005,6 +4424,9 @@ sap.ui.define([
         },
 
         onDeleteTicket: async function (oEvent) {
+            if (!this._requirePermission("canManageTickets", "Ticket deletion is restricted to Module Leads and Project Managers.")) {
+                return;
+            }
             const oItem = oEvent.getSource().getParent();
             const sPath = oItem.getBindingContext().getPath();
             const oModel = this.getView().getModel();
@@ -4055,6 +4477,9 @@ sap.ui.define([
         },
 
         onImportTicketsCSV: function () {
+            if (!this._requirePermission("canManageTickets", "Ticket import is restricted to Module Leads and Project Managers.")) {
+                return;
+            }
             const oFileUploader = this.byId("ticketsExcelFileUploader");
             if (oFileUploader) {
                 const oDomRef = oFileUploader.getDomRef();
@@ -4446,6 +4871,7 @@ sap.ui.define([
             const oMapping = oProj ? oProj.ticketMapping : null;
 
             this.onCloseSelectImportProjectDialog();
+            this._lastTicketImportFileName = oImportDlg.fileName || "ITSM_Tickets_Upload";
             await this._reviewOrProcessImportedTickets(oImportDlg.rows || [], sProjId, oMapping);
         },
 
@@ -4454,6 +4880,7 @@ sap.ui.define([
                 MessageToast.show("The file is empty or could not be parsed.");
                 return;
             }
+            this._lastTicketImportFileName = oParsed.fileName || "ITSM_Tickets_Upload";
 
             const oModel = this.getView().getModel();
             const aProjects = oModel.getProperty("/projects") || [];
@@ -4549,6 +4976,7 @@ sap.ui.define([
 
                 const dateRaw = this._findMappedColumnRawValue(row, mMap.date, ["date", "ticket date", "created date", "logged date"]);
                 const module = this._findMappedColumnString(row, mMap.module, ["module", "module name", "roles", "role", "area"]);
+                const categoryRaw = this._findMappedColumnString(row, mMap.category, ["ticket category", "ticket type", "type", "in type", "issue type", "classification"]);
                 const ticketNo = this._findMappedColumnString(row, mMap.ticketNo, ["ticket no / ref", "ticket no/ref", "ticket no", "ticket ref", "ticketno", "ticket number", "ticket #", "ticket", "ref", "reference"]);
                 const desc = this._findMappedColumnString(row, mMap.description, ["description", "ticket description", "desc", "summary", "details"]);
                 const priorityRaw = this._findMappedColumnString(row, mMap.priority, ["priority", "prio", "severity"]);
@@ -4578,6 +5006,9 @@ sap.ui.define([
                     onBehalfOf_ID: behalfMatch ? behalfMatch.id : null
                 };
 
+                if (mMap.category || this._hasAnyColumnKey(row, ["ticket category", "ticket type", "type", "in type", "issue type", "classification"])) {
+                    oPayload.category = this._normalizeImportedCategory(categoryRaw, ticketNo);
+                }
                 if (mMap.plannedHours || this._hasAnyColumnKey(row, ["planned hours", "planned hrs", "est hours", "estimated hours"])) {
                     const parsedHours = parseFloat(String(plannedHoursRaw || "0").replace(/[^0-9.\-]/g, ""));
                     oPayload.plannedHours = Number.isFinite(parsedHours) && parsedHours >= 0 ? parsedHours : 0;
@@ -4818,6 +5249,10 @@ sap.ui.define([
 
             try {
                 await oODataModel.submitBatch(BATCH_GROUP);
+                const sProjIdForMeta = oPlan.defaultProject ? oPlan.defaultProject.id : "";
+                const sProjNameForMeta = oPlan.defaultProject ? oPlan.defaultProject.name : "All Projects";
+                this._recordItsmUploadMeta(sProjIdForMeta, sProjNameForMeta, this._lastTicketImportFileName || "ITSM_Tickets_Upload", iCount);
+                this._updateItsmUploadBanner();
                 const sProjLabel = oPlan.defaultProject ? ` into ${oPlan.defaultProject.name}` : "";
                 const sModuleSuffix = iAddedModulesCount > 0 ? ` and added ${iAddedModulesCount} module(s) to project` : "";
                 MessageToast.show(`Successfully imported ${iCount} tickets${sProjLabel}${sModuleSuffix}.`);
@@ -5152,13 +5587,28 @@ sap.ui.define([
             const oModel = this.getView().getModel();
             const inbox = oModel.getProperty("/approverInboxRows") || [];
             const af = oModel.getProperty("/approvalFilters") || {};
-            const inboxFiltered = inbox.filter((t) => {
+            const inboxScoped = inbox.filter((t) => {
                 if (af.approverId && af.approverId !== "__ALL__" && t.approverId !== af.approverId && t.delegatedToId !== af.approverId) return false;
-                if (af.decision && af.decision !== "__ALL__" && t.decision !== af.decision) return false;
                 if (af.projectId && af.projectId !== "__ALL__" && t.projectId !== af.projectId) return false;
                 return true;
             });
+            const inboxFiltered = inboxScoped.filter((t) => {
+                if (af.decision && af.decision !== "__ALL__" && t.decision !== af.decision) return false;
+                return true;
+            });
             oModel.setProperty("/approverInboxForDisplay", inboxFiltered);
+
+            const isModuleLevel = (lvl) => /module|ml|l1/i.test(String(lvl || ""));
+            const pendingTasks = inboxScoped.filter((t) => t.decision === "Pending");
+            const pendingModuleCount = pendingTasks.filter((t) => isModuleLevel(t.level)).length;
+            const pendingPmCount = pendingTasks.length - pendingModuleCount;
+            oModel.setProperty("/approvalSummary", {
+                pendingModuleCount: pendingModuleCount,
+                pendingPmCount: pendingPmCount,
+                approvedCount: inboxScoped.filter((t) => t.decision === "Approved").length,
+                rejectedCount: inboxScoped.filter((t) => t.decision === "Rejected").length,
+                pendingVisibleCount: inboxFiltered.filter((t) => t.decision === "Pending").length
+            });
 
             const idbRows = oModel.getProperty("/interDeptBillableRows") || [];
             const crossOnly = oModel.getProperty("/idbCrossDeptOnly");
@@ -5230,6 +5680,62 @@ sap.ui.define([
             oModel.setProperty("/myTimesheetPeriod/draftCount", periodLogs.filter((l) => !l.approvalStatus || l.approvalStatus === "Draft").length);
             oModel.setProperty("/myTimesheetPeriod/rejectedCount", periodLogs.filter((l) => l.approvalStatus === "Rejected").length);
             oModel.setProperty("/myTimesheetPeriod/logs", periodLogs);
+
+            // Compute Mon-Fri daily coverage strip for missing-time visibility
+            const dayCoverage = [];
+            const hoursByDate = {};
+            periodLogs.forEach((l) => {
+                if (l.date) {
+                    hoursByDate[l.date] = this._round2((hoursByDate[l.date] || 0) + (Number(l.hours) || 0));
+                }
+            });
+            const startTs = this._parseDateToUtcMidnightTimestamp(start);
+            const endTs = this._parseDateToUtcMidnightTimestamp(end);
+            if (Number.isFinite(startTs) && Number.isFinite(endTs) && endTs >= startTs) {
+                const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                const weekdays = [];
+                const cur = new Date(startTs);
+                const endDt = new Date(endTs);
+                let guard = 0;
+                while (cur <= endDt && guard < 31) {
+                    const dow = cur.getUTCDay();
+                    if (dow !== 0 && dow !== 6) {
+                        const iso = cur.toISOString().slice(0, 10);
+                        weekdays.push({
+                            iso: iso,
+                            label: `${weekdayNames[dow]} ${String(cur.getUTCDate()).padStart(2, "0")} ${monthNames[cur.getUTCMonth()]}`
+                        });
+                    }
+                    cur.setUTCDate(cur.getUTCDate() + 1);
+                    guard++;
+                }
+                const dailyExpected = weekdays.length > 0 ? this._round2(expected / weekdays.length) : 8;
+                weekdays.forEach((wd) => {
+                    const hrs = hoursByDate[wd.iso] || 0;
+                    const st = hrs >= dailyExpected ? "complete" : (hrs > 0 ? "partial" : "missing");
+                    dayCoverage.push({
+                        date: wd.iso,
+                        label: wd.label,
+                        hours: hrs,
+                        expected: dailyExpected,
+                        status: st
+                    });
+                });
+            }
+            const missingDaysCount = dayCoverage.filter((d) => d.status === "missing").length;
+            const partialDaysCount = dayCoverage.filter((d) => d.status === "partial").length;
+            let missingSummaryText = "All weekdays complete";
+            if (missingDaysCount > 0 || partialDaysCount > 0) {
+                const parts = [];
+                if (missingDaysCount > 0) parts.push(`${missingDaysCount} missing`);
+                if (partialDaysCount > 0) parts.push(`${partialDaysCount} partial`);
+                missingSummaryText = `${parts.join(", ")} day(s)`;
+            }
+            oModel.setProperty("/myTimesheetPeriod/dayCoverage", dayCoverage);
+            oModel.setProperty("/myTimesheetPeriod/missingDaysCount", missingDaysCount);
+            oModel.setProperty("/myTimesheetPeriod/partialDaysCount", partialDaysCount);
+            oModel.setProperty("/myTimesheetPeriod/missingSummaryText", missingSummaryText);
         },
 
         _callServiceAction: async function (sActionName, oPayload) {
@@ -5321,6 +5827,47 @@ sap.ui.define([
             } catch (e) {
                 MessageBox.error(e.message || "Approval failed");
             }
+        },
+
+        onBulkApprovePendingTasks: function () {
+            const oModel = this.getView().getModel();
+            const aVisible = oModel.getProperty("/approverInboxForDisplay") || [];
+            const aPending = aVisible.filter((t) => t.decision === "Pending");
+            if (aPending.length === 0) {
+                MessageToast.show("No pending entries to approve.");
+                return;
+            }
+            const selApprover = oModel.getProperty("/approvalFilters/approverId");
+
+            MessageBox.confirm(`Approve all ${aPending.length} pending timesheet entry/entries currently shown?`, {
+                title: "Bulk Approve Pending Entries",
+                onClose: async (sAction) => {
+                    if (sAction !== MessageBox.Action.OK && sAction !== "OK") return;
+                    let iApproved = 0;
+                    let iFailed = 0;
+                    for (const oTask of aPending) {
+                        const actorId = (selApprover && selApprover !== "__ALL__") ? selApprover : (oTask.approverId || "R004");
+                        try {
+                            await this._callServiceAction("decideApprovalTask", {
+                                taskId: oTask.ID,
+                                approverId: actorId,
+                                decision: "Approved",
+                                reason: "Bulk approved via Approver Inbox"
+                            });
+                            iApproved++;
+                        } catch (e) {
+                            iFailed++;
+                            console.error("Bulk approve failed for task", oTask.ID, e);
+                        }
+                    }
+                    if (iFailed > 0) {
+                        MessageToast.show(`Approved ${iApproved} entries (${iFailed} failed).`);
+                    } else {
+                        MessageToast.show(`Successfully approved ${iApproved} pending entries.`);
+                    }
+                    await this._loadBackendData();
+                }
+            });
         },
 
         _openGovernanceDialog: function (oConfig) {
@@ -5587,7 +6134,7 @@ sap.ui.define([
                     cols: [
                         { key: "id", label: "ID" }, { key: "name", label: "Resource" }, { key: "type", label: "Type" },
                         { key: "resourcePoolType", label: "Pool" }, { key: "projectsAssigned", label: "Projects" },
-                        { key: "totalHours", label: "Allocated Hours" }, { key: "totalTaskHours", label: "Task Hours" }
+                        { key: "totalHours", label: "Allocated Hours" }
                     ],
                     rows: (d.analytics && d.analytics.projectionsByResource) || []
                 },

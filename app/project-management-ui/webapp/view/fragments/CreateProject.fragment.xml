@@ -132,9 +132,20 @@
                             <Label text="Red Alert %" class="customLabel"/>
                             <Input value="{/newProject/criticalThresholdPct}" type="Number" placeholder="100" width="100%" class="customInput" />
                         </VBox>
-                        <VBox width="100%" justifyContent="End">
-                            <CheckBox text="Ticket Mandatory" selected="{/newProject/ticketMandatory}" tooltip="Require linked ITSM Ticket for billable entries" />
+                        <VBox width="100%">
+                            <Label text="Max Daily Hours Cap" class="customLabel"/>
+                            <Select selectedKey="{/newProject/maxDailyHoursCap}" width="100%" class="forceWhiteSelect">
+                                <core:Item key="8" text="8 hrs / day" />
+                                <core:Item key="10" text="10 hrs / day" />
+                                <core:Item key="12" text="12 hrs / day" />
+                                <core:Item key="16" text="16 hrs / day" />
+                                <core:Item key="24" text="24 hrs / day (No Cap)" />
+                            </Select>
                         </VBox>
+                    </HBox>
+                    <HBox class="dialogFieldRow sapUiTinyMarginTop">
+                        <CheckBox text="Ticket Mandatory" selected="{/newProject/ticketMandatory}" tooltip="Require linked ITSM Ticket for billable entries" />
+                        <CheckBox text="Shared Support Pool" selected="{/newProject/sharedSupportPool}" tooltip="Allow any shared-pool consultant in the module to pick up and log tickets" />
                     </HBox>
                 </VBox>
 
@@ -191,7 +202,8 @@
                                 </Select>
                                 <Text text="Select role" visible="{= !${role} }" class="selectFloatPlaceholder" />
                             </VBox>
-                            <Input value="{count}" type="Number" placeholder="Qty" class="customInput sapUiTinyMarginEnd" width="4.5rem" />
+                            <Input value="{count}" type="Number" placeholder="Qty" tooltip="Headcount / Qty" class="customInput sapUiTinyMarginEnd" width="4.5rem" />
+                            <Input value="{budgetedHours}" type="Number" placeholder="Budget Hrs" tooltip="Module Budgeted Hours" class="customInput sapUiTinyMarginEnd" width="6.5rem" />
                             <Button icon="sap-icon://delete" press="onDeleteRoleFromProject" type="Transparent" class="actionDelete" tooltip="Remove role" />
                         </HBox>
                     </VBox>

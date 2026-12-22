@@ -223,15 +223,15 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         assert.equal(allocations.json.value.length, 7);
         assert.equal(projectRoles.json.value.length, 7);
         assert.equal(resourceRoles.json.value.length, 10);
-        assert.equal(projectTasks.json.value.length, 7);
+        assert.equal(projectTasks.json.value.length, 0);
         assert.equal(workLogs.json.value.length, 6);
         assert.equal(eDiary.json.value.length, 6);
         assert.equal(tickets.json.value.length, 4);
 
-        const billableEntry = eDiary.json.value.find((row) => row.taskId !== null);
+        const billableEntry = eDiary.json.value.find((row) => row.ticketId !== null);
         assert.ok(billableEntry);
         assert.ok(billableEntry.employeeName);
-        assert.ok(billableEntry.taskName);
+        assert.ok(billableEntry.ticketNo);
         assert.ok(billableEntry.projectName);
 
         const nonBillableEntry = eDiary.json.value.find((row) => row.isBillable === false);
