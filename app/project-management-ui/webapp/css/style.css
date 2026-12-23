@@ -525,7 +525,8 @@
 }
 
 .dialogFieldRow > .sapMFlexItem,
-.dialogThreeColRow > .sapMFlexItem {
+.dialogThreeColRow > .sapMFlexItem,
+.dialogFourColRow > .sapMFlexItem {
     width: 100% !important;
     min-width: 0 !important;
 }
@@ -536,6 +537,14 @@
     gap: 0.875rem;
     width: 100%;
     margin-bottom: 1rem;
+}
+
+.dialogFourColRow {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 0.85fr 1.15fr;
+    gap: 0.75rem;
+    width: 100%;
+    margin-bottom: 0.5rem;
 }
 
 .dialogFieldGroup {
@@ -950,8 +959,8 @@
 .slotRowBox {
     background-color: #ffffff !important;
     border: 1px solid #e5e7eb !important;
-    border-radius: 4px;
-    padding: 0.5rem;
+    border-radius: 6px;
+    padding: 0.75rem;
     box-sizing: border-box;
 }
 
@@ -959,15 +968,15 @@
     background-color: #f3f4f6 !important;
     border: 1px solid #e5e7eb !important;
     border-radius: 4px;
-    padding: 0 0.5rem;
-    height: 2.5rem;
+    padding: 0 0.625rem;
+    height: 2.25rem;
     box-sizing: border-box;
     overflow: hidden;
 }
 
 .greyRolePill .sapMText,
 .rolePillText {
-    line-height: 2.5rem !important;
+    line-height: 2.25rem !important;
     color: #374151 !important;
     text-overflow: ellipsis;
     overflow: hidden;
@@ -1284,7 +1293,8 @@
     }
 
     .dialogFieldRow,
-    .dialogThreeColRow {
+    .dialogThreeColRow,
+    .dialogFourColRow {
         grid-template-columns: 1fr;
     }
 

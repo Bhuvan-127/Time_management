@@ -1,5 +1,5 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:layout="sap.ui.layout">
-    <Dialog id="CreateAllocationDialog" title="Allocate Resource to Project" contentWidth="46rem">
+    <Dialog id="CreateAllocationDialog" title="Allocate Resource to Project" contentWidth="50rem">
         <content>
             <VBox class="dialogBody">
                 <VBox class="dialogFieldGroup">
@@ -34,7 +34,7 @@
                         <VBox items="{/newAllocationSlots}">
                             <VBox class="slotRowBox sapUiSmallMarginBottom">
                                 <HBox alignItems="Center" width="100%" wrap="Wrap" class="sapUiTinyMarginBottom">
-                                    <ComboBox selectedKey="{role}" items="{path: '/availableRoles', templateShareable: true}" visible="{customRole}" class="customInput allocSlotRole sapUiTinyMarginEnd" width="9rem" placeholder="Module / Role...">
+                                    <ComboBox selectedKey="{role}" selectionChange="onAllocSlotRoleChange" change="onAllocSlotRoleChange" items="{path: '/availableRoles', templateShareable: true}" visible="{customRole}" class="customInput allocSlotRole sapUiTinyMarginEnd" width="9rem" placeholder="Module / Role...">
                                         <core:Item key="{}" text="{}" />
                                     </ComboBox>
                                     
@@ -44,7 +44,7 @@
                                     
                                     <VBox class="selectFloatWrap allocSlotResource sapUiTinyMarginEnd" renderType="Bare">
                                         <layoutData><FlexItemData growFactor="1" /></layoutData>
-                                        <Select selectedKey="{resourceId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" change="onAllocSlotFieldChange" width="100%" class="customInput">
+                                        <Select selectedKey="{resourceId}" items="{path: 'availableResources', templateShareable: true}" forceSelection="false" change="onAllocSlotFieldChange" width="100%" class="customInput">
                                             <core:Item key="{id}" text="{name} ({poolType} • {path: 'hourlyRate', formatter: '.formatCurrency'}/hr)" />
                                         </Select>
                                         <Text text="Select resource" visible="{= !${resourceId} }" class="selectFloatPlaceholder" />
@@ -56,7 +56,7 @@
                                     <Button icon="sap-icon://delete" type="Transparent" press="onRemoveAllocSlot" tooltip="Remove slot" class="actionBtnDelete"/>
                                 </HBox>
 
-                                <HBox class="dialogThreeColRow" alignItems="End">
+                                <HBox class="dialogFourColRow" alignItems="End">
                                     <VBox width="100%">
                                         <Label text="Start Date" class="lightText textXs" />
                                         <DatePicker value="{startDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" width="100%" class="customInput" />
@@ -66,16 +66,17 @@
                                         <DatePicker value="{endDate}" valueFormat="yyyy-MM-dd" displayFormat="MM/dd/yyyy" width="100%" class="customInput" />
                                     </VBox>
                                     <VBox width="100%">
-                                        <Label text="Shift &amp; Ticket Access" class="lightText textXs" />
-                                        <HBox width="100%" class="mappingPillRow">
-                                            <Select selectedKey="{shiftCode}" items="{path: '/shifts', templateShareable: true}" forceSelection="false" width="50%" class="forceWhiteSelect">
-                                                <core:Item key="{code}" text="{code}" />
-                                            </Select>
-                                            <Select selectedKey="{ticketAccess}" width="50%" class="forceWhiteSelect">
-                                                <core:Item key="All in Module" text="All Tickets" />
-                                                <core:Item key="Named Tickets Only" text="Named Only" />
-                                            </Select>
-                                        </HBox>
+                                        <Label text="Shift" class="lightText textXs" />
+                                        <Select selectedKey="{shiftCode}" items="{path: '/shifts', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                                            <core:Item key="{code}" text="{code}" />
+                                        </Select>
+                                    </VBox>
+                                    <VBox width="100%">
+                                        <Label text="Ticket Access" class="lightText textXs" />
+                                        <Select selectedKey="{ticketAccess}" width="100%" class="forceWhiteSelect">
+                                            <core:Item key="All in Module" text="All Tickets" />
+                                            <core:Item key="Named Tickets Only" text="Named Only" />
+                                        </Select>
                                     </VBox>
                                 </HBox>
 

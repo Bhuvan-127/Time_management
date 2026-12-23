@@ -3401,6 +3401,30 @@ sap.ui.define([
             }
         },
 
+        _getFilteredResourcesForModule: function (sModule, aAllResources, sKeepResourceId) {
+            const aList = Array.isArray(aAllResources) ? aAllResources : [];
+            const sNormMod = String(sModule || "").trim().toLowerCase();
+            if (!sNormMod) {
+                return aList.slice();
+            }
+            const aModTokens = sNormMod.split("/").map(function (t) { return t.trim(); }).filter(Boolean);
+            const aFiltered = aList.filter(function (r) {
+                if (!r || !Array.isArray(r.roles)) return false;
+                return r.roles.some(function (rr) {
+                    const sNormRole = String(rr || "").trim().toLowerCase();
+                    if (!sNormRole) return false;
+                    if (sNormRole === sNormMod) return true;
+                    const aRoleTokens = sNormRole.split("/").map(function (t) { return t.trim(); }).filter(Boolean);
+                    return aModTokens.some(function (mt) { return aRoleTokens.includes(mt); });
+                });
+            });
+            if (sKeepResourceId && !aFiltered.some(function (r) { return r.id === sKeepResourceId; })) {
+                const oKept = aList.find(function (r) { return r.id === sKeepResourceId; });
+                if (oKept) aFiltered.unshift(oKept);
+            }
+            return aFiltered;
+        },
+
         onAddAllocation: function () {
             this.getView().getModel().setProperty("/newAllocation", { projectId: "" });
             this.getView().getModel().setProperty("/newAllocationSlots", []);
@@ -3417,6 +3441,7 @@ sap.ui.define([
 
             const oModel = this.getView().getModel();
             const proj = oModel.getProperty("/projects").find(p => p.id === projectId);
+            const aAllResources = oModel.getProperty("/resources") || [];
 
             // Store the selected project on the view model so onSaveAllocation can read it
             oModel.setProperty("/newAllocation/projectId", projectId);
@@ -3436,10 +3461,12 @@ sap.ui.define([
 
             existingAllocs.forEach((alloc, idx) => {
                 const isCustom = !proj.requiredRoles.some(req => req.role === alloc.role);
+                const sRole = alloc.role || "";
                 slots.push({
                     id: `slot_ext_${idx}`,
-                    role: alloc.role || "",
+                    role: sRole,
                     resourceId: alloc.resourceId,
+                    availableResources: this._getFilteredResourcesForModule(sRole, aAllResources, alloc.resourceId),
                     allocationPct: alloc.allocationPct != null ? alloc.allocationPct : 100,
                     hours: alloc.hours,
                     startDate: alloc.startDate || proj.startDate || "",
@@ -3462,6 +3489,7 @@ sap.ui.define([
                             id: `slot_req_${idx}_${i}`,
                             role: req.role,
                             resourceId: "",
+                            availableResources: this._getFilteredResourcesForModule(req.role, aAllResources),
                             allocationPct: 100,
                             hours: iCap || null,
                             startDate: proj.startDate || "",
@@ -3482,6 +3510,7 @@ sap.ui.define([
                     id: "slot_custom_0",
                     role: "",
                     resourceId: "",
+                    availableResources: this._getFilteredResourcesForModule("", aAllResources),
                     allocationPct: 100,
                     hours: iCap || null,
                     startDate: proj.startDate || "",
@@ -3495,6 +3524,29 @@ sap.ui.define([
                 });
             }
             oModel.setProperty("/newAllocationSlots", slots);
+        },
+
+        onAllocSlotRoleChange: function (oEvent) {
+            const oSource = oEvent.getSource();
+            const oCtx = oSource.getBindingContext();
+            if (!oCtx) return;
+            const oModel = this.getView().getModel();
+            const sPath = oCtx.getPath();
+            const oSlot = oModel.getProperty(sPath);
+            if (!oSlot) return;
+
+            const oSelectedItem = oEvent.getParameter("selectedItem");
+            const sNewRole = oSelectedItem
+                ? oSelectedItem.getKey()
+                : (oSource.getSelectedKey() || (typeof oSource.getValue === "function" ? oSource.getValue() : oSlot.role) || "");
+            const aAllResources = oModel.getProperty("/resources") || [];
+            const aFiltered = this._getFilteredResourcesForModule(sNewRole, aAllResources);
+
+            oModel.setProperty(sPath + "/role", sNewRole);
+            oModel.setProperty(sPath + "/availableResources", aFiltered);
+            if (oSlot.resourceId && !aFiltered.some(function (r) { return r.id === oSlot.resourceId; })) {
+                oModel.setProperty(sPath + "/resourceId", "");
+            }
         },
 
         onAllocSlotFieldChange: function (oEvent) {
@@ -3523,10 +3575,12 @@ sap.ui.define([
             const iCap = Number(oModel.getProperty("/selectedProjectCapacity")) || null;
             const sProjId = oModel.getProperty("/newAllocation/projectId");
             const oProj = (oModel.getProperty("/projects") || []).find((p) => p.id === sProjId);
+            const aAllResources = oModel.getProperty("/resources") || [];
             slots.push({
                 id: `slot_custom_${Date.now()}`,
                 role: "",
                 resourceId: "",
+                availableResources: this._getFilteredResourcesForModule("", aAllResources),
                 allocationPct: 100,
                 hours: iCap,
                 startDate: (oProj && oProj.startDate) || oModel.getProperty("/selectedProjectStartDate") || "",

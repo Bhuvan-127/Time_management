@@ -155,6 +155,12 @@ describe('UI Views, Bindings, and Responsive CSS Integrity', () => {
         assert.ok(insightsXml.includes('visible="{= !${/auth/isConsultant} }"'));
         assert.ok(insightsXml.includes('key="REPORT_6"'));
         assert.ok(insightsXml.includes('Monthly Ticket Ageing Analysis'));
+        const allocXml = fs.readFileSync(
+            path.join(WEBAPP_DIR, 'view/fragments/CreateAllocation.fragment.xml'),
+            'utf8'
+        );
+        assert.ok(allocXml.includes("items=\"{path: 'availableResources', templateShareable: true}\""));
+        assert.ok(allocXml.includes('onAllocSlotRoleChange'));
     });
 
     it('removes localStorage dependencies, missing helpers, and external SheetJS CDN from View1.controller.js', () => {
@@ -251,6 +257,21 @@ describe('UI Views, Bindings, and Responsive CSS Integrity', () => {
         assert.equal(typeof controllerProto.onTicketStop, 'function');
         assert.equal(typeof controllerProto.onTicketUpdateWork, 'function');
         assert.equal(typeof controllerProto.onSubmitCurrentWeekFromMyTimesheet, 'function');
+        assert.equal(typeof controllerProto.onAllocSlotRoleChange, 'function');
+
+        // Verify module-based resource filtering for Allocate Resource to Project popup
+        const sampleRes = [
+            { id: 'R001', name: 'Aarav', roles: ['ABAP', 'BTP / CAPM'] },
+            { id: 'R002', name: 'Priya', roles: ['UI5 / Fiori', 'BTP / CAPM'] },
+            { id: 'R003', name: 'Marcus', roles: ['SD', 'MM'] },
+            { id: 'R005', name: 'Vikram', roles: ['Basis / Security', 'ABAP'] }
+        ];
+        assert.deepEqual(controllerProto._getFilteredResourcesForModule('ABAP', sampleRes).map((r) => r.id), ['R001', 'R005']);
+        assert.deepEqual(controllerProto._getFilteredResourcesForModule('BTP / CAPM', sampleRes).map((r) => r.id), ['R001', 'R002']);
+        assert.deepEqual(controllerProto._getFilteredResourcesForModule('CAPM', sampleRes).map((r) => r.id), ['R001', 'R002']);
+        assert.deepEqual(controllerProto._getFilteredResourcesForModule('SD', sampleRes).map((r) => r.id), ['R003']);
+        assert.equal(controllerProto._getFilteredResourcesForModule('', sampleRes).length, 4);
+        assert.deepEqual(controllerProto._getFilteredResourcesForModule('SD', sampleRes, 'R001').map((r) => r.id), ['R001', 'R003']);
 
         const xmlFiles = listXmlFiles(path.join(WEBAPP_DIR, 'view'));
         for (const filePath of xmlFiles) {
