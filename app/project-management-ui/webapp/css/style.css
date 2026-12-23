@@ -241,8 +241,15 @@
 }
 
 .ticketOnBehalfCombo {
-    max-width: 11rem !important;
-    min-width: 7.5rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.ticketOnBehalfCombo .sapMInputBaseContentWrapper {
+    width: 100% !important;
+    box-sizing: border-box !important;
 }
 
 .timesheetActionGroup {
@@ -1926,8 +1933,10 @@ span.ganttBarText {
     padding: 1rem;
 }
 
-.scrollXContainer {
-    overflow-x: auto;
+.scrollXContainer,
+.customPanel.scrollXContainer {
+    overflow-x: auto !important;
+    overflow-y: visible;
 }
 
 .emptyStateCard {

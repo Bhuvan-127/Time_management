@@ -161,6 +161,15 @@ describe('UI Views, Bindings, and Responsive CSS Integrity', () => {
         );
         assert.ok(allocXml.includes("items=\"{path: 'availableResources', templateShareable: true}\""));
         assert.ok(allocXml.includes('onAllocSlotRoleChange'));
+        const ticketsBlockMatch = viewXml.match(/<Table items="\{\/ticketsForDisplay\}"[\s\S]*?<\/Table>/);
+        assert.ok(ticketsBlockMatch && !ticketsBlockMatch[0].includes('text="Actions"') && !ticketsBlockMatch[0].includes('onDeleteTicket'));
+        assert.ok(viewXml.includes('<IconTabFilter text="E-Diary" key="ediary" icon="sap-icon://time-entry-request" visible="{= ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isFinance} || ${/auth/isHead} }">'));
+        const tabKeys = ['projects', 'resources', 'projections', 'employees', 'tickets', 'weekly_timesheet', 'ediary', 'approvals', 'insights', 'governance'];
+        const tabPositions = tabKeys.map((k) => viewXml.indexOf(`key="${k}"`));
+        assert.ok(tabPositions.every((idx) => idx > -1));
+        for (let i = 1; i < tabPositions.length; i++) {
+            assert.ok(tabPositions[i] > tabPositions[i - 1], `Expected tab "${tabKeys[i]}" after "${tabKeys[i - 1]}"`);
+        }
     });
 
     it('removes localStorage dependencies, missing helpers, and external SheetJS CDN from View1.controller.js', () => {
