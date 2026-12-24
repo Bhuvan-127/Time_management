@@ -2,3 +2,19 @@ ID,name,costCenter,head_ID,internalTransferRate
 DEPT_DEL,SAP Delivery Practice,CC-SAP-100,R004,65.00
 DEPT_AMS,SAP AMS Support Practice,CC-SAP-200,R005,60.00
 DEPT_BTP,SAP BTP & Innovation,CC-BTP-300,R001,70.00
+40801,J&J SAP Managed Staffing,40801,,65.00
+41475,MNK SAP,41475,,65.00
+41486,Momentive SAP AMS,41486,,65.00
+40980,Hilmar Cheese SAP,40980,,65.00
+42465,Dow Chemical SAP,42465,,65.00
+45099,SAP General Costs,45099,,65.00
+40183,Kraton SAP,40183,,65.00
+40497,Fossil SAP,40497,,65.00
+40370,Thyssen Krupp SAP,40370,,65.00
+40035,Tamko SAP,40035,,65.00
+13115,Carpenter SAP Staffing,13115,,65.00
+12740,Revlon Staffing,12740,,65.00
+40676,Messer SAP,40676,,65.00
+42508,Gerdau Enhancement US,42508,,65.00
+40759,Accuray-Workday Support,40759,,65.00
+40358,Infineum SAP ECC,40358,,65.00

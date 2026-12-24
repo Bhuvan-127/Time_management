@@ -29,6 +29,236 @@ sap.ui.define([
         return m;
     }
 
+    const MASTER_MAPPING_SCHEMAS = {
+        resources: [
+            { key: "emplId", label: "EMPLID", required: true, aliases: ["emplid", "emp id", "employee id", "emp code", "emp no", "staff id", "id"] },
+            { key: "name", label: "Employee Name", required: true, aliases: ["employee name", "resource name", "full name", "consultant name", "staff name", "name"] },
+            { key: "supervisorName", label: "Supervisor Name", aliases: ["supervisor name", "supervisor", "reporting manager", "manager name", "manager", "line manager", "supv"] },
+            { key: "emplContr", label: "Empl / Contr (EMP / CWR)", aliases: ["empl/contr", "empl contr", "emp/contr", "employment type", "worker type", "emp type", "contract type", "type"] },
+            { key: "dateOfJoining", label: "Date of Joining", aliases: ["date of joining", "joining date", "join date", "doj", "hire date"] },
+            { key: "contactNumber", label: "Contact Number", aliases: ["contact number", "contact no", "phone number", "phone", "mobile", "mobile no", "contact"] },
+            { key: "location", label: "Location", aliases: ["location", "work location", "base location", "office location", "city", "site"] },
+            { key: "jobId", label: "Job ID", aliases: ["job id", "job code", "position id"] },
+            { key: "jobTitle", label: "Job Title", aliases: ["job title", "designation", "job role", "position", "title"] },
+            { key: "deptId", label: "DEPT_ID", aliases: ["dept_id", "dept id", "department id", "dept code", "cost center", "costcenter"] },
+            { key: "deptName", label: "Dept_Name", aliases: ["dept_name", "dept name", "department name", "department", "home department", "org unit"] },
+            { key: "module", label: "Module", aliases: ["module", "modules", "sap module", "practice", "skill", "primary skill", "roles", "role"] },
+            { key: "flc", label: "FLC / Hourly Rate", aliases: ["flc", "hourly rate", "rate", "cost rate", "fully loaded cost", "loaded rate"] },
+            { key: "email", label: "Email", aliases: ["email", "email id", "email address", "mail", "e-mail"] },
+            { key: "grade", label: "Grade", aliases: ["grade", "level", "band", "seniority"] }
+        ],
+        projects: [
+            { key: "ID", label: "Project ID", required: true, aliases: ["project id", "id", "proj id", "project code", "code"] },
+            { key: "name", label: "Project Name", required: true, aliases: ["project name", "name", "project title", "title"] },
+            { key: "startDate", label: "Start Date", required: true, aliases: ["start date", "project start", "kickoff date", "begin date"] },
+            { key: "endDate", label: "End Date", required: true, aliases: ["end date", "project end", "finish date", "completion date"] },
+            { key: "budget", label: "Budget", aliases: ["budget", "total budget", "budget amount", "contract value"] },
+            { key: "status", label: "Status", aliases: ["status", "project status", "state"] },
+            { key: "customer_ID", label: "Customer ID", aliases: ["customer id", "customer", "client id", "client"] },
+            { key: "owningDepartment_ID", label: "Owning Department", aliases: ["owning department", "department id", "dept id", "department"] },
+            { key: "projectManager_ID", label: "Project Manager ID", aliases: ["project manager", "pm id", "pm", "manager id"] },
+            { key: "deliveryHead_ID", label: "Delivery Head ID", aliases: ["delivery head", "practice head", "head id"] },
+            { key: "projectType", label: "Project Type", aliases: ["project type", "type", "engagement type"] },
+            { key: "engagementModel", label: "Engagement Model", aliases: ["engagement model", "billing model", "model"] },
+            { key: "sapLandscape", label: "SAP Landscape", aliases: ["sap landscape", "landscape", "system"] },
+            { key: "billingBasis", label: "Billing Basis", aliases: ["billing basis", "billable", "billing"] },
+            { key: "currency", label: "Currency", aliases: ["currency", "curr"] },
+            { key: "supportShift", label: "Support Shift", aliases: ["support shift", "shift", "shift code"] }
+        ],
+        modules: [
+            { key: "project_ID", label: "Project ID", required: true, aliases: ["project id", "project_id", "project", "proj id"] },
+            { key: "moduleCode", label: "Module Code", required: true, aliases: ["module code", "module", "module id", "code"] },
+            { key: "moduleName", label: "Module Name", aliases: ["module name", "name", "description"] },
+            { key: "moduleLead_ID", label: "Module Lead ID", aliases: ["module lead", "module manager", "lead id", "lead"] },
+            { key: "budgetedHours", label: "Budgeted Hours", aliases: ["budgeted hours", "budget hours", "planned hours", "hours"] },
+            { key: "scopeDescription", label: "Scope Description", aliases: ["scope description", "scope", "notes", "details"] },
+            { key: "isBillable", label: "Billable", aliases: ["is billable", "billable"] }
+        ],
+        allocations: [
+            { key: "project_ID", label: "Project ID", required: true, aliases: ["project id", "project_id", "project", "proj id"] },
+            { key: "resource_ID", label: "Resource ID / EMPLID", required: true, aliases: ["resource id", "resource_id", "emplid", "emp id", "employee id", "resource"] },
+            { key: "moduleCode", label: "Module Code", aliases: ["module code", "module", "role", "area"] },
+            { key: "role", label: "Role", aliases: ["role", "module", "position"] },
+            { key: "allocationPct", label: "Allocation %", aliases: ["allocation %", "allocation pct", "allocation", "pct", "percentage"] },
+            { key: "hours", label: "Allocated Hours", aliases: ["hours", "allocated hours", "planned hours"] },
+            { key: "startDate", label: "Start Date", aliases: ["start date", "from date", "assign start"] },
+            { key: "endDate", label: "End Date", aliases: ["end date", "to date", "assign end"] },
+            { key: "shift_code", label: "Shift Code", aliases: ["shift code", "shift", "shift_code"] },
+            { key: "rosterPattern", label: "Roster Pattern", aliases: ["roster pattern", "pattern", "work days"] },
+            { key: "isBillable", label: "Billable", aliases: ["is billable", "billable"] }
+        ],
+        rosters: [
+            { key: "resource_ID", label: "Resource ID / EMPLID", required: true, aliases: ["resource id", "resource_id", "emplid", "emp id", "employee id", "resource"] },
+            { key: "shift_code", label: "Shift Code", required: true, aliases: ["shift code", "shift_code", "shift"] },
+            { key: "rosterDate", label: "Roster Date", required: true, aliases: ["roster date", "date", "work date", "schedule date"] },
+            { key: "project_ID", label: "Project ID", aliases: ["project id", "project_id", "project"] },
+            { key: "isWorkingDay", label: "Working Day", aliases: ["is working day", "working day", "working"] },
+            { key: "notes", label: "Notes", aliases: ["notes", "remarks", "comment"] }
+        ]
+    };
+
+    const STOP_WORDS = new Set(["of", "the", "a", "an", "in", "on", "for", "to", "and", "by"]);
+    const TOKEN_SYNONYMS = {
+        dt: "date",
+        doj: "joining",
+        no: "number",
+        num: "number",
+        ph: "phone",
+        mob: "mobile",
+        dept: "department",
+        emp: "employee",
+        empl: "employee",
+        supv: "supervisor",
+        mgr: "manager",
+        loc: "location",
+        hrs: "hours",
+        pct: "percentage",
+        contr: "contract"
+    };
+
+    function normalizeCompact(str) {
+        return String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function tokenizeHeader(str) {
+        return String(str || "")
+            .toLowerCase()
+            .replace(/([a-z])([A-Z])/g, "$1 $2")
+            .split(/[^a-z0-9]+/)
+            .map((t) => {
+                const s = t.trim();
+                return TOKEN_SYNONYMS[s] || s;
+            })
+            .filter((t) => t && !STOP_WORDS.has(t));
+    }
+
+    function computeDiceCoefficient(a, b) {
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+        if (a.length < 2 || b.length < 2) return 0;
+        const bigrams = new Map();
+        for (let i = 0; i < a.length - 1; i++) {
+            const bg = a.slice(i, i + 2);
+            bigrams.set(bg, (bigrams.get(bg) || 0) + 1);
+        }
+        let overlap = 0;
+        for (let j = 0; j < b.length - 1; j++) {
+            const bg = b.slice(j, j + 2);
+            const cnt = bigrams.get(bg) || 0;
+            if (cnt > 0) {
+                bigrams.set(bg, cnt - 1);
+                overlap++;
+            }
+        }
+        return (2 * overlap) / (a.length + b.length - 2);
+    }
+
+    function scoreFieldAgainstHeader(field, rawHeader) {
+        const hdrNorm = String(rawHeader || "").trim().toLowerCase();
+        const hdrCompact = normalizeCompact(rawHeader);
+        if (!hdrCompact) return { score: 0, matchType: "" };
+
+        const labelCompact = normalizeCompact(field.label);
+        const keyCompact = normalizeCompact(field.key);
+        if (hdrCompact === labelCompact || hdrCompact === keyCompact || hdrNorm === String(field.label || "").toLowerCase()) {
+            return { score: 1.0, matchType: "Exact" };
+        }
+
+        const aliases = field.aliases || [];
+        for (let i = 0; i < aliases.length; i++) {
+            const aliasNorm = String(aliases[i] || "").trim().toLowerCase();
+            const aliasCompact = normalizeCompact(aliasNorm);
+            if (hdrNorm === aliasNorm || (aliasCompact && hdrCompact === aliasCompact)) {
+                return { score: 0.95, matchType: "Exact" };
+            }
+        }
+
+        const hdrTokens = new Set(tokenizeHeader(rawHeader));
+        let bestSimilar = 0;
+        const candidates = [field.label, field.key, ...aliases];
+
+        for (let i = 0; i < candidates.length; i++) {
+            const cand = candidates[i];
+            const candCompact = normalizeCompact(cand);
+            if (!candCompact) continue;
+
+            if (candCompact.length >= 3 && hdrCompact.length >= 3) {
+                if (hdrCompact.includes(candCompact) || candCompact.includes(hdrCompact)) {
+                    const ratio = Math.min(hdrCompact.length, candCompact.length) / Math.max(hdrCompact.length, candCompact.length);
+                    if (ratio >= 0.55) {
+                        bestSimilar = Math.max(bestSimilar, 0.8 + ratio * 0.12);
+                    }
+                }
+            }
+
+            const candTokens = tokenizeHeader(cand);
+            let inter = 0;
+            candTokens.forEach((t) => {
+                if (hdrTokens.has(t)) inter++;
+            });
+            const union = new Set([...hdrTokens, ...candTokens]).size || 1;
+            const jaccard = inter / union;
+            const dice = computeDiceCoefficient(hdrCompact, candCompact);
+            const blended = 0.65 * jaccard + 0.35 * dice;
+            if (blended > bestSimilar) bestSimilar = blended;
+        }
+
+        if (bestSimilar >= 0.55) {
+            return { score: bestSimilar, matchType: "Similar" };
+        }
+        return { score: 0, matchType: "" };
+    }
+
+    function autoMatchSchemaFields(schemaFields, aHeaders, mPreserveMap) {
+        const cleanHeaders = (aHeaders || []).map((h) => String(h || "").trim()).filter(Boolean);
+        const usedHeaders = new Set();
+        const resultByKey = {};
+
+        // Keep any existing valid manual selections first
+        (schemaFields || []).forEach((f) => {
+            const prev = mPreserveMap && mPreserveMap[f.key];
+            if (prev && prev !== "__UNMAPPED__" && cleanHeaders.includes(prev)) {
+                resultByKey[f.key] = { header: prev, matchType: "Matched" };
+                usedHeaders.add(prev);
+            }
+        });
+
+        // Score all remaining (field, header) pairs and assign greedily highest score first
+        const pairs = [];
+        (schemaFields || []).forEach((f) => {
+            if (resultByKey[f.key]) return;
+            cleanHeaders.forEach((h) => {
+                if (usedHeaders.has(h)) return;
+                const s = scoreFieldAgainstHeader(f, h);
+                if (s.score > 0) {
+                    pairs.push({ key: f.key, header: h, score: s.score, matchType: s.matchType });
+                }
+            });
+        });
+        pairs.sort((a, b) => b.score - a.score);
+
+        for (const p of pairs) {
+            if (resultByKey[p.key] || usedHeaders.has(p.header)) continue;
+            resultByKey[p.key] = { header: p.header, matchType: p.matchType };
+            usedHeaders.add(p.header);
+        }
+
+        return (schemaFields || []).map((f) => {
+            const match = resultByKey[f.key];
+            const selectedHeader = match ? match.header : "__UNMAPPED__";
+            const matchStatus = match ? (match.matchType === "Exact" ? "Auto-matched" : (match.matchType === "Similar" ? "Similar match" : "Mapped")) : (f.required ? "Required" : "");
+            const matchState = match ? (match.matchType === "Similar" ? "Information" : "Success") : (f.required ? "Warning" : "None");
+            return {
+                key: f.key,
+                label: f.label,
+                required: Boolean(f.required),
+                selectedHeader,
+                matchStatus,
+                matchState
+            };
+        });
+    }
+
     const oControllerDef = Object.assign(
         {},
         TimesheetGridHelper || {},
@@ -147,7 +377,26 @@ sap.ui.define([
 
                 newUserRole: { userId: "", displayName: "", email: "", roleName: "Consultant", resourceId: "", departmentId: "" },
                 cloneProject: { sourceId: "", sourceName: "", newProjectId: "", newName: "", newStartDate: "", newEndDate: "" },
-                bulkUpload: { uploadType: "projects", fileName: "", parsedRowCount: 0, parsedRows: [], report: [], successCount: 0, errorCount: 0 },
+                bulkUpload: {
+                    uploadType: "resources",
+                    lockedTarget: false,
+                    fileName: "",
+                    sheets: [],
+                    sheetOptions: [],
+                    selectedSheetName: "",
+                    activeSheetName: "",
+                    headers: [],
+                    headerOptions: [{ key: "__UNMAPPED__", text: "-- Not mapped --" }],
+                    headerCount: 0,
+                    parsedRowCount: 0,
+                    parsedRows: [],
+                    mappingFields: [],
+                    mappedCount: 0,
+                    totalFieldCount: 0,
+                    report: [],
+                    successCount: 0,
+                    errorCount: 0
+                },
                 auditHistory: { title: "", entityName: "", entityKey: "", items: [] },
 
                 weeklyGrid: {
@@ -287,7 +536,39 @@ sap.ui.define([
                     headers: [],
                     rows: []
                 },
-                newResource: { roles: [], type: "Full Time", grade: "Consultant", status: "Active", poolType: "Dedicated", email: "", homeDepartmentId: "", homeProjectId: "", defaultShiftCode: "GEN_DAY" },
+                newResource: {
+                    id: "",
+                    emplId: "",
+                    name: "",
+                    email: "",
+                    contactNumber: "",
+                    supervisorName: "",
+                    managerId: "",
+                    emplContr: "EMP",
+                    type: "Full Time",
+                    dateOfJoining: "",
+                    location: "",
+                    jobId: "",
+                    jobTitle: "",
+                    grade: "Consultant",
+                    deptId: "",
+                    deptName: "",
+                    homeDepartmentId: "",
+                    homeProjectId: "P_HOME",
+                    defaultShiftCode: "8/5",
+                    status: "Active",
+                    poolType: "Dedicated",
+                    roles: [],
+                    salary: null,
+                    officeCost: null,
+                    overheadCost: null,
+                    flc: null,
+                    hourlyRate: 0
+                },
+                resourceFilters: { search: "", departmentId: "__ALL__", location: "__ALL__", module: "__ALL__", emplContr: "__ALL__" },
+                resourceDepartmentFilterOptions: [{ ID: "__ALL__", name: "All" }],
+                resourceLocationFilterOptions: [{ key: "__ALL__", text: "All" }],
+                resourceModuleFilterOptions: [{ key: "__ALL__", text: "All" }],
                 newAllocation: { projectId: "" },
                 newAllocationSlots: [],
                 selectedProjectCapacity: 0,
@@ -325,6 +606,8 @@ sap.ui.define([
                 analytics: {
                     enrichedProjects: [],
                     enrichedResources: [],
+                    filteredResources: [],
+                    resourceFilterSummaryText: "",
                     projectionsByProject: [],
                     projectionsByResource: [],
                     summary: {},
@@ -383,6 +666,9 @@ sap.ui.define([
             };
 
             const oModel = new JSONModel(oData);
+            if (typeof oModel.setSizeLimit === "function") {
+                oModel.setSizeLimit(10000);
+            }
             this.getView().setModel(oModel);
             if (typeof window !== "undefined" && typeof fetch === "function") {
                 this._initAuthSession();
@@ -641,8 +927,17 @@ sap.ui.define([
 
             const loadList = async (sPath) => {
                 const oListBinding = oODataModel.bindList(sPath);
-                const aContexts = await oListBinding.requestContexts(0, 500);
-                return aContexts.map((oCtx) => oCtx.getObject());
+                const iPageSize = 500;
+                const aAll = [];
+                let iSkip = 0;
+                while (true) {
+                    const aContexts = await oListBinding.requestContexts(iSkip, iPageSize);
+                    const aBatch = aContexts.map((oCtx) => oCtx.getObject());
+                    aAll.push(...aBatch);
+                    if (aBatch.length < iPageSize) break;
+                    iSkip += iPageSize;
+                }
+                return aAll;
             };
 
             try {
@@ -843,24 +1138,40 @@ sap.ui.define([
                 });
 
                 const aResources = aResourcesRaw.map((r) => {
-                    const oDept = r.homeDepartment_ID ? mDeptById[r.homeDepartment_ID] : null;
+                    const sDeptId = r.homeDepartment_ID || r.deptId || "";
+                    const oDept = sDeptId ? mDeptById[sDeptId] : null;
+                    const sMgrId = r.manager_ID || "";
+                    const sSupervisor = r.supervisorName || (sMgrId ? (mResNameById[sMgrId] || sMgrId) : "");
+                    const fRate = Number(r.hourlyRate) || Number(r.flc) || 0;
+                    const fFlc = r.flc != null ? Number(r.flc) : fRate;
                     return {
                         id: r.ID,
+                        emplId: r.emplId || r.ID,
                         name: r.name,
                         email: r.email || "",
+                        contactNumber: r.contactNumber || "",
+                        supervisorName: sSupervisor,
+                        managerId: sMgrId,
+                        emplContr: r.emplContr || (r.type === "Contract" ? "CWR" : "EMP"),
+                        type: r.type || (r.emplContr === "CWR" ? "Contract" : "Full Time"),
+                        dateOfJoining: r.dateOfJoining || "",
+                        location: r.location || "",
+                        jobId: r.jobId || "",
+                        jobTitle: r.jobTitle || r.grade || "Consultant",
                         grade: r.grade || "Consultant",
-                        homeDepartmentId: r.homeDepartment_ID || "",
-                        homeDepartmentName: oDept ? oDept.name : "",
+                        deptId: r.deptId || sDeptId,
+                        deptName: r.deptName || (oDept ? oDept.name : ""),
+                        homeDepartmentId: sDeptId,
+                        homeDepartmentName: (oDept ? oDept.name : "") || r.deptName || "",
                         homeProjectId: r.homeProject_ID || "",
-                        managerId: r.manager_ID || "",
                         status: r.status || "Active",
                         poolType: r.poolType || "Dedicated",
-                        defaultShiftCode: r.defaultShift_code || "GEN_DAY",
-                        type: r.type,
+                        defaultShiftCode: r.defaultShift_code || "8/5",
                         salary: Number(r.salary) || 0,
                         officeCost: Number(r.officeCost) || 0,
                         overheadCost: Number(r.overheadCost) || 0,
-                        hourlyRate: Number(r.hourlyRate) || 0,
+                        flc: fFlc,
+                        hourlyRate: fRate,
                         roles: mResRolesByResource[r.ID] || []
                     };
                 });
@@ -1070,6 +1381,21 @@ sap.ui.define([
                 oViewModel.setProperty("/projects", aProjects);
                 oViewModel.setProperty("/homeProjects", aProjects.filter((p) => p.isHomeProject));
                 oViewModel.setProperty("/resources", aResources);
+                const aSortedDepts = (aDepartmentsRaw || []).slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+                oViewModel.setProperty("/resourceDepartmentFilterOptions", [
+                    { ID: "__ALL__", name: "All" },
+                    ...aSortedDepts.map((d) => ({ ID: d.ID, name: `${d.ID} • ${d.name}` }))
+                ]);
+                const aUniqueLocs = Array.from(new Set(aResources.map((r) => r.location).filter(Boolean))).sort();
+                oViewModel.setProperty("/resourceLocationFilterOptions", [
+                    { key: "__ALL__", text: "All" },
+                    ...aUniqueLocs.map((loc) => ({ key: loc, text: loc }))
+                ]);
+                const aUniqueResMods = Array.from(new Set(aResources.flatMap((r) => r.roles || []).filter(Boolean))).sort();
+                oViewModel.setProperty("/resourceModuleFilterOptions", [
+                    { key: "__ALL__", text: "All" },
+                    ...aUniqueResMods.map((mod) => ({ key: mod, text: mod }))
+                ]);
                 oViewModel.setProperty("/projectionProjectFilterOptions", [
                     { id: "__ALL__", name: "All" },
                     ...aProjects
@@ -1215,13 +1541,45 @@ sap.ui.define([
                     if (p) assignedProjects.add(p.name);
                 });
                 const fAllocPct = Math.round(mTotalPctByRes[r.id] || 0);
+                const sDeptName = r.homeDepartmentName || r.deptName || (r.homeDepartmentId ? (mDeptName[r.homeDepartmentId] || "") : "");
+                const fRate = Number(r.hourlyRate) || Number(r.flc) || 0;
+                const fFlc = r.flc != null ? Number(r.flc) : fRate;
                 return {
                     ...r,
-                    homeDepartmentName: r.homeDepartmentName || (r.homeDepartmentId ? (mDeptName[r.homeDepartmentId] || "") : ""),
+                    emplId: r.emplId || r.id,
+                    emplContr: r.emplContr || (r.type === "Contract" ? "CWR" : "EMP"),
+                    deptId: r.deptId || r.homeDepartmentId || "",
+                    deptName: sDeptName,
+                    homeDepartmentName: sDeptName,
                     poolType: r.poolType || "Dedicated",
+                    flc: fFlc,
+                    hourlyRate: fRate,
                     totalAllocationPct: fAllocPct,
                     assignedProjects: Array.from(assignedProjects).join(', ') || 'None'
                 };
+            });
+
+            const oResFilters = data.resourceFilters || {};
+            const sResSearch = String(oResFilters.search || "").trim().toLowerCase();
+            const sResDept = oResFilters.departmentId && oResFilters.departmentId !== "__ALL__" ? oResFilters.departmentId : "";
+            const sResLoc = oResFilters.location && oResFilters.location !== "__ALL__" ? oResFilters.location : "";
+            const sResMod = oResFilters.module && oResFilters.module !== "__ALL__" ? oResFilters.module : "";
+            const sResContr = oResFilters.emplContr && oResFilters.emplContr !== "__ALL__" ? oResFilters.emplContr : "";
+
+            const filteredResources = enrichedResources.filter((r) => {
+                if (sResDept && r.homeDepartmentId !== sResDept && r.deptId !== sResDept) return false;
+                if (sResLoc && r.location !== sResLoc) return false;
+                if (sResMod && !(r.roles || []).includes(sResMod)) return false;
+                if (sResContr && r.emplContr !== sResContr) return false;
+                if (sResSearch) {
+                    const hay = [
+                        r.name, r.emplId, r.id, r.email, r.supervisorName,
+                        r.contactNumber, r.location, r.jobId, r.jobTitle,
+                        r.deptId, r.homeDepartmentName, ...(r.roles || [])
+                    ].filter(Boolean).join(" ").toLowerCase();
+                    if (!hay.includes(sResSearch)) return false;
+                }
+                return true;
             });
 
             let projectionsByProject = enrichedProjects.map(p => {
@@ -1343,6 +1701,8 @@ sap.ui.define([
 
             oModel.setProperty("/analytics/enrichedProjects", enrichedProjects);
             oModel.setProperty("/analytics/enrichedResources", enrichedResources);
+            oModel.setProperty("/analytics/filteredResources", filteredResources);
+            oModel.setProperty("/analytics/resourceFilterSummaryText", `Showing ${filteredResources.length} of ${enrichedResources.length} resources`);
             oModel.setProperty("/analytics/projectionsByProject", projectionsByProject);
             oModel.setProperty("/analytics/projectionsByResource", projectionsByResource);
             oModel.setProperty("/analytics/summary", summary);
@@ -1487,19 +1847,15 @@ sap.ui.define([
 
         _autoMatchMappingFromHeaders: function (aHeaders, mBaseMapping) {
             const nextMapping = Object.assign(createEmptyTicketMappingFields(), mBaseMapping || {});
-            const lowerHeaders = (aHeaders || []).map((h) => ({ raw: h, norm: String(h || "").trim().toLowerCase() }));
-
-            TICKET_MAPPING_FIELDS.forEach((field) => {
-                if (nextMapping[field.key] && nextMapping[field.key] !== "__UNMAPPED__") return;
-                nextMapping[field.key] = "";
-                const candidates = [field.label.toLowerCase(), field.key.toLowerCase(), ...(field.aliases || [])];
-                for (let i = 0; i < candidates.length; i++) {
-                    const match = lowerHeaders.find((h) => h.norm === candidates[i]);
-                    if (match) {
-                        nextMapping[field.key] = match.raw;
-                        return;
-                    }
+            const aCleanBase = {};
+            Object.keys(nextMapping).forEach((k) => {
+                if (nextMapping[k] && nextMapping[k] !== "__UNMAPPED__") {
+                    aCleanBase[k] = nextMapping[k];
                 }
+            });
+            const aMatched = autoMatchSchemaFields(TICKET_MAPPING_FIELDS, aHeaders, aCleanBase);
+            aMatched.forEach((item) => {
+                nextMapping[item.key] = item.selectedHeader === "__UNMAPPED__" ? "" : item.selectedHeader;
             });
             return nextMapping;
         },
@@ -2456,30 +2812,78 @@ sap.ui.define([
             }
         },
 
-        onOpenBulkUploadDialog: function () {
-            this.getView().getModel().setProperty("/bulkUpload", {
-                uploadType: "projects",
+        _buildEmptyBulkUploadState: function (sUploadType, bLockedTarget) {
+            return {
+                uploadType: sUploadType || "projects",
+                lockedTarget: Boolean(bLockedTarget),
                 fileName: "",
+                sheets: [],
+                sheetOptions: [],
+                selectedSheetName: "",
+                activeSheetName: "",
+                headers: [],
+                headerOptions: [{ key: "__UNMAPPED__", text: "-- Not mapped --" }],
+                headerCount: 0,
                 parsedRowCount: 0,
                 parsedRows: [],
+                mappingFields: [],
+                mappedCount: 0,
+                totalFieldCount: 0,
                 report: [],
                 successCount: 0,
                 errorCount: 0
-            });
+            };
+        },
+
+        onOpenBulkUploadDialog: function () {
+            this.getView().getModel().setProperty("/bulkUpload", this._buildEmptyBulkUploadState("projects", false));
             this._openDialog("BulkUpload");
         },
 
         onOpenBulkUploadRosters: function () {
-            this.getView().getModel().setProperty("/bulkUpload", {
-                uploadType: "rosters",
-                fileName: "",
-                parsedRowCount: 0,
-                parsedRows: [],
-                report: [],
-                successCount: 0,
-                errorCount: 0
-            });
+            this.getView().getModel().setProperty("/bulkUpload", this._buildEmptyBulkUploadState("rosters", false));
             this._openDialog("BulkUpload");
+        },
+
+        onOpenBulkUploadResources: function () {
+            const oFileUploader = this.byId("resourcesExcelFileUploader");
+            if (oFileUploader) {
+                const oDomRef = oFileUploader.getDomRef();
+                if (oDomRef) {
+                    const oInput = oDomRef.querySelector("input[type='file']");
+                    if (oInput) {
+                        oInput.value = "";
+                        oInput.click();
+                        return;
+                    }
+                }
+            }
+            this._promptFilePicker(".xlsx,.xls,.csv", (oFile) => {
+                this._parseAndOpenBulkMapping(oFile, "resources", true);
+            });
+        },
+
+        onImportResourcesExcelFile: function (oEvent) {
+            const oFile = oEvent.getParameter("files") && oEvent.getParameter("files")[0];
+            if (!oFile) return;
+            this._parseAndOpenBulkMapping(oFile, "resources", true);
+            const oUploader = oEvent.getSource();
+            if (oUploader && typeof oUploader.clear === "function") oUploader.clear();
+        },
+
+        onResourceFilterChange: function () {
+            this._calculateAnalytics();
+        },
+
+        onClearResourceFilters: function () {
+            this.getView().getModel().setProperty("/resourceFilters", {
+                search: "",
+                departmentId: "__ALL__",
+                location: "__ALL__",
+                module: "__ALL__",
+                emplContr: "__ALL__"
+            });
+            this._calculateAnalytics();
         },
 
         onCloseBulkUploadDialog: function () {
@@ -2501,29 +2905,96 @@ sap.ui.define([
                 }
             }
             this._promptFilePicker(".xlsx,.xls,.csv", (oFile) => {
-                this._parseBulkMasterFile(oFile);
+                const oModel = this.getView().getModel();
+                const sType = oModel.getProperty("/bulkUpload/uploadType") || "resources";
+                const bLocked = Boolean(oModel.getProperty("/bulkUpload/lockedTarget"));
+                this._parseAndOpenBulkMapping(oFile, sType, bLocked);
             });
         },
 
         onBulkMasterFileSelected: function (oEvent) {
             const oFile = oEvent.getParameter("files") && oEvent.getParameter("files")[0];
             if (!oFile) return;
-            this._parseBulkMasterFile(oFile);
+            const oModel = this.getView().getModel();
+            const sType = oModel.getProperty("/bulkUpload/uploadType") || "resources";
+            const bLocked = Boolean(oModel.getProperty("/bulkUpload/lockedTarget"));
+            this._parseAndOpenBulkMapping(oFile, sType, bLocked);
             const oUploader = oEvent.getSource();
             if (oUploader && typeof oUploader.clear === "function") oUploader.clear();
         },
 
-        _parseBulkMasterFile: function (oFile) {
+        _recomputeBulkMappingCounts: function (aMappingFields) {
+            const oModel = this.getView().getModel();
+            const aFields = aMappingFields || oModel.getProperty("/bulkUpload/mappingFields") || [];
+            const iMapped = aFields.filter((f) => f.selectedHeader && f.selectedHeader !== "__UNMAPPED__").length;
+            oModel.setProperty("/bulkUpload/mappedCount", iMapped);
+            oModel.setProperty("/bulkUpload/totalFieldCount", aFields.length);
+        },
+
+        _runBulkAutoMatch: function (aHeaders, sUploadType, bPreserveExisting) {
+            const oModel = this.getView().getModel();
+            const aSchema = MASTER_MAPPING_SCHEMAS[sUploadType] || MASTER_MAPPING_SCHEMAS.resources;
+            const mPreserve = {};
+            if (bPreserveExisting) {
+                (oModel.getProperty("/bulkUpload/mappingFields") || []).forEach((f) => {
+                    if (f.selectedHeader && f.selectedHeader !== "__UNMAPPED__") {
+                        mPreserve[f.key] = f.selectedHeader;
+                    }
+                });
+            }
+            const aMatched = autoMatchSchemaFields(aSchema, aHeaders, mPreserve);
+            oModel.setProperty("/bulkUpload/mappingFields", aMatched);
+            this._recomputeBulkMappingCounts(aMatched);
+            return aMatched;
+        },
+
+        _parseAndOpenBulkMapping: function (oFile, sUploadType, bLockedTarget) {
             const oModel = this.getView().getModel();
             this._extractSpreadsheetData(oFile).then((oParsed) => {
-                const aRows = (oParsed && oParsed.rows) || [];
-                oModel.setProperty("/bulkUpload/fileName", (oParsed && oParsed.fileName) || oFile.name || "");
-                oModel.setProperty("/bulkUpload/parsedRows", aRows);
-                oModel.setProperty("/bulkUpload/parsedRowCount", aRows.length);
-                oModel.setProperty("/bulkUpload/report", []);
-                oModel.setProperty("/bulkUpload/successCount", 0);
-                oModel.setProperty("/bulkUpload/errorCount", 0);
-                MessageToast.show(`Parsed ${aRows.length} rows. Click Execute Bulk Upload.`);
+                const aSheets = (oParsed && Array.isArray(oParsed.sheets) && oParsed.sheets.length > 0)
+                    ? oParsed.sheets
+                    : [{
+                        name: "Sheet1",
+                        headers: (oParsed && oParsed.headers) || [],
+                        rowCount: ((oParsed && oParsed.rows) || []).length,
+                        rows: (oParsed && oParsed.rows) || []
+                    }];
+                const oFirstPopulated = aSheets.find((s) => Array.isArray(s.headers) && s.headers.length > 0) || aSheets[0];
+                const aHeaders = (oFirstPopulated && oFirstPopulated.headers) || [];
+                const aRows = (oFirstPopulated && oFirstPopulated.rows) || (oParsed && oParsed.rows) || [];
+                const aSheetOptions = aSheets.map((s) => ({
+                    key: s.name,
+                    text: `${s.name} (${(s.headers || []).length} cols, ${s.rowCount || 0} rows)`
+                }));
+                const aHeaderOptions = [{ key: "__UNMAPPED__", text: "-- Not mapped --" }].concat(
+                    aHeaders.map((h) => ({ key: h, text: h }))
+                );
+
+                oModel.setProperty("/bulkUpload", {
+                    uploadType: sUploadType || "resources",
+                    lockedTarget: Boolean(bLockedTarget),
+                    fileName: (oParsed && oParsed.fileName) || (oFile && oFile.name) || "upload.xlsx",
+                    sheets: aSheets,
+                    sheetOptions: aSheetOptions,
+                    selectedSheetName: (oFirstPopulated && oFirstPopulated.name) || "",
+                    activeSheetName: (oFirstPopulated && oFirstPopulated.name) || "",
+                    headers: aHeaders,
+                    headerOptions: aHeaderOptions,
+                    headerCount: aHeaders.length,
+                    parsedRowCount: aRows.length,
+                    parsedRows: aRows,
+                    mappingFields: [],
+                    mappedCount: 0,
+                    totalFieldCount: 0,
+                    report: [],
+                    successCount: 0,
+                    errorCount: 0
+                });
+
+                const aMatched = this._runBulkAutoMatch(aHeaders, sUploadType || "resources", false);
+                const iMapped = aMatched.filter((f) => f.selectedHeader !== "__UNMAPPED__").length;
+                this._openDialog("BulkUpload");
+                MessageToast.show(`Loaded ${aRows.length} rows and auto-matched ${iMapped} of ${aMatched.length} fields.`);
             }).catch((err) => {
                 MessageBox.error("Could not parse Excel/CSV file.");
                 // eslint-disable-next-line no-console
@@ -2531,31 +3002,129 @@ sap.ui.define([
             });
         },
 
+        onBulkUploadTargetChange: function () {
+            const oModel = this.getView().getModel();
+            const sType = oModel.getProperty("/bulkUpload/uploadType") || "resources";
+            const aHeaders = oModel.getProperty("/bulkUpload/headers") || [];
+            if (aHeaders.length > 0) {
+                this._runBulkAutoMatch(aHeaders, sType, false);
+            }
+            oModel.setProperty("/bulkUpload/report", []);
+        },
+
+        onBulkUploadSheetChange: function (oEvent) {
+            const sSheetName = oEvent.getParameter("selectedItem") && oEvent.getParameter("selectedItem").getKey();
+            if (!sSheetName) return;
+            const oModel = this.getView().getModel();
+            const aSheets = oModel.getProperty("/bulkUpload/sheets") || [];
+            const oSheet = aSheets.find((s) => s.name === sSheetName);
+            if (!oSheet) return;
+            const aHeaders = oSheet.headers || [];
+            const aRows = oSheet.rows || [];
+            const aHeaderOptions = [{ key: "__UNMAPPED__", text: "-- Not mapped --" }].concat(
+                aHeaders.map((h) => ({ key: h, text: h }))
+            );
+            oModel.setProperty("/bulkUpload/selectedSheetName", sSheetName);
+            oModel.setProperty("/bulkUpload/activeSheetName", sSheetName);
+            oModel.setProperty("/bulkUpload/headers", aHeaders);
+            oModel.setProperty("/bulkUpload/headerOptions", aHeaderOptions);
+            oModel.setProperty("/bulkUpload/headerCount", aHeaders.length);
+            oModel.setProperty("/bulkUpload/parsedRows", aRows);
+            oModel.setProperty("/bulkUpload/parsedRowCount", aRows.length);
+            oModel.setProperty("/bulkUpload/report", []);
+            this._runBulkAutoMatch(aHeaders, oModel.getProperty("/bulkUpload/uploadType") || "resources", false);
+        },
+
+        onAutoMatchBulkUploadFields: function () {
+            const oModel = this.getView().getModel();
+            const aHeaders = oModel.getProperty("/bulkUpload/headers") || [];
+            const sType = oModel.getProperty("/bulkUpload/uploadType") || "resources";
+            const aMatched = this._runBulkAutoMatch(aHeaders, sType, false);
+            const iMapped = aMatched.filter((f) => f.selectedHeader !== "__UNMAPPED__").length;
+            MessageToast.show(`Auto-matched ${iMapped} of ${aMatched.length} fields.`);
+        },
+
+        onBulkMappingFieldChange: function (oEvent) {
+            const oCtx = oEvent.getSource().getBindingContext();
+            if (!oCtx) return;
+            const oModel = this.getView().getModel();
+            const sPath = oCtx.getPath();
+            const oItem = oModel.getProperty(sPath);
+            if (!oItem) return;
+            const bMapped = oItem.selectedHeader && oItem.selectedHeader !== "__UNMAPPED__";
+            oModel.setProperty(sPath + "/matchStatus", bMapped ? "Mapped" : (oItem.required ? "Required" : ""));
+            oModel.setProperty(sPath + "/matchState", bMapped ? "Success" : (oItem.required ? "Warning" : "None"));
+            this._recomputeBulkMappingCounts();
+        },
+
+        _buildMappedUploadRows: function (aRawRows, aMappingFields) {
+            const aFields = (aMappingFields || []).filter((f) => f.selectedHeader && f.selectedHeader !== "__UNMAPPED__");
+            if (aFields.length === 0) return aRawRows || [];
+            const out = [];
+            (aRawRows || []).forEach((row) => {
+                const mapped = {};
+                let hasAnyVal = false;
+                aFields.forEach((f) => {
+                    const val = row && Object.prototype.hasOwnProperty.call(row, f.selectedHeader) ? row[f.selectedHeader] : undefined;
+                    if (val !== undefined) {
+                        mapped[f.key] = val;
+                        if (String(val).trim() !== "") hasAnyVal = true;
+                    }
+                });
+                if (hasAnyVal) out.push(mapped);
+            });
+            return out;
+        },
+
         onExecuteBulkUpload: async function () {
             const oModel = this.getView().getModel();
             const oBulk = oModel.getProperty("/bulkUpload") || {};
-            if (!oBulk.parsedRows || oBulk.parsedRows.length === 0) {
+            const aRawRows = oBulk.parsedRows || [];
+            if (aRawRows.length === 0) {
                 MessageToast.show("Please upload a file with at least one row first.");
                 return;
             }
+
+            const aMappingFields = oBulk.mappingFields || [];
+            const aMissingReq = aMappingFields.filter((f) => f.required && (!f.selectedHeader || f.selectedHeader === "__UNMAPPED__"));
+            if (aMissingReq.length > 0) {
+                MessageToast.show("Please map required field(s): " + aMissingReq.map((f) => f.label).join(", "));
+                return;
+            }
+
+            const aMappedRows = this._buildMappedUploadRows(aRawRows, aMappingFields);
+            if (aMappedRows.length === 0) {
+                MessageToast.show("No non-empty rows found for the selected column mappings.");
+                return;
+            }
+
             try {
                 const oResp = await this._serviceFetch("/browse/bulkUploadMaster", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        uploadType: oBulk.uploadType || "projects",
-                        rowsJson: JSON.stringify(oBulk.parsedRows)
+                        uploadType: oBulk.uploadType || "resources",
+                        rowsJson: JSON.stringify(aMappedRows)
                     })
                 });
                 const aReport = oResp && oResp.resultsJson ? JSON.parse(oResp.resultsJson) : [];
+                const iSuccess = Number(oResp.successCount) || 0;
+                const iErrors = Number(oResp.errorCount) || 0;
                 oModel.setProperty("/bulkUpload/report", aReport);
-                oModel.setProperty("/bulkUpload/successCount", Number(oResp.successCount) || 0);
-                oModel.setProperty("/bulkUpload/errorCount", Number(oResp.errorCount) || 0);
-                if (Number(oResp.successCount) > 0) {
+                oModel.setProperty("/bulkUpload/successCount", iSuccess);
+                oModel.setProperty("/bulkUpload/errorCount", iErrors);
+
+                if (iSuccess > 0) {
                     await this._loadBackendData();
                 }
+                if (iErrors === 0 && iSuccess > 0) {
+                    this.onCloseBulkUploadDialog();
+                    MessageToast.show(`Successfully imported ${iSuccess} record(s).`);
+                } else {
+                    MessageToast.show(`Import completed: ${iSuccess} succeeded, ${iErrors} error(s).`);
+                }
             } catch (e) {
-                MessageBox.error(this._extractErrorMessage(e, "Bulk upload execution failed."));
+                MessageBox.error(this._extractErrorMessage(e, "Import execution failed."));
             }
         },
 
@@ -3170,22 +3739,35 @@ sap.ui.define([
                     if (num > maxId) maxId = num;
                 }
             });
+            const nextId = `R${String(maxId + 1).padStart(3, "0")}`;
             oModel.setProperty("/editingResourceId", null);
             oModel.setProperty("/newResource", {
-                id: `R${String(maxId + 1).padStart(3, "0")}`,
+                id: nextId,
+                emplId: "",
                 name: "",
                 email: "",
+                contactNumber: "",
+                supervisorName: "",
+                managerId: "",
+                emplContr: "EMP",
                 type: "Full Time",
+                dateOfJoining: "",
+                location: "",
+                jobId: "",
+                jobTitle: "",
                 grade: "Consultant",
+                deptId: "",
+                deptName: "",
+                homeDepartmentId: "",
+                homeProjectId: "P_HOME",
+                defaultShiftCode: "8/5",
                 status: "Active",
                 poolType: "Dedicated",
-                homeDepartmentId: "",
-                homeProjectId: "",
-                defaultShiftCode: "GEN_DAY",
                 roles: [],
                 salary: null,
                 officeCost: null,
                 overheadCost: null,
+                flc: null,
                 hourlyRate: 0
             });
             this._openDialog("CreateResource");
@@ -3195,31 +3777,81 @@ sap.ui.define([
             const oItem = oEvent.getSource().getBindingContext().getObject();
             const oModel = this.getView().getModel();
             const itemCopy = JSON.parse(JSON.stringify(oItem));
+            itemCopy.emplId = itemCopy.emplId || itemCopy.id || "";
             itemCopy.email = itemCopy.email || "";
+            itemCopy.contactNumber = itemCopy.contactNumber || "";
+            itemCopy.supervisorName = itemCopy.supervisorName || "";
+            itemCopy.managerId = itemCopy.managerId || "";
+            itemCopy.emplContr = itemCopy.emplContr || (itemCopy.type === "Contract" ? "CWR" : "EMP");
+            itemCopy.type = itemCopy.type || (itemCopy.emplContr === "CWR" ? "Contract" : "Full Time");
+            itemCopy.dateOfJoining = itemCopy.dateOfJoining || "";
+            itemCopy.location = itemCopy.location || "";
+            itemCopy.jobId = itemCopy.jobId || "";
+            itemCopy.jobTitle = itemCopy.jobTitle || "";
             itemCopy.grade = itemCopy.grade || "Consultant";
             itemCopy.status = itemCopy.status || "Active";
-            itemCopy.homeDepartmentId = itemCopy.homeDepartmentId || "";
+            itemCopy.homeDepartmentId = itemCopy.homeDepartmentId || itemCopy.deptId || "";
             itemCopy.homeProjectId = itemCopy.homeProjectId || "";
-            itemCopy.defaultShiftCode = itemCopy.defaultShiftCode || "GEN_DAY";
+            itemCopy.defaultShiftCode = itemCopy.defaultShiftCode || "8/5";
+            itemCopy.flc = itemCopy.flc != null ? itemCopy.flc : (itemCopy.hourlyRate || 0);
+            itemCopy.hourlyRate = itemCopy.hourlyRate != null ? itemCopy.hourlyRate : itemCopy.flc;
             oModel.setProperty("/editingResourceId", itemCopy.id);
             oModel.setProperty("/newResource", itemCopy);
             this._openDialog("CreateResource");
         },
 
+        onResEmplContrChange: function () {
+            const oModel = this.getView().getModel();
+            const sEc = String(oModel.getProperty("/newResource/emplContr") || "EMP").toUpperCase();
+            oModel.setProperty("/newResource/type", sEc === "CWR" ? "Contract" : "Full Time");
+            this.onResTypeChange();
+        },
+
         onResTypeChange: function () {
             const oModel = this.getView().getModel();
-            if (oModel.getProperty("/newResource/type") === "Contract") {
+            const isContract = oModel.getProperty("/newResource/type") === "Contract";
+            oModel.setProperty("/newResource/emplContr", isContract ? "CWR" : "EMP");
+            if (isContract) {
                 oModel.setProperty("/newResource/officeCost", 0);
                 oModel.setProperty("/newResource/overheadCost", 0);
             }
             this.onCalcHourlyRate();
         },
 
+        onResSupervisorChange: function (oEvent) {
+            const oModel = this.getView().getModel();
+            const oSource = oEvent.getSource();
+            const oSelectedItem = oEvent.getParameter("selectedItem");
+            if (oSelectedItem) {
+                oModel.setProperty("/newResource/managerId", oSelectedItem.getKey());
+                oModel.setProperty("/newResource/supervisorName", oSelectedItem.getText());
+                return;
+            }
+            const sTyped = typeof oSource.getValue === "function" ? String(oSource.getValue() || "").trim() : "";
+            oModel.setProperty("/newResource/supervisorName", sTyped);
+            const aRes = oModel.getProperty("/resources") || [];
+            const oMatch = aRes.find((r) => String(r.name || "").trim().toLowerCase() === sTyped.toLowerCase());
+            oModel.setProperty("/newResource/managerId", oMatch ? oMatch.id : "");
+        },
+
+        onResFlcChange: function () {
+            const oModel = this.getView().getModel();
+            const fFlc = parseFloat(oModel.getProperty("/newResource/flc"));
+            oModel.setProperty("/newResource/hourlyRate", Number.isFinite(fFlc) ? fFlc : 0);
+        },
+
         onCalcHourlyRate: function () {
             const oModel = this.getView().getModel();
-            const res = oModel.getProperty("/newResource");
+            const res = oModel.getProperty("/newResource") || {};
             const total = (parseFloat(res.salary) || 0) + (parseFloat(res.officeCost) || 0) + (parseFloat(res.overheadCost) || 0);
-            oModel.setProperty("/newResource/hourlyRate", total > 0 ? Math.round(total / 2080) : 0);
+            if (total > 0) {
+                const fCalc = Math.round(total / 2080);
+                oModel.setProperty("/newResource/hourlyRate", fCalc);
+                oModel.setProperty("/newResource/flc", fCalc);
+            } else {
+                const fFlc = parseFloat(res.flc);
+                oModel.setProperty("/newResource/hourlyRate", Number.isFinite(fFlc) ? fFlc : 0);
+            }
         },
 
 
@@ -3229,29 +3861,55 @@ sap.ui.define([
             const editId = oModel.getProperty("/editingResourceId");
 
             if (!newRes.name || !newRes.roles || newRes.roles.length === 0) {
-                MessageToast.show("Please fill required fields (Name, Roles)");
+                MessageToast.show("Please fill required fields (Name, Modules / Roles)");
                 return;
             }
 
             const oODataModel = this._getODataModel();
-            const sResId = (newRes.id || "").toString().trim();
+            const sManualEmplId = String(newRes.emplId || "").trim();
+            const sResId = editId ? String(editId).trim() : (sManualEmplId ? sManualEmplId.slice(0, 10) : String(newRes.id || "").trim());
+            const sFinalEmplId = sManualEmplId || sResId;
             const sPathResource = "/Resources('" + encodeURIComponent(sResId) + "')";
             const aCreatedPromises = [];
 
+            const aDepts = oModel.getProperty("/departments") || [];
+            const oSelectedDept = newRes.homeDepartmentId ? aDepts.find((d) => d.ID === newRes.homeDepartmentId) : null;
+            const sEc = newRes.emplContr === "CWR" || newRes.type === "Contract" ? "CWR" : "EMP";
+            const sType = sEc === "CWR" ? "Contract" : "Full Time";
+            const fSalary = parseFloat(newRes.salary) || 0;
+            const fOffice = sType === "Contract" ? 0 : (parseFloat(newRes.officeCost) || 0);
+            const fOverhead = sType === "Contract" ? 0 : (parseFloat(newRes.overheadCost) || 0);
+            const fExplicitFlc = parseFloat(newRes.flc);
+            const fExplicitRate = parseFloat(newRes.hourlyRate);
+            const fFlc = Number.isFinite(fExplicitFlc) ? fExplicitFlc : (Number.isFinite(fExplicitRate) ? fExplicitRate : 0);
+            const fRate = Number.isFinite(fExplicitRate) && fExplicitRate > 0 ? fExplicitRate : fFlc;
+
             try {
                 const oResPayload = {
-                    name: newRes.name,
+                    emplId: sFinalEmplId,
+                    name: String(newRes.name || "").trim(),
                     email: String(newRes.email || "").trim(),
+                    contactNumber: String(newRes.contactNumber || "").trim(),
+                    supervisorName: String(newRes.supervisorName || "").trim(),
+                    manager_ID: newRes.managerId || null,
+                    emplContr: sEc,
+                    type: sType,
+                    dateOfJoining: this._formatDateForOData(newRes.dateOfJoining),
+                    location: String(newRes.location || "").trim(),
+                    jobId: String(newRes.jobId || "").trim(),
+                    jobTitle: String(newRes.jobTitle || "").trim(),
                     grade: newRes.grade || "Consultant",
                     status: newRes.status || "Active",
+                    deptId: newRes.homeDepartmentId || newRes.deptId || "",
+                    deptName: (oSelectedDept && oSelectedDept.name) || newRes.deptName || "",
                     homeDepartment_ID: newRes.homeDepartmentId || null,
                     homeProject_ID: newRes.homeProjectId || null,
-                    defaultShift_code: newRes.defaultShiftCode || "GEN_DAY",
-                    type: newRes.type || "Full Time",
-                    salary: parseFloat(newRes.salary) || 0,
-                    officeCost: parseFloat(newRes.officeCost) || 0,
-                    overheadCost: parseFloat(newRes.overheadCost) || 0,
-                    hourlyRate: parseFloat(newRes.hourlyRate) || 0
+                    defaultShift_code: newRes.defaultShiftCode || "8/5",
+                    salary: fSalary,
+                    officeCost: fOffice,
+                    overheadCost: fOverhead,
+                    flc: fFlc,
+                    hourlyRate: fRate
                 };
 
                 if (editId) {
@@ -6367,13 +7025,14 @@ sap.ui.define([
                             const sheets = workbook.SheetNames.map((sheetName, index) => {
                                 const worksheet = workbook.Sheets[sheetName];
                                 const aoa = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
-                                const headerRow = aoa.find((r) => Array.isArray(r) && r.some((c) => String(c || "").trim() !== "")) || [];
+                                const headerRowIdx = aoa.findIndex((r) => Array.isArray(r) && r.some((c) => String(c || "").trim() !== ""));
+                                const headerRow = headerRowIdx >= 0 ? aoa[headerRowIdx] : [];
                                 const headers = headerRow
                                     .map((c) => String(c || "").trim())
                                     .filter((h, idx, arr) => h !== "" && arr.indexOf(h) === idx);
-                                const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "" }) || [];
+                                const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "", range: headerRowIdx >= 0 ? headerRowIdx : 0 }) || [];
                                 if (index === 0) firstSheetRows = rows;
-                                return { name: sheetName, headers: headers, rowCount: rows.length };
+                                return { name: sheetName, headers: headers, rowCount: rows.length, rows: rows };
                             });
                             const firstSheet = sheets[0] || { headers: [], name: "", rowCount: 0 };
                             resolve({
@@ -6397,7 +7056,12 @@ sap.ui.define([
                     const reader = new FileReader();
                     reader.onload = (e) => {
                         const parsed = this._parseCSVHeadersAndRows(e.target.result || "");
-                        resolve({ fileName: sName, headers: parsed.headers, rows: parsed.rows, sheets: [] });
+                        resolve({
+                            fileName: sName,
+                            headers: parsed.headers,
+                            rows: parsed.rows,
+                            sheets: [{ name: "CSV", headers: parsed.headers, rowCount: parsed.rows.length, rows: parsed.rows }]
+                        });
                     };
                     reader.onerror = () => reject(reader.error || new Error("CSV read failed"));
                     reader.readAsText(oFile);
@@ -6464,6 +7128,7 @@ sap.ui.define([
             const stripped = s.replace(/\s*\([^)]*\)\s*$/, "").trim().toLowerCase();
             return (aResources || []).find((r) =>
                 (r.id && r.id.toLowerCase() === lower) ||
+                (r.emplId && r.emplId.toLowerCase() === lower) ||
                 (r.name && (r.name.toLowerCase() === lower || r.name.toLowerCase() === stripped))
             ) || null;
         },

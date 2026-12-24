@@ -144,21 +144,61 @@
                     <IconTabFilter text="Resources" key="resources" icon="sap-icon://group" visible="{= ${/auth/isPM} || ${/auth/isHead} }">
                         <VBox class="tableWrapper">
                             <HBox justifyContent="SpaceBetween" alignItems="Center" class="tableHeaderBar" wrap="Wrap">
-                                <Title text="Resources &amp; Price Profiles" class="tableTitle"/>
-                                <HBox alignItems="Center" class="toolbarBtnPair" visible="{= ${/auth/canManageResources} }">
+                                <VBox>
+                                    <Title text="Resources &amp; Master Profiles" class="tableTitle"/>
+                                    <Text text="{/analytics/resourceFilterSummaryText}" class="lightText textXs" />
+                                </VBox>
+                                <HBox alignItems="Center" class="toolbarBtnPair" visible="{= ${/auth/canManageResources} }" wrap="Wrap">
+                                    <u:FileUploader id="resourcesExcelFileUploader" visible="false" sameFilenameAllowed="true" fileType="xlsx,xls,csv" change="onImportResourcesExcelFile" />
+                                    <Button text="Import" press="onOpenBulkUploadResources" class="customPrimaryBtn toolbarActionBtn" />
                                     <Button text="Bulk Roster Upload" press="onOpenBulkUploadRosters" class="lightBlueBtn toolbarActionBtn" />
                                     <Button text="Add Resource" press="onAddResource" class="customOutlineBtn toolbarActionBtn"/>
                                 </HBox>
                             </HBox>
-                            <Table items="{/analytics/enrichedResources}" class="customTable">
+
+                            <HBox class="filterBox" alignItems="End" wrap="Wrap">
+                                <VBox class="sapUiSmallMarginEnd filterFieldWide">
+                                    <Label text="Search Resource" class="filterLabel"/>
+                                    <Input value="{/resourceFilters/search}" liveChange="onResourceFilterChange" placeholder="Name, EMPLID, Supervisor, Job..." width="100%" class="customInput" />
+                                </VBox>
+                                <VBox class="sapUiSmallMarginEnd filterField">
+                                    <Label text="Department" class="filterLabel"/>
+                                    <Select items="{/resourceDepartmentFilterOptions}" selectedKey="{/resourceFilters/departmentId}" change="onResourceFilterChange" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="{ID}" text="{name}" />
+                                    </Select>
+                                </VBox>
+                                <VBox class="sapUiSmallMarginEnd filterField">
+                                    <Label text="Location" class="filterLabel"/>
+                                    <Select items="{/resourceLocationFilterOptions}" selectedKey="{/resourceFilters/location}" change="onResourceFilterChange" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="{key}" text="{text}" />
+                                    </Select>
+                                </VBox>
+                                <VBox class="sapUiSmallMarginEnd filterField">
+                                    <Label text="Module" class="filterLabel"/>
+                                    <Select items="{/resourceModuleFilterOptions}" selectedKey="{/resourceFilters/module}" change="onResourceFilterChange" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="{key}" text="{text}" />
+                                    </Select>
+                                </VBox>
+                                <VBox class="sapUiSmallMarginEnd filterField">
+                                    <Label text="Empl / Contr" class="filterLabel"/>
+                                    <Select selectedKey="{/resourceFilters/emplContr}" change="onResourceFilterChange" width="100%" class="forceWhiteSelect">
+                                        <core:Item key="__ALL__" text="All" />
+                                        <core:Item key="EMP" text="EMP (Full Time)" />
+                                        <core:Item key="CWR" text="CWR (Contract)" />
+                                    </Select>
+                                </VBox>
+                                <Button text="Clear" press="onClearResourceFilters" type="Transparent" class="clearBtn"/>
+                            </HBox>
+
+                            <Table items="{/analytics/filteredResources}" growing="true" growingThreshold="50" growingScrollToLoad="true" class="customTable" noDataText="No resources match the selected filters.">
                                 <columns>
-                                    <Column><Text text="Name" class="colText"/></Column>
-                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Pool &amp; Dept" class="colText"/></Column>
-                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Type &amp; Grade" class="colText"/></Column>
+                                    <Column><Text text="Employee &amp; Contact" class="colText"/></Column>
+                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Supervisor &amp; Location" class="colText"/></Column>
+                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Dept &amp; Pool" class="colText"/></Column>
+                                    <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Empl / Job Role" class="colText"/></Column>
                                     <Column demandPopin="true" minScreenWidth="Tablet" popinDisplay="Inline"><Text text="Modules" class="colText"/></Column>
-                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Allocation %" class="colText"/></Column>
-                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Desktop" popinDisplay="Inline"><Text text="Cost Profile / Year" class="colText"/></Column>
-                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Rate" class="colText"/></Column>
+                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="Alloc %" class="colText"/></Column>
+                                    <Column hAlign="End" demandPopin="true" minScreenWidth="Phone" popinDisplay="Inline"><Text text="FLC / Rate" class="colText"/></Column>
                                     <Column hAlign="Center" width="5rem" visible="{= ${/auth/canManageResources} }"></Column>
                                 </columns>
                                 <items>
@@ -166,25 +206,29 @@
                                         <cells>
                                             <VBox>
                                                 <Text text="{name}" class="boldText"/>
-                                                <Text text="{id} • {email}" class="lightText textXs"/>
+                                                <Text text="EMPLID: {emplId}{= ${contactNumber} ? ' • ' + ${contactNumber} : '' }" class="lightText textXs"/>
+                                                <Text text="{email}" visible="{= !!${email} }" class="lightText textXs"/>
                                             </VBox>
                                             <VBox>
-                                                <ObjectStatus text="{poolType}" state="{= ${poolType} === 'Shared Pool' ? 'Information' : 'Success'}" inverted="true" class="customStatusPill" />
-                                                <Text text="{homeDepartmentName}" class="lightText textXs sapUiTinyMarginTop" />
+                                                <Text text="{= ${supervisorName} || '—' }" class="boldText textXs" />
+                                                <Text text="{= (${location} || '—') + (${dateOfJoining} ? ' • Joined ' + ${dateOfJoining} : '') }" class="lightText textXs sapUiTinyMarginTop" />
                                             </VBox>
                                             <VBox>
-                                                <ObjectStatus text="{type}" state="{= ${type} === 'Contract' ? 'Warning' : 'Success'}" inverted="true" class="customStatusPill" />
-                                                <Text text="{grade} • {defaultShiftCode}" class="lightText textXs sapUiTinyMarginTop" />
+                                                <Text text="{= (${deptId} ? ${deptId} + ' • ' : '') + (${homeDepartmentName} || ${deptName} || 'Unassigned') }" class="boldText textXs" />
+                                                <ObjectStatus text="{poolType}" state="{= ${poolType} === 'Shared Pool' ? 'Information' : 'Success'}" inverted="true" class="customStatusPill sapUiTinyMarginTop" />
+                                            </VBox>
+                                            <VBox>
+                                                <ObjectStatus text="{emplContr} • {type}" state="{= ${type} === 'Contract' || ${emplContr} === 'CWR' ? 'Warning' : 'Success'}" inverted="true" class="customStatusPill" />
+                                                <Text text="{= (${jobTitle} || ${grade}) + (${jobId} ? ' (' + ${jobId} + ')' : '') }" class="lightText textXs sapUiTinyMarginTop" />
                                             </VBox>
                                             <HBox items="{roles}" wrap="Wrap">
                                                 <Text text="{}" class="rolePill sapUiTinyMarginEnd" />
                                             </HBox>
                                             <ObjectStatus text="{totalAllocationPct}%" state="{= ${totalAllocationPct} > 100 ? 'Error' : (${totalAllocationPct} > 0 ? 'Success' : 'None') }" inverted="true" />
                                             <VBox alignItems="End">
-                                                <Text text="{path: 'salary', formatter: '.formatCurrency'} Base" class="boldText" />
-                                                <Text text="+ {parts: [{path: 'officeCost'}, {path: 'overheadCost'}], formatter: '.formatSumExtraCost'} Extra" visible="{= ${officeCost} + ${overheadCost} > 0}" class="lightText textXs" />
+                                                <Text text="{path: 'flc', formatter: '.formatCurrency'}/hr" class="customBlueText boldText" />
+                                                <Text text="{path: 'salary', formatter: '.formatCurrency'} Base" visible="{= ${salary} > 0 }" class="lightText textXs" />
                                             </VBox>
-                                            <Text text="{path: 'hourlyRate', formatter: '.formatCurrency'}/hr" class="customBlueText" />
                                             <HBox justifyContent="Center" alignItems="Center">
                                                 <Button icon="sap-icon://edit" type="Transparent" tooltip="Edit resource" press="onEditResource" class="actionBtnEdit" />
                                                 <Button icon="sap-icon://delete" type="Transparent" tooltip="Delete resource" press="onDeleteResource" class="actionBtnDelete" />
@@ -294,7 +338,7 @@
                                                 <items>
                                                     <ColumnListItem vAlign="Middle">
                                                         <cells>
-                                                            <VBox><Text text="{name}" class="boldText" /><Text text="{id}" class="lightText"/></VBox>
+                                                            <VBox><Text text="{name}" class="boldText" /><Text text="{emplId}{= ${location} ? ' • ' + ${location} : '' }" class="lightText textXs"/></VBox>
                                                             <VBox>
                                                                 <ObjectStatus text="{poolType}" state="{= ${poolType} === 'Shared Pool' ? 'Information' : 'Success'}" inverted="true" class="customStatusPill" />
                                                                 <Text text="{type}" class="lightText textXs sapUiTinyMarginTop" />
@@ -1018,7 +1062,7 @@
                                                         <Label text="Linked Resource" class="customLabel" />
                                                         <HBox alignItems="Center">
                                                             <Select selectedKey="{/newUserRole/resourceId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect sapUiTinyMarginEnd">
-                                                                <core:Item key="{id}" text="{name}" />
+                                                                <core:Item key="{id}" text="{name} ({emplId})" />
                                                             </Select>
                                                             <Button text="Assign" press="onAssignUserRole" class="customPrimaryBtn" />
                                                         </HBox>

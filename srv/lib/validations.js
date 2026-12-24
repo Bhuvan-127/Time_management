@@ -70,15 +70,29 @@ async function loadAdminConfigMap(AdminConfigs) {
     return cfg;
 }
 
-async function getExpectedDayContext({ employeeId, projectId, dateStr, entities }) {
+function resolveCalendarIdForContext(proj, emp) {
+    if (proj && proj.workingCalendar_ID) return proj.workingCalendar_ID;
+    const loc = String((emp && emp.location) || '').toUpperCase();
+    if (loc.includes('BUDAPEST') || loc.includes('DORTMUND')) return 'CAL_EU';
+    if (loc.includes('HYDERABAD') || loc.includes('PUNE') || loc.includes('NOIDA') || loc.includes('PASAY')) return 'CAL_SG';
+    return 'CAL_US';
+}
+
+async function getExpectedDayContext({ employeeId, projectId, dateStr, entities, preloaded }) {
     const { Resources, Shifts, HolidayCalendars, EmployeeRosters, LeaveRecords, Allocations, Projects } = entities;
-    const emp = employeeId ? await SELECT.one.from(Resources).where({ ID: employeeId }) : null;
-    const proj = projectId ? await SELECT.one.from(Projects).where({ ID: projectId }) : null;
+    const emp = preloaded
+        ? (employeeId ? preloaded.empMap[employeeId] : null)
+        : (employeeId ? await SELECT.one.from(Resources).where({ ID: employeeId }) : null);
+    const proj = preloaded
+        ? (projectId ? preloaded.projMap[projectId] : null)
+        : (projectId ? await SELECT.one.from(Projects).where({ ID: projectId }) : null);
 
     // Determine active shift: Roster override -> Project Allocation shift -> Employee defaultShift -> 8/5
     let shiftCode = (emp && emp.defaultShift_code) || '8/5';
     if (employeeId && EmployeeRosters && dateStr) {
-        const roster = await SELECT.one.from(EmployeeRosters).where({ resource_ID: employeeId, rosterDate: dateStr });
+        const roster = preloaded
+            ? preloaded.rostersByEmpDate[`${employeeId}::${dateStr}`]
+            : await SELECT.one.from(EmployeeRosters).where({ resource_ID: employeeId, rosterDate: dateStr });
         if (roster) {
             if (roster.isWorkingDay === false) {
                 return {
@@ -97,18 +111,24 @@ async function getExpectedDayContext({ employeeId, projectId, dateStr, entities 
     }
 
     if (employeeId && projectId && Allocations) {
-        const alloc = await SELECT.one.from(Allocations).where({ resource_ID: employeeId, project_ID: projectId });
+        const alloc = preloaded
+            ? preloaded.allocsByEmpProj[`${employeeId}::${projectId}`]
+            : await SELECT.one.from(Allocations).where({ resource_ID: employeeId, project_ID: projectId });
         if (alloc && alloc.shift_code) shiftCode = alloc.shift_code;
     }
 
-    const shift = Shifts ? await SELECT.one.from(Shifts).where({ code: shiftCode }) : null;
+    const shift = preloaded
+        ? preloaded.shiftMap[shiftCode]
+        : (Shifts ? await SELECT.one.from(Shifts).where({ code: shiftCode }) : null);
     const standardHours = shift ? Number(shift.standardHoursPerDay) || 8 : 8;
     const overtimeThresholdHours = shift ? Number(shift.overtimeThresholdHours) || standardHours : standardHours;
     const crossesMidnight = Boolean(shift && shift.crossesMidnight);
 
     // Check Holiday Calendar
-    const calId = (proj && proj.workingCalendar_ID) || 'CAL_US';
-    const cal = HolidayCalendars ? await SELECT.one.from(HolidayCalendars).where({ ID: calId }) : null;
+    const calId = resolveCalendarIdForContext(proj, emp);
+    const cal = preloaded
+        ? (preloaded.calMap[calId] || preloaded.calMap.CAL_US)
+        : (HolidayCalendars ? await SELECT.one.from(HolidayCalendars).where({ ID: calId }) : null);
     const ms = toUtcMs(dateStr);
     const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const dayAbbr = Number.isFinite(ms) ? dayNames[new Date(ms).getUTCDay()] : '';
@@ -144,7 +164,9 @@ async function getExpectedDayContext({ employeeId, projectId, dateStr, entities 
 
     // Check approved LeaveRecords
     if (employeeId && LeaveRecords && dateStr) {
-        const leaves = await SELECT.from(LeaveRecords).where({ resource_ID: employeeId, status: 'Approved' });
+        const leaves = preloaded
+            ? (preloaded.leavesByEmp[employeeId] || [])
+            : await SELECT.from(LeaveRecords).where({ resource_ID: employeeId, status: 'Approved' });
         const matchedLeave = leaves.find((l) => (!l.startDate || dateStr >= l.startDate) && (!l.endDate || dateStr <= l.endDate));
         if (matchedLeave) {
             const leaveHrs = Number(matchedLeave.hoursPerDay) || standardHours;
@@ -201,10 +223,21 @@ async function validateAndPrepareWorkLog(data, existing, ctx, entities, options 
 
     const actType = (effActCode && ActivityTypes) ? await SELECT.one.from(ActivityTypes).where({ code: effActCode }) : null;
 
-    // Auto-enrich home department from Resources
-    if (effEmpId && !data.homeDepartment_ID) {
-        const emp = await SELECT.one.from(Resources).columns('homeDepartment_ID').where({ ID: effEmpId });
-        if (emp && emp.homeDepartment_ID) data.homeDepartment_ID = emp.homeDepartment_ID;
+    // Auto-enrich home department & validate Resource lifecycle (status + Date of Joining)
+    const empRow = effEmpId
+        ? await SELECT.one.from(Resources).columns('homeDepartment_ID', 'status', 'dateOfJoining', 'location').where({ ID: effEmpId })
+        : null;
+    if (empRow) {
+        if (!data.homeDepartment_ID && empRow.homeDepartment_ID) {
+            data.homeDepartment_ID = empRow.homeDepartment_ID;
+        }
+        if (empRow.status === 'Inactive') {
+            errors.push(`Employee "${effEmpId}" is Inactive and cannot log new time entries.`);
+        }
+        const isLeaveOrHoliday = Boolean(actType && (actType.isLeave || actType.isHoliday));
+        if (!isLeaveOrHoliday && empRow.dateOfJoining && effDate && effDate < empRow.dateOfJoining) {
+            errors.push(`Employee "${effEmpId}" joined on ${empRow.dateOfJoining}; cannot log work before joining date (${effDate}).`);
+        }
     }
 
     if (!data.approvalStatus && !existing) {

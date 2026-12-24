@@ -61,7 +61,7 @@
                         <Label text="Resource" class="customLabel" required="true" />
                         <VBox class="selectFloatWrap" renderType="Bare" width="100%">
                             <Select selectedKey="{/newTicket/resourceId}" items="{path: '/newTicket/resourceOptions', templateShareable: true}" change="onAddTicketResourceChange" forceSelection="false" enabled="{= !!${/newTicket/projectId} }" width="100%" class="forceWhiteSelect">
-                                <core:Item key="{id}" text="{name}" />
+                                <core:Item key="{id}" text="{name} ({emplId})" />
                             </Select>
                             <Text text="Select resource" visible="{= !${/newTicket/resourceId} }" class="selectFloatPlaceholder" />
                         </VBox>

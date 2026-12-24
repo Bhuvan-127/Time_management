@@ -290,8 +290,8 @@
                             <items>
                                 <ColumnListItem>
                                     <cells>
-                                        <Text text="{employeeName} ({resourceId})" class="boldText textXs" />
-                                        <Text text="{homeDepartmentId} • {managerName}" class="lightText textXs" />
+                                        <Text text="{employeeName} ({emplId})" class="boldText textXs" />
+                                        <Text text="{= (${deptName} || ${homeDepartmentId} || '') + (${location} ? ' (' + ${location} + ')' : '') + ' • ' + (${managerName} || '—') }" class="lightText textXs" />
                                         <Text text="{enteredHours}h / {expectedHours}h" class="customBlueText textXs" />
                                         <Text text="{daysOverdue}d" class="boldText textXs" />
                                         <ObjectStatus text="{status}" state="{= ${isDefaulter} ? 'Error' : 'Success' }" inverted="true" />

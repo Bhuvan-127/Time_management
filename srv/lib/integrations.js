@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { normalizeAndEnrichResourceData } = require('./resource-helpers');
 
 const ITSM_STATUS_MAP = {
     new: 'Open',
@@ -75,25 +76,39 @@ async function dispatchNotification({ IntegrationSyncLogs }, { channel, recipien
     return { delivered: true, mode: destInfo.bound ? 'BTP_DESTINATION' : 'LOCAL_SIMULATED', channel: ch };
 }
 
-async function syncHrMasterAndLeaves({ Resources, LeaveRecords, IntegrationSyncLogs }, { employees = [], leaves = [] } = {}, ctx) {
+async function syncHrMasterAndLeaves({ Resources, Departments, IntegrationSyncLogs, LeaveRecords }, { employees = [], leaves = [] } = {}, ctx) {
     let processed = 0;
 
     for (const emp of employees) {
-        if (!emp || !emp.ID || !emp.name) continue;
-        const existing = await SELECT.one.from(Resources).where({ ID: emp.ID });
+        if (!emp || (!emp.ID && !emp.emplId) || !emp.name) continue;
+        const lookupId = String(emp.ID || emp.emplId).trim();
+        const existing = await SELECT.one.from(Resources).where({ ID: lookupId });
         const patch = {
+            emplId: emp.emplId || (existing && existing.emplId) || lookupId,
             name: emp.name,
-            email: emp.email || (existing && existing.email) || '',
-            grade: emp.grade || (existing && existing.grade) || 'Consultant',
-            homeDepartment_ID: emp.homeDepartment_ID || (existing && existing.homeDepartment_ID) || null,
-            manager_ID: emp.manager_ID || (existing && existing.manager_ID) || null,
-            status: emp.status || 'Active',
-            type: emp.type || (existing && existing.type) || 'Full Time'
+            email: emp.email !== undefined ? emp.email : ((existing && existing.email) || ''),
+            supervisorName: emp.supervisorName !== undefined ? emp.supervisorName : (existing && existing.supervisorName),
+            manager_ID: emp.manager_ID !== undefined ? emp.manager_ID : ((existing && existing.manager_ID) || null),
+            emplContr: emp.emplContr !== undefined ? emp.emplContr : (existing && existing.emplContr),
+            type: emp.type !== undefined ? emp.type : ((existing && existing.type) || 'Full Time'),
+            dateOfJoining: emp.dateOfJoining !== undefined ? emp.dateOfJoining : (existing && existing.dateOfJoining),
+            contactNumber: emp.contactNumber !== undefined ? emp.contactNumber : (existing && existing.contactNumber),
+            location: emp.location !== undefined ? emp.location : (existing && existing.location),
+            jobId: emp.jobId !== undefined ? emp.jobId : (existing && existing.jobId),
+            jobTitle: emp.jobTitle !== undefined ? emp.jobTitle : (existing && existing.jobTitle),
+            grade: emp.grade !== undefined ? emp.grade : ((existing && existing.grade) || 'Consultant'),
+            deptId: emp.deptId !== undefined ? emp.deptId : (existing && existing.deptId),
+            deptName: emp.deptName !== undefined ? emp.deptName : (existing && existing.deptName),
+            homeDepartment_ID: emp.homeDepartment_ID !== undefined ? emp.homeDepartment_ID : ((existing && existing.homeDepartment_ID) || null),
+            flc: emp.flc !== undefined ? emp.flc : (existing && existing.flc),
+            hourlyRate: emp.hourlyRate !== undefined ? emp.hourlyRate : (existing && existing.hourlyRate),
+            status: emp.status || 'Active'
         };
+        await normalizeAndEnrichResourceData(patch, existing, { Resources, Departments });
         if (existing) {
-            await UPDATE(Resources).set(patch).where({ ID: emp.ID });
+            await UPDATE(Resources).set(patch).where({ ID: existing.ID });
         } else {
-            await INSERT.into(Resources).entries({ ID: emp.ID, ...patch });
+            await INSERT.into(Resources).entries({ ID: lookupId.slice(0, 10), ...patch });
         }
         processed++;
     }

@@ -45,7 +45,7 @@
                                     <VBox class="selectFloatWrap allocSlotResource sapUiTinyMarginEnd" renderType="Bare">
                                         <layoutData><FlexItemData growFactor="1" /></layoutData>
                                         <Select selectedKey="{resourceId}" items="{path: 'availableResources', templateShareable: true}" forceSelection="false" change="onAllocSlotFieldChange" width="100%" class="customInput">
-                                            <core:Item key="{id}" text="{name} ({poolType} • {path: 'hourlyRate', formatter: '.formatCurrency'}/hr)" />
+                                            <core:Item key="{id}" text="{name} • {emplId} ({poolType} • {path: 'hourlyRate', formatter: '.formatCurrency'}/hr)" />
                                         </Select>
                                         <Text text="Select resource" visible="{= !${resourceId} }" class="selectFloatPlaceholder" />
                                     </VBox>

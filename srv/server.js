@@ -215,18 +215,28 @@ cds.once('served', () => {
             const hasApprovalTasks = await db.run("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projectmanagement_ApprovalTasks'");
             const hasBillingBatches = await db.run("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projectmanagement_BillingBatches'");
             const hasUserRoles = await db.run("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projectmanagement_UserRoles'");
+            const hasResources = await db.run("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projectmanagement_Resources'");
             let hasNewCols = false;
             let hasValidRolesOnly = false;
             let hasCurrentSeedDates = false;
-            if (hasWorkLogs && hasWorkLogs.length > 0 && hasTickets && hasTickets.length > 0 && hasApprovalTasks && hasApprovalTasks.length > 0 && hasBillingBatches && hasBillingBatches.length > 0) {
+            let hasFullResourceSeed = false;
+            if (hasWorkLogs && hasWorkLogs.length > 0 && hasTickets && hasTickets.length > 0 && hasApprovalTasks && hasApprovalTasks.length > 0 && hasBillingBatches && hasBillingBatches.length > 0 && hasResources && hasResources.length > 0) {
                 const wlCols = await db.run("PRAGMA table_info('projectmanagement_WorkLogs')");
                 const tkCols = await db.run("PRAGMA table_info('projectmanagement_Tickets')");
                 const atCols = await db.run("PRAGMA table_info('projectmanagement_ApprovalTasks')");
                 const bbCols = await db.run("PRAGMA table_info('projectmanagement_BillingBatches')");
+                const resCols = await db.run("PRAGMA table_info('projectmanagement_Resources')");
                 hasNewCols = Array.isArray(wlCols) && wlCols.some((c) => c.name === 'activityType_code')
                     && Array.isArray(tkCols) && tkCols.some((c) => c.name === 'timerStartedAt')
                     && Array.isArray(atCols) && atCols.some((c) => c.name === 'ticket_ID')
-                    && Array.isArray(bbCols) && bbCols.some((c) => c.name === 'ticketNos');
+                    && Array.isArray(bbCols) && bbCols.some((c) => c.name === 'ticketNos')
+                    && Array.isArray(resCols) && resCols.some((c) => c.name === 'emplId')
+                    && Array.isArray(resCols) && resCols.some((c) => c.name === 'dateOfJoining')
+                    && Array.isArray(resCols) && resCols.some((c) => c.name === 'flc')
+                    && Array.isArray(resCols) && resCols.some((c) => c.name === 'location')
+                    && Array.isArray(resCols) && resCols.some((c) => c.name === 'jobTitle');
+                const resCountRows = await db.run("SELECT count(*) as c FROM projectmanagement_Resources");
+                hasFullResourceSeed = Boolean(resCountRows && resCountRows[0] && Number(resCountRows[0].c) >= 230);
             }
             if (hasUserRoles && hasUserRoles.length > 0) {
                 const legacyRoles = await db.run(
@@ -239,7 +249,7 @@ cds.once('served', () => {
                 const p001Rows = await db.run("SELECT endDate FROM projectmanagement_Projects WHERE ID = 'P001'");
                 hasCurrentSeedDates = Boolean(p001Rows && p001Rows[0] && String(p001Rows[0].endDate || '') >= '2026-12-31');
             }
-            if (!reqTables || reqTables.length < 5 || !hasNewCols || !hasValidRolesOnly || !hasCurrentSeedDates) {
+            if (!reqTables || reqTables.length < 5 || !hasNewCols || !hasValidRolesOnly || !hasCurrentSeedDates || !hasFullResourceSeed) {
                 const staleViews = await db.run("SELECT name FROM sqlite_master WHERE type = 'view' AND name NOT LIKE 'sqlite_%'");
                 for (const v of staleViews || []) {
                     await db.run(`DROP VIEW IF EXISTS "${String(v.name).replace(/"/g, '""')}"`);

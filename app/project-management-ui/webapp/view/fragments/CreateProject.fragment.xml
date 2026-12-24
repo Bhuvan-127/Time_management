@@ -88,7 +88,7 @@
                                     <Label text="Project Manager (Level-2 Approver)" class="customLabel"/>
                                     <VBox class="selectFloatWrap" renderType="Bare" width="100%">
                                         <Select selectedKey="{/newProject/projectManagerId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                                            <core:Item key="{id}" text="{name}" />
+                                            <core:Item key="{id}" text="{name} ({emplId})" />
                                         </Select>
                                         <Text text="Select Project Manager" visible="{= !${/newProject/projectManagerId} }" class="selectFloatPlaceholder" />
                                     </VBox>
@@ -97,7 +97,7 @@
                                     <Label text="Delivery / Practice Head (Escalation)" class="customLabel"/>
                                     <VBox class="selectFloatWrap" renderType="Bare" width="100%">
                                         <Select selectedKey="{/newProject/deliveryHeadId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                                            <core:Item key="{id}" text="{name}" />
+                                            <core:Item key="{id}" text="{name} ({emplId})" />
                                         </Select>
                                         <Text text="Select Delivery Head" visible="{= !${/newProject/deliveryHeadId} }" class="selectFloatPlaceholder" />
                                     </VBox>
@@ -227,7 +227,7 @@
                                             <VBox width="100%">
                                                 <Label text="Module Lead (L1 Approver)" class="lightText textXs" />
                                                 <Select selectedKey="{moduleLeadId}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                                                    <core:Item key="{id}" text="{name}" />
+                                                    <core:Item key="{id}" text="{name} ({emplId})" />
                                                 </Select>
                                             </VBox>
                                             <VBox width="100%">

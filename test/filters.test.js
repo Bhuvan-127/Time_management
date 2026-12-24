@@ -524,4 +524,128 @@ describe('Global Filter Options ("None" and "All") Across Sections', () => {
         instance.onClearCompletedTicketFilters();
         assert.equal(model.getProperty('/employeeCompletedTickets').length, 2);
     });
+
+    it('filters Resources tab across search, department, location, module, and EMP/CWR while keeping FLC & manager fields', () => {
+        const resState = {
+            ...baseState,
+            resources: [
+                {
+                    id: '79057', emplId: '79057', name: 'Busi,Sravani', supervisorName: 'Barbosa Sakemi,Luciana',
+                    emplContr: 'CWR', type: 'Contract', dateOfJoining: '2025-09-08', contactNumber: '+91 1234567890',
+                    location: 'BOSTON MA', jobId: '1105', jobTitle: 'ERP Analyst, Sr', deptId: '40801',
+                    homeDepartmentId: '40801', homeDepartmentName: 'J&J SAP Managed Staffing', flc: 10, hourlyRate: 10,
+                    roles: ['BI/BW']
+                },
+                {
+                    id: '81733', emplId: '81733', name: 'Nagapuri,Tanuja Rani', supervisorName: 'Chanamala,Sasikanth',
+                    emplContr: 'EMP', type: 'Full Time', dateOfJoining: '2026-12-16', contactNumber: '+91 1234567890',
+                    location: 'HYDERABAD', jobId: '1276', jobTitle: 'SAP Technical Consultant, Sr', deptId: '41475',
+                    homeDepartmentId: '41475', homeDepartmentName: 'MNK SAP', flc: 10, hourlyRate: 10,
+                    roles: ['BI/BW']
+                },
+                {
+                    id: '79229', emplId: '79229', name: 'Sudan Rao,Nimishakavi Madhu', supervisorName: 'Chowdhury,Rudranil',
+                    emplContr: 'EMP', type: 'Full Time', dateOfJoining: '2025-10-06', contactNumber: '+91 1234567890',
+                    location: 'HYDERABAD', jobId: '1271', jobTitle: 'SAP Functional Consultant, Sr', deptId: '40497',
+                    homeDepartmentId: '40497', homeDepartmentName: 'Fossil SAP', flc: 10, hourlyRate: 10,
+                    roles: ['SD']
+                }
+            ],
+            resourceFilters: { search: '', departmentId: '__ALL__', location: '__ALL__', module: '__ALL__', emplContr: '__ALL__' }
+        };
+        const model = createMockModel(resState);
+        const instance = Object.create(controllerProto);
+        instance.getView = () => ({ getModel: () => model });
+
+        instance._calculateAnalytics();
+        assert.equal(model.getProperty('/analytics/filteredResources').length, 3);
+        assert.equal(model.getProperty('/analytics/resourceFilterSummaryText'), 'Showing 3 of 3 resources');
+
+        // Filter by location HYDERABAD + module SD -> only 79229
+        model.setProperty('/resourceFilters/location', 'HYDERABAD');
+        model.setProperty('/resourceFilters/module', 'SD');
+        instance.onResourceFilterChange();
+        assert.equal(model.getProperty('/analytics/filteredResources').length, 1);
+        assert.equal(model.getProperty('/analytics/filteredResources')[0].emplId, '79229');
+
+        // Clear and search by EMPLID 79057 + CWR
+        instance.onClearResourceFilters();
+        assert.equal(model.getProperty('/analytics/filteredResources').length, 3);
+        model.setProperty('/resourceFilters/search', '79057');
+        model.setProperty('/resourceFilters/emplContr', 'CWR');
+        instance.onResourceFilterChange();
+        assert.equal(model.getProperty('/analytics/filteredResources').length, 1);
+        assert.equal(model.getProperty('/analytics/filteredResources')[0].flc, 10);
+    });
+
+    it('auto-matches exact and similar Resource Master headers (excluding End Date) and maps rows on import', () => {
+        const state = {
+            bulkUpload: controllerProto._buildEmptyBulkUploadState('resources', true)
+        };
+        const model = createMockModel(state);
+        const instance = Object.create(controllerProto);
+        instance.getView = () => ({ getModel: () => model });
+
+        const aMixedHeaders = [
+            'EMPLID',
+            'Full Staff Name',
+            'Reporting Manager',
+            'Worker Type',
+            'Joining Dt',
+            'End Date',
+            'Mobile Phone',
+            'Base Location',
+            'Job Code',
+            'Designation',
+            'Cost Center ID',
+            'Department Name',
+            'SAP Module',
+            'Hourly FLC ($)'
+        ];
+
+        const aMatched = instance._runBulkAutoMatch(aMixedHeaders, 'resources', false);
+        const byKey = Object.fromEntries(aMatched.map((f) => [f.key, f]));
+
+        assert.equal(byKey.emplId.selectedHeader, 'EMPLID');
+        assert.equal(byKey.name.selectedHeader, 'Full Staff Name');
+        assert.equal(byKey.supervisorName.selectedHeader, 'Reporting Manager');
+        assert.equal(byKey.emplContr.selectedHeader, 'Worker Type');
+        assert.equal(byKey.dateOfJoining.selectedHeader, 'Joining Dt');
+        assert.equal(byKey.contactNumber.selectedHeader, 'Mobile Phone');
+        assert.equal(byKey.location.selectedHeader, 'Base Location');
+        assert.equal(byKey.jobId.selectedHeader, 'Job Code');
+        assert.equal(byKey.jobTitle.selectedHeader, 'Designation');
+        assert.equal(byKey.deptId.selectedHeader, 'Cost Center ID');
+        assert.equal(byKey.deptName.selectedHeader, 'Department Name');
+        assert.equal(byKey.module.selectedHeader, 'SAP Module');
+        assert.equal(byKey.flc.selectedHeader, 'Hourly FLC ($)');
+        assert.ok(aMatched.every((f) => f.key !== 'endDate' && f.selectedHeader !== 'End Date'), 'End Date must not be mapped');
+
+        const mappedRows = instance._buildMappedUploadRows([
+            {
+                EMPLID: '99201',
+                'Full Staff Name': 'Rao,Test',
+                'Reporting Manager': 'Chavan,Santosh Devidas',
+                'Worker Type': 'CWR',
+                'Joining Dt': '2026-06-01',
+                'End Date': '2027-01-01',
+                'Mobile Phone': '+91 9876543210',
+                'Base Location': 'HYDERABAD',
+                'Job Code': '1416',
+                Designation: 'Staffing Contractor',
+                'Cost Center ID': '41486',
+                'Department Name': 'Momentive SAP AMS',
+                'SAP Module': 'ABAP',
+                'Hourly FLC ($)': '$15.00'
+            }
+        ], aMatched);
+
+        assert.equal(mappedRows.length, 1);
+        assert.equal(mappedRows[0].emplId, '99201');
+        assert.equal(mappedRows[0].name, 'Rao,Test');
+        assert.equal(mappedRows[0].dateOfJoining, '2026-06-01');
+        assert.equal(mappedRows[0].flc, '$15.00');
+        assert.equal(Object.prototype.hasOwnProperty.call(mappedRows[0], 'End Date'), false);
+        assert.equal(Object.prototype.hasOwnProperty.call(mappedRows[0], 'endDate'), false);
+    });
 });

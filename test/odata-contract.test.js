@@ -263,7 +263,7 @@ describe('ProjectManagerService CAPM & Dedicated UI Contract', () => {
         assert.equal(resources.json.value.length, countCsvRows('db/data/projectmanagement-Resources.csv'));
         assert.equal(allocations.json.value.length, countCsvRows('db/data/projectmanagement-Allocations.csv'));
         assert.equal(projectRoles.json.value.length, 7);
-        assert.equal(resourceRoles.json.value.length, 10);
+        assert.equal(resourceRoles.json.value.length, countCsvRows('db/data/projectmanagement-ResourceRoles.csv'));
         assert.equal(templates.json.value.length, 2);
         assert.equal(templatePhases.json.value.length, 4);
         assert.equal(templateTasks.json.value.length, 5);

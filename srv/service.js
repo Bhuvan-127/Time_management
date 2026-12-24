@@ -7,6 +7,15 @@ const { validateAndPrepareWorkLog } = require('./lib/validations');
 const wf = require('./lib/workflows');
 const analytics = require('./lib/analytics');
 const integrations = require('./lib/integrations');
+const {
+    pickRowValue,
+    parseExcelOrTextDate,
+    parseCurrencyNumber,
+    normalizeEmplContrAndType,
+    inferGradeFromJobTitle,
+    normalizeNameKey,
+    normalizeAndEnrichResourceData
+} = require('./lib/resource-helpers');
 
 const TICKET_CATEGORIES = ['Incident', 'CR', 'Event', 'Problem'];
 const PROJECT_STATUSES = ['Draft', 'Active', 'On hold', 'Closed'];
@@ -765,21 +774,7 @@ module.exports = cds.service.impl(async function () {
             }
         }
 
-        const effectiveType = data.type !== undefined ? data.type : (existing && existing.type);
-        if (effectiveType === 'Contract') {
-            data.officeCost = 0;
-            data.overheadCost = 0;
-        }
-
-        if (data.hourlyRate === undefined || data.hourlyRate === null) {
-            const salary = Number(data.salary !== undefined ? data.salary : (existing && existing.salary) || 0);
-            const officeCost = Number(data.officeCost !== undefined ? data.officeCost : (existing && existing.officeCost) || 0);
-            const overheadCost = Number(data.overheadCost !== undefined ? data.overheadCost : (existing && existing.overheadCost) || 0);
-            const total = salary + officeCost + overheadCost;
-            if (total > 0 || req.event === 'CREATE') {
-                data.hourlyRate = total > 0 ? Math.round(total / 2080) : 0;
-            }
-        }
+        await normalizeAndEnrichResourceData(data, existing, { Resources, Departments });
     });
 
     this.after(['CREATE', 'UPDATE'], Resources, async (data, req) => {
@@ -1529,6 +1524,108 @@ module.exports = cds.service.impl(async function () {
                     });
                     results.push({ row: rowNum, key: `${resourceId}@${rosterDate}`, status: 'Success', message: `Rostered to ${shiftCode}` });
                     successCount++;
+                } else if (uploadType === 'resources') {
+                    if (!hasAnyRole(ctx, ['ResourceDeptManager', 'ProjectManager'])) {
+                        throw new Error('Only Project Manager or Head (ResourceDeptManager) can bulk upload resources.');
+                    }
+                    const rawEmplId = pickRowValue(row, ['EMPLID', 'emplId', 'empl_id', 'ID', 'id']);
+                    const emplId = String(rawEmplId || '').trim();
+                    const rawName = pickRowValue(row, ['Employee Name', 'employeeName', 'name']);
+                    const cleanName = String(rawName || '').replace(/\s+/g, ' ').trim();
+                    if (!emplId || !cleanName) {
+                        throw new Error('Missing required fields: EMPLID and Employee Name.');
+                    }
+                    const resId = String(pickRowValue(row, ['ID', 'id']) || emplId).trim().slice(0, 10);
+                    const supervisorName = String(pickRowValue(row, ['Supervisor Name', 'supervisorName', 'supervisor']) || '').replace(/\s+/g, ' ').trim();
+                    const rawEc = pickRowValue(row, ['Empl/Contr', 'emplContr', 'empl_contr', 'type']);
+                    const ecNorm = normalizeEmplContrAndType(rawEc, pickRowValue(row, ['type']));
+                    const dateOfJoining = parseExcelOrTextDate(pickRowValue(row, ['Date of Joining', 'dateOfJoining', 'joiningDate']));
+                    const contactNumber = String(pickRowValue(row, ['Contact Number', 'contactNumber', 'phone']) || '').trim();
+                    const location = String(pickRowValue(row, ['LOCATION', 'location']) || '').trim();
+                    const jobId = String(pickRowValue(row, ['Job ID', 'jobId', 'job_id']) || '').trim();
+                    const jobTitle = String(pickRowValue(row, ['Job Title', 'jobTitle', 'job_title']) || '').replace(/\s+/g, ' ').trim();
+                    const explicitGrade = pickRowValue(row, ['grade', 'Grade']);
+                    const grade = inferGradeFromJobTitle(jobTitle, explicitGrade);
+                    const deptId = String(pickRowValue(row, ['DEPT_ID', 'deptId', 'dept_id', 'homeDepartment_ID']) || '').trim();
+                    const deptName = String(pickRowValue(row, ['Dept_Name', 'deptName', 'dept_name']) || '').trim();
+                    const modRaw = String(pickRowValue(row, ['Module', 'module', 'roles']) || '').trim();
+                    const flcVal = parseCurrencyNumber(pickRowValue(row, ['FLC', 'flc', 'hourlyRate']));
+                    const email = String(pickRowValue(row, ['email', 'Email']) || '').trim();
+                    const statusVal = String(pickRowValue(row, ['status', 'Status']) || 'Active').trim() || 'Active';
+
+                    let resolvedDeptId = deptId || null;
+                    if (deptId) {
+                        const existingDept = await SELECT.one.from(Departments).where({ ID: deptId });
+                        if (!existingDept) {
+                            await INSERT.into(Departments).entries({
+                                ID: deptId.slice(0, 20),
+                                name: (deptName || deptId).slice(0, 100),
+                                costCenter: deptId.slice(0, 40),
+                                internalTransferRate: 65
+                            });
+                        }
+                        resolvedDeptId = deptId.slice(0, 20);
+                    }
+
+                    const existingRes = await SELECT.one.from(Resources).where({ ID: resId })
+                        || await SELECT.one.from(Resources).where({ emplId });
+                    const finalResId = (existingRes && existingRes.ID) || resId;
+
+                    const payload = {
+                        emplId: emplId.slice(0, 20),
+                        name: cleanName.slice(0, 100),
+                        email: email || (existingRes && existingRes.email) || '',
+                        supervisorName: supervisorName.slice(0, 100),
+                        emplContr: ecNorm.emplContr,
+                        type: ecNorm.type,
+                        dateOfJoining: dateOfJoining || (existingRes && existingRes.dateOfJoining) || null,
+                        contactNumber: contactNumber.slice(0, 40),
+                        location: location.slice(0, 80),
+                        jobId: jobId.slice(0, 20),
+                        jobTitle: jobTitle.slice(0, 100),
+                        grade,
+                        deptId: resolvedDeptId || (existingRes && existingRes.deptId) || '',
+                        deptName: deptName || (existingRes && existingRes.deptName) || '',
+                        homeDepartment_ID: resolvedDeptId || (existingRes && existingRes.homeDepartment_ID) || null,
+                        homeProject_ID: (existingRes && existingRes.homeProject_ID) || 'P_HOME',
+                        defaultShift_code: (existingRes && existingRes.defaultShift_code) || '8/5',
+                        status: statusVal,
+                        poolType: (existingRes && existingRes.poolType) || 'Dedicated',
+                        salary: (existingRes && existingRes.salary) || 0,
+                        officeCost: ecNorm.type === 'Contract' ? 0 : ((existingRes && existingRes.officeCost) || 0),
+                        overheadCost: ecNorm.type === 'Contract' ? 0 : ((existingRes && existingRes.overheadCost) || 0),
+                        flc: flcVal !== undefined ? flcVal : ((existingRes && existingRes.flc) || 0),
+                        hourlyRate: flcVal !== undefined ? flcVal : ((existingRes && existingRes.hourlyRate) || 0)
+                    };
+
+                    if (existingRes) {
+                        await UPDATE(Resources).set(payload).where({ ID: finalResId });
+                    } else {
+                        await INSERT.into(Resources).entries({ ID: finalResId, ...payload });
+                    }
+
+                    const modList = modRaw ? modRaw.split(',').map((m) => m.trim()).filter(Boolean) : [];
+                    for (const modName of modList) {
+                        const roleRow = await SELECT.one.from(Roles).where({ name: modName });
+                        if (!roleRow) {
+                            await INSERT.into(Roles).entries({ name: modName.slice(0, 50), isCustom: true });
+                        }
+                        const modMaster = await SELECT.one.from(Modules).where({ code: modName });
+                        if (!modMaster) {
+                            await INSERT.into(Modules).entries({ code: modName.slice(0, 50), name: modName.slice(0, 100) });
+                        }
+                        const existingResRole = await SELECT.one.from(ResourceRoles).where({ resource_ID: finalResId, role: modName });
+                        if (!existingResRole) {
+                            await INSERT.into(ResourceRoles).entries({
+                                ID: crypto.randomUUID(),
+                                resource_ID: finalResId,
+                                role: modName.slice(0, 50)
+                            });
+                        }
+                    }
+
+                    results.push({ row: rowNum, key: emplId, status: 'Success', message: existingRes ? 'Resource updated' : 'Resource created' });
+                    successCount++;
                 } else {
                     throw new Error(`Unsupported uploadType "${uploadType}".`);
                 }
@@ -1536,10 +1633,27 @@ module.exports = cds.service.impl(async function () {
                 errorCount++;
                 results.push({
                     row: rowNum,
-                    key: String(row.ID || row.project_ID || row.resource_ID || `Row ${rowNum}`),
+                    key: String(row.ID || row.EMPLID || row.emplId || row.project_ID || row.resource_ID || `Row ${rowNum}`),
                     status: 'Error',
                     message: err && err.message ? err.message : 'Validation failed'
                 });
+            }
+        }
+
+        // Second-pass manager_ID resolution after all uploaded Resources exist
+        if (uploadType === 'resources' && successCount > 0) {
+            const allRes = await SELECT.from(Resources).columns('ID', 'name', 'supervisorName', 'manager_ID');
+            const nameMap = new Map();
+            allRes.forEach((r) => {
+                if (r && r.name) nameMap.set(normalizeNameKey(r.name), r.ID);
+            });
+            for (const r of allRes) {
+                if (!r.manager_ID && r.supervisorName) {
+                    const mgrId = nameMap.get(normalizeNameKey(r.supervisorName));
+                    if (mgrId && mgrId !== r.ID) {
+                        await UPDATE(Resources).set({ manager_ID: mgrId }).where({ ID: r.ID });
+                    }
+                }
             }
         }
 

@@ -9,7 +9,7 @@
             </VBox>
             <HBox alignItems="Center" wrap="Wrap" class="toolbarBtnPair">
                 <Select selectedKey="{/weeklyGrid/employeeId}" items="{/resources}" change="onWeeklyGridEmployeeChange" width="12rem" class="forceWhiteSelect" visible="{= !${/auth/isConsultant} || ${/auth/isPM} || ${/auth/isModuleManager} || ${/auth/isHead} }">
-                    <core:Item key="{id}" text="{name} ({poolType})" />
+                    <core:Item key="{id}" text="{name} ({emplId} • {poolType})" />
                 </Select>
                 <Button icon="sap-icon://nav-back" tooltip="Previous Week" press="onWeeklyGridPrevWeek" class="lightBlueBtn" />
                 <DatePicker value="{/weeklyGrid/weekStart}" valueFormat="yyyy-MM-dd" displayFormat="MMM dd, yyyy" change="onWeeklyGridDateChange" width="9.5rem" class="customInput" />

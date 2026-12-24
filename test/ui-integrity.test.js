@@ -170,6 +170,22 @@ describe('UI Views, Bindings, and Responsive CSS Integrity', () => {
         for (let i = 1; i < tabPositions.length; i++) {
             assert.ok(tabPositions[i] > tabPositions[i - 1], `Expected tab "${tabKeys[i]}" after "${tabKeys[i - 1]}"`);
         }
+
+        // Verify Resource Master fields (excluding End Date), filters, and Resource Import Mapping UI
+        assert.ok(viewXml.includes('/analytics/filteredResources'));
+        assert.ok(viewXml.includes('onOpenBulkUploadResources'));
+        assert.ok(viewXml.includes('resourcesExcelFileUploader'));
+        assert.ok(viewXml.includes('onResourceFilterChange'));
+        const createResXml = fs.readFileSync(path.join(WEBAPP_DIR, 'view/fragments/CreateResource.fragment.xml'), 'utf8');
+        ['emplId', 'supervisorName', 'emplContr', 'dateOfJoining', 'contactNumber', 'location', 'jobId', 'jobTitle', 'flc'].forEach((fld) => {
+            assert.ok(createResXml.includes(fld), `CreateResource.fragment.xml missing field ${fld}`);
+        });
+        assert.ok(!createResXml.includes('endDate'), 'CreateResource.fragment.xml must not expose endDate');
+        const bulkUploadXml = fs.readFileSync(path.join(WEBAPP_DIR, 'view/fragments/BulkUpload.fragment.xml'), 'utf8');
+        assert.ok(bulkUploadXml.includes('key="resources"'));
+        assert.ok(bulkUploadXml.includes('/bulkUpload/mappingFields'));
+        assert.ok(bulkUploadXml.includes('onAutoMatchBulkUploadFields'));
+        assert.ok(bulkUploadXml.includes('onBulkUploadSheetChange'));
     });
 
     it('removes localStorage dependencies, missing helpers, and external SheetJS CDN from View1.controller.js', () => {
@@ -181,6 +197,7 @@ describe('UI Views, Bindings, and Responsive CSS Integrity', () => {
         assert.ok(!controllerCode.includes('_parseDateOnlyUTC'));
         assert.ok(!controllerCode.includes('cdn.sheetjs.com'));
         assert.ok(controllerCode.includes('thirdparty/xlsx.full.min.js'));
+        assert.ok(controllerCode.includes('setSizeLimit(10000)'));
     });
 
     it('contains responsive breakpoints and dialog/table sizing rules for tablet and mobile devices', () => {

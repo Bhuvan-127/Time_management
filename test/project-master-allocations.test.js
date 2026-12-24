@@ -442,4 +442,85 @@ describe('Workstreams 1 & 3 — Allocations 100% Cap, Dedicated/Shared Sync, Ass
         await reqAs(app, 'dept_manager', 'DELETE', "/browse/Projects('P088')");
         await reqAs(app, 'dept_manager', 'DELETE', "/browse/Projects('P089')");
     });
+
+    it('imports Resource Master Excel fields (except End Date), normalizes EMP/CWR/FLC/serial dates, and supports bulkUploadMaster resources', async () => {
+        // Verify seeded 232 Excel rows + 5 base rows loaded accurately without End Date
+        const allRes = await reqAs(app, 'dept_manager', 'GET', '/browse/Resources');
+        assert.equal(allRes.status, 200);
+        assert.equal(allRes.json.value.length, 237);
+
+        const row79057 = allRes.json.value.find((r) => r.ID === '79057');
+        assert.ok(row79057);
+        assert.equal(row79057.emplId, '79057');
+        assert.equal(row79057.name, 'Busi,Sravani');
+        assert.equal(row79057.supervisorName, 'Barbosa Sakemi,Luciana');
+        assert.equal(row79057.manager_ID, '80947');
+        assert.equal(row79057.emplContr, 'CWR');
+        assert.equal(row79057.type, 'Contract');
+        assert.equal(row79057.dateOfJoining, '2025-09-08');
+        assert.equal(row79057.contactNumber, '+91 1234567890');
+        assert.equal(row79057.location, 'BOSTON MA');
+        assert.equal(row79057.jobId, '1105');
+        assert.equal(row79057.jobTitle, 'ERP Analyst, Sr');
+        assert.equal(row79057.deptId, '40801');
+        assert.equal(row79057.deptName, 'J&J SAP Managed Staffing');
+        assert.equal(Number(row79057.flc), 10);
+        assert.equal(Number(row79057.hourlyRate), 10);
+        assert.equal(Object.prototype.hasOwnProperty.call(row79057, 'endDate'), false);
+
+        // Verify Excel serial date row (62713 -> 44151 -> 2020-11-16) and external supervisor row (80832) without End Date
+        const row62713 = allRes.json.value.find((r) => r.ID === '62713');
+        assert.equal(row62713.dateOfJoining, '2020-11-16');
+        const row80832 = allRes.json.value.find((r) => r.ID === '80832');
+        assert.equal(row80832.supervisorName, 'de Paula Correa,Carolina');
+        assert.equal(row80832.manager_ID, null);
+        assert.equal(Object.prototype.hasOwnProperty.call(row80832, 'endDate'), false);
+
+        // Verify bulkUploadMaster uploadType=resources with Excel headers, serial date, currency FLC, End Date ignored, and supervisor resolution
+        const bulkRes = await reqAs(app, 'dept_manager', 'POST', '/browse/bulkUploadMaster', {
+            body: {
+                uploadType: 'resources',
+                rowsJson: JSON.stringify([
+                    {
+                        EMPLID: '99101',
+                        'Employee Name': 'Test,Alpha User',
+                        'Supervisor Name': 'Chavan,Santosh Devidas',
+                        'Empl/Contr': 'CWR',
+                        'Date of Joining': 46015,
+                        'End Date': '31-Dec-2026',
+                        'Contact Number': '+91 9999988888',
+                        LOCATION: 'PUNE',
+                        'Job ID': '1416',
+                        'Job Title': 'Staffing Contractor',
+                        DEPT_ID: '49999',
+                        Dept_Name: 'Test Client SAP',
+                        Module: 'MM/WM/P2P',
+                        FLC: '$25.00'
+                    },
+                    {
+                        EMPLID: '',
+                        'Employee Name': 'Missing Id Row'
+                    }
+                ])
+            }
+        });
+        assert.equal(bulkRes.status, 200);
+        assert.equal(bulkRes.json.totalRows, 2);
+        assert.equal(bulkRes.json.successCount, 1);
+        assert.equal(bulkRes.json.errorCount, 1);
+
+        const uploaded = await reqAs(app, 'dept_manager', 'GET', "/browse/Resources('99101')");
+        assert.equal(uploaded.status, 200);
+        assert.equal(uploaded.json.emplId, '99101');
+        assert.equal(uploaded.json.emplContr, 'CWR');
+        assert.equal(uploaded.json.type, 'Contract');
+        assert.equal(uploaded.json.manager_ID, '46368');
+        assert.equal(uploaded.json.dateOfJoining, '2025-12-24');
+        assert.equal(uploaded.json.deptId, '49999');
+        assert.equal(Number(uploaded.json.flc), 25);
+        assert.equal(Number(uploaded.json.hourlyRate), 25);
+        assert.equal(Object.prototype.hasOwnProperty.call(uploaded.json, 'endDate'), false);
+
+        await reqAs(app, 'dept_manager', 'DELETE', "/browse/Resources('99101')");
+    });
 });

@@ -1,11 +1,15 @@
 <core:FragmentDefinition xmlns="sap.m" xmlns:core="sap.ui.core" xmlns:layout="sap.ui.layout">
-    <Dialog id="CreateResourceDialog" title="{= ${/editingResourceId} ? 'Edit Resource' : 'Define New Resource' }" contentWidth="36rem">
+    <Dialog id="CreateResourceDialog" title="{= ${/editingResourceId} ? 'Edit Resource' : 'Define New Resource' }" contentWidth="44rem">
         <content>
             <VBox class="dialogBody">
-                <HBox class="dialogFieldRow">
+                <HBox class="dialogThreeColRow">
+                    <VBox width="100%">
+                        <Label text="Employee ID (EMPLID)" class="customLabel"/>
+                        <Input value="{/newResource/emplId}" placeholder="e.g. 79057" enabled="{= !${/editingResourceId} }" width="100%" class="customInput" />
+                    </VBox>
                     <VBox width="100%">
                         <Label text="Resource Name" required="true" class="customLabel"/>
-                        <Input value="{/newResource/name}" placeholder="e.g. John Doe" width="100%" class="customInput" />
+                        <Input value="{/newResource/name}" placeholder="e.g. Last,First or Full Name" width="100%" class="customInput" />
                     </VBox>
                     <VBox width="100%">
                         <Label text="Email" class="customLabel"/>
@@ -15,20 +19,15 @@
 
                 <HBox class="dialogThreeColRow">
                     <VBox width="100%">
-                        <Label text="Employment Type" required="true" class="customLabel"/>
-                        <Select selectedKey="{/newResource/type}" change="onResTypeChange" width="100%" class="customInput forceWhiteSelect">
-                            <core:Item key="Full Time" text="Full Time" />
-                            <core:Item key="Contract" text="Contract" />
+                        <Label text="Empl / Contr" required="true" class="customLabel"/>
+                        <Select selectedKey="{/newResource/emplContr}" change="onResEmplContrChange" width="100%" class="customInput forceWhiteSelect">
+                            <core:Item key="EMP" text="EMP (Full Time)" />
+                            <core:Item key="CWR" text="CWR (Contract)" />
                         </Select>
                     </VBox>
                     <VBox width="100%">
-                        <Label text="Grade" class="customLabel"/>
-                        <Select selectedKey="{/newResource/grade}" width="100%" class="customInput forceWhiteSelect">
-                            <core:Item key="Consultant" text="Consultant" />
-                            <core:Item key="Senior Consultant" text="Senior Consultant" />
-                            <core:Item key="Lead" text="Lead / Architect" />
-                            <core:Item key="Manager" text="Manager" />
-                        </Select>
+                        <Label text="Date of Joining" class="customLabel"/>
+                        <DatePicker value="{/newResource/dateOfJoining}" valueFormat="yyyy-MM-dd" displayFormat="dd-MMM-yyyy" placeholder="Select joining date" width="100%" class="customInput" />
                     </VBox>
                     <VBox width="100%">
                         <Label text="Status" class="customLabel"/>
@@ -41,10 +40,47 @@
 
                 <HBox class="dialogThreeColRow">
                     <VBox width="100%">
-                        <Label text="Home Department" class="customLabel"/>
+                        <Label text="Supervisor Name" class="customLabel"/>
+                        <ComboBox selectedKey="{/newResource/managerId}" value="{/newResource/supervisorName}" items="{path: '/resources', templateShareable: true}" selectionChange="onResSupervisorChange" change="onResSupervisorChange" placeholder="Select or type supervisor..." width="100%" class="customInput">
+                            <core:Item key="{id}" text="{name}" />
+                        </ComboBox>
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Contact Number" class="customLabel"/>
+                        <Input value="{/newResource/contactNumber}" placeholder="+91 1234567890" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Location" class="customLabel"/>
+                        <Input value="{/newResource/location}" placeholder="e.g. HYDERABAD, PUNE, BOSTON MA" width="100%" class="customInput" />
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogThreeColRow">
+                    <VBox width="100%">
+                        <Label text="Job ID" class="customLabel"/>
+                        <Input value="{/newResource/jobId}" placeholder="e.g. 1270, M79600" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Job Title" class="customLabel"/>
+                        <Input value="{/newResource/jobTitle}" placeholder="e.g. SAP Functional Consultant II" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox width="100%">
+                        <Label text="Grade" class="customLabel"/>
+                        <Select selectedKey="{/newResource/grade}" width="100%" class="customInput forceWhiteSelect">
+                            <core:Item key="Consultant" text="Consultant" />
+                            <core:Item key="Senior Consultant" text="Senior Consultant" />
+                            <core:Item key="Lead" text="Lead / Architect" />
+                            <core:Item key="Manager" text="Manager" />
+                        </Select>
+                    </VBox>
+                </HBox>
+
+                <HBox class="dialogThreeColRow">
+                    <VBox width="100%">
+                        <Label text="Department (DEPT_ID / Name)" class="customLabel"/>
                         <VBox class="selectFloatWrap" renderType="Bare" width="100%">
                             <Select selectedKey="{/newResource/homeDepartmentId}" items="{path: '/departments', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
-                                <core:Item key="{ID}" text="{name}" />
+                                <core:Item key="{ID}" text="{ID} • {name}" />
                             </Select>
                             <Text text="Select department" visible="{= !${/newResource/homeDepartmentId} }" class="selectFloatPlaceholder" />
                         </VBox>
@@ -71,10 +107,10 @@
 
                 <VBox class="dialogFieldGroup">
                     <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom" wrap="Wrap">
-                        <Label text="Roles / Modules" required="true" class="customLabel"/>
+                        <Label text="Modules / Roles" required="true" class="customLabel"/>
                         <HBox alignItems="Center">
-                            <Input value="{/newCustomRole}" placeholder="New Role..." width="8.5rem" class="customInput textXsInput sapUiTinyMarginEnd" />
-                            <Button text="+" press="onAddCustomRole" class="darkGreyBtn" tooltip="Add custom role" />
+                            <Input value="{/newCustomRole}" placeholder="New Module..." width="8.5rem" class="customInput textXsInput sapUiTinyMarginEnd" />
+                            <Button text="+" press="onAddCustomRole" class="darkGreyBtn" tooltip="Add custom module" />
                         </HBox>
                     </HBox>
 
@@ -82,7 +118,7 @@
                         <MultiComboBox 
                             items="{/availableRoles}" 
                             selectedKeys="{/newResource/roles}" 
-                            placeholder="Select Roles..." 
+                            placeholder="Select Modules..." 
                             width="100%"
                             class="customInput">
                             <core:Item key="{}" text="{}" />
@@ -90,7 +126,11 @@
                     </VBox>
                 </VBox>
 
-                <HBox class="dialogThreeColRow">
+                <HBox class="dialogFourColRow">
+                    <VBox width="100%">
+                        <Label text="FLC / Rate ($/hr)" class="customLabel"/>
+                        <Input value="{/newResource/flc}" type="Number" placeholder="10.00" width="100%" class="customInput" change="onResFlcChange" />
+                    </VBox>
                     <VBox width="100%">
                         <Label text="Yearly Base ($)" class="customLabel"/>
                         <Input value="{/newResource/salary}" type="Number" placeholder="Salary..." width="100%" class="customInput" change="onCalcHourlyRate" />

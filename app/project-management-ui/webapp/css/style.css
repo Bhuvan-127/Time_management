@@ -616,6 +616,37 @@
     font-weight: 500;
 }
 
+.mappingFieldGrid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    width: 100%;
+    margin-top: 0.5rem;
+}
+
+.mappingFieldItem {
+    flex: 1 1 13.5rem;
+    min-width: 13.5rem;
+    max-width: calc(50% - 0.5rem);
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 0.55rem 0.7rem;
+    box-sizing: border-box;
+}
+
+.mappingMatchStatus .sapMObjStatusText {
+    font-size: 0.7rem !important;
+    font-weight: 600 !important;
+}
+
+@media screen and (max-width: 600px) {
+    .mappingFieldItem {
+        max-width: 100%;
+        min-width: 100%;
+    }
+}
+
 .scopeSectionCard {
     background-color: #f8fafc;
     border: 1px solid #e2e8f0;

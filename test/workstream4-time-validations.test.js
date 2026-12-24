@@ -873,4 +873,74 @@ describe('Workstream 4 — Weekly Grid, Copy Week, Favorites, Holiday/Leave Cont
         assert.equal(tkPatch.json.dashboardStatus, 'Closed');
         assert.ok(tkPatch.json.resolvedDate);
     });
+
+    it('blocks time logging before an employee dateOfJoining or when resource status is Inactive', async () => {
+        const empId = '99102';
+        await reqAs(app, 'dept_manager', 'POST', '/browse/Resources', {
+            body: {
+                ID: empId,
+                emplId: empId,
+                name: 'Joining Date Guard Test',
+                emplContr: 'EMP',
+                dateOfJoining: dayOffsetIso(-3),
+                status: 'Active',
+                flc: 10
+            }
+        });
+        await reqAs(app, 'dept_manager', 'POST', '/browse/Allocations', {
+            body: {
+                project_ID: 'P_W4_DYN',
+                moduleCode: 'ABAP',
+                resource_ID: empId,
+                role: 'ABAP',
+                allocationPct: 50,
+                startDate: dayOffsetIso(-14),
+                endDate: dayOffsetIso(14)
+            }
+        });
+
+        // Before joining date -> blocked 400
+        const beforeJoinRes = await reqAs(app, 'dept_manager', 'POST', '/browse/WorkLogs', {
+            body: {
+                project_ID: 'P_W4_DYN',
+                employee_ID: empId,
+                date: dayOffsetIso(-5),
+                hours: 4,
+                isBillable: true,
+                description: 'Before date of joining'
+            }
+        });
+        assert.equal(beforeJoinRes.status, 400);
+        assert.match(beforeJoinRes.text, /joined on/i);
+
+        // On/after joining date -> allowed 201
+        const afterJoinRes = await reqAs(app, 'dept_manager', 'POST', '/browse/WorkLogs', {
+            body: {
+                project_ID: 'P_W4_DYN',
+                employee_ID: empId,
+                date: dayOffsetIso(-1),
+                hours: 4,
+                isBillable: true,
+                description: 'After date of joining'
+            }
+        });
+        assert.equal(afterJoinRes.status, 201);
+
+        // Inactive resource -> blocked 400
+        await reqAs(app, 'dept_manager', 'PATCH', `/browse/Resources('${empId}')`, { body: { status: 'Inactive' } });
+        const inactiveRes = await reqAs(app, 'dept_manager', 'POST', '/browse/WorkLogs', {
+            body: {
+                project_ID: 'P_W4_DYN',
+                employee_ID: empId,
+                date: dayOffsetIso(-1),
+                hours: 2,
+                isBillable: true,
+                description: 'Inactive resource entry'
+            }
+        });
+        assert.equal(inactiveRes.status, 400);
+        assert.match(inactiveRes.text, /Inactive/i);
+
+        await reqAs(app, 'dept_manager', 'DELETE', `/browse/Resources('${empId}')`);
+    });
 });

@@ -3,29 +3,62 @@
     xmlns:core="sap.ui.core"
     xmlns:u="sap.ui.unified">
 
-    <Dialog id="BulkUploadDialog" title="Bulk Master Upload &amp; Validation" contentWidth="44rem">
+    <Dialog id="BulkUploadDialog"
+        title="{= ${/bulkUpload/uploadType} === 'resources' ? 'Resource Import Mapping' : (${/bulkUpload/uploadType} === 'projects' ? 'Project Import Mapping' : (${/bulkUpload/uploadType} === 'rosters' ? 'Roster Import Mapping' : 'Master Import Mapping')) }"
+        contentWidth="46rem">
         <content>
             <VBox class="dialogBody">
-                <HBox class="dialogFieldRow">
-                    <VBox width="100%">
+                <Text text="Upload an Excel or CSV file, auto-match columns with identical or similar names, and review field mappings before importing." class="lightText sapUiSmallMarginBottom" />
+
+                <u:FileUploader id="bulkMasterFileUploader" visible="false" sameFilenameAllowed="true" fileType="xlsx,xls,csv" change="onBulkMasterFileSelected" />
+
+                <HBox class="dialogFieldRow" visible="{= !${/bulkUpload/lockedTarget} || !${/bulkUpload/fileName} }">
+                    <VBox width="100%" visible="{= !${/bulkUpload/lockedTarget} }">
                         <Label text="Master Data Target" required="true" class="customLabel" />
-                        <Select selectedKey="{/bulkUpload/uploadType}" width="100%" class="forceWhiteSelect">
+                        <Select selectedKey="{/bulkUpload/uploadType}" change="onBulkUploadTargetChange" width="100%" class="forceWhiteSelect">
+                            <core:Item key="resources" text="Resource Master (EMPLID, Employee Name, Supervisor Name, Empl/Contr, Joining, Contact, Location, Job, Dept, Module, FLC)" />
                             <core:Item key="projects" text="Projects Master (ID, name, startDate, endDate, budget, status...)" />
                             <core:Item key="modules" text="Project Modules (project_ID, moduleCode, moduleLead_ID, budgetedHours...)" />
                             <core:Item key="allocations" text="Resource Allocations (project_ID, resource_ID, moduleCode, allocationPct...)" />
                             <core:Item key="rosters" text="Monthly Rotating Rosters (resource_ID, project_ID, shift_code, rosterDate...)" />
                         </Select>
                     </VBox>
-                    <VBox width="100%" justifyContent="End">
-                        <u:FileUploader id="bulkMasterFileUploader" visible="false" sameFilenameAllowed="true" fileType="xlsx,xls,csv" change="onBulkMasterFileSelected" />
+                    <VBox width="100%" justifyContent="End" visible="{= !${/bulkUpload/fileName} }">
                         <Button text="Select Excel / CSV File" icon="sap-icon://upload" press="onTriggerBulkMasterUpload" class="customPrimaryBtn" width="100%" />
                     </VBox>
                 </HBox>
 
                 <VBox class="dialogContextCard" visible="{= !!${/bulkUpload/fileName} }">
                     <HBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap">
-                        <Text text="File: {/bulkUpload/fileName} ({/bulkUpload/parsedRowCount} rows)" class="boldText textXs" />
-                        <Button text="Execute Bulk Upload" press="onExecuteBulkUpload" class="customOutlineBtn" visible="{= ${/bulkUpload/parsedRowCount} > 0 }" />
+                        <VBox>
+                            <Text text="File: {/bulkUpload/fileName} ({/bulkUpload/parsedRowCount} rows, {/bulkUpload/headerCount} columns)" class="boldText textXs" />
+                            <Text text="{/bulkUpload/mappedCount} of {/bulkUpload/totalFieldCount} target fields matched automatically" class="lightText textXs sapUiTinyMarginTop" />
+                        </VBox>
+                        <HBox alignItems="Center" class="toolbarBtnPair" wrap="Wrap">
+                            <Button text="Auto-Match" icon="sap-icon://synchronize" press="onAutoMatchBulkUploadFields" class="lightBlueBtn" tooltip="Match identical or similar column names automatically" />
+                            <Button text="Change File" icon="sap-icon://upload" press="onTriggerBulkMasterUpload" class="customOutlineBtn" />
+                        </HBox>
+                    </HBox>
+                    <VBox width="16rem" class="sapUiTinyMarginTop" visible="{= ${/bulkUpload/sheets}.length > 1 }">
+                        <Label text="Worksheet Tab" class="customLabel" />
+                        <Select selectedKey="{/bulkUpload/selectedSheetName}" items="{path: '/bulkUpload/sheetOptions', templateShareable: true}" change="onBulkUploadSheetChange" forceSelection="true" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{key}" text="{text}" />
+                        </Select>
+                    </VBox>
+                </VBox>
+
+                <VBox visible="{= !!${/bulkUpload/fileName} }">
+                    <Text text="Field-to-Column Mapping" class="scopeSectionTitle" />
+                    <HBox items="{/bulkUpload/mappingFields}" wrap="Wrap" class="mappingFieldGrid">
+                        <VBox class="mappingFieldItem">
+                            <HBox justifyContent="SpaceBetween" alignItems="Center" class="sapUiTinyMarginBottom">
+                                <Label text="{label}" required="{required}" class="customLabel" />
+                                <ObjectStatus text="{matchStatus}" state="{matchState}" class="mappingMatchStatus" visible="{= !!${matchStatus} }" />
+                            </HBox>
+                            <Select selectedKey="{selectedHeader}" items="{path: '/bulkUpload/headerOptions', templateShareable: true}" change="onBulkMappingFieldChange" forceSelection="true" width="100%" class="forceWhiteSelect">
+                                <core:Item key="{key}" text="{text}" />
+                            </Select>
+                        </VBox>
                     </HBox>
                 </VBox>
 
@@ -58,8 +91,11 @@
                 </VBox>
             </VBox>
         </content>
+        <beginButton>
+            <Button text="{= 'Import ' + (${/bulkUpload/parsedRowCount} || 0) + ' Rows' }" press="onExecuteBulkUpload" visible="{= ${/bulkUpload/parsedRowCount} > 0 }" class="customPrimaryBtn" />
+        </beginButton>
         <endButton>
-            <Button text="Close" press="onCloseBulkUploadDialog" type="Transparent" class="customCancelBtn" />
+            <Button text="Cancel" press="onCloseBulkUploadDialog" type="Transparent" class="customCancelBtn" />
         </endButton>
     </Dialog>
 

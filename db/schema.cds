@@ -177,19 +177,30 @@ entity BudgetLines : cuid {
 
 entity Resources {
     key ID             : String(10);
+        emplId         : String(20);
         name           : String(100);
         email          : String(120);
+        supervisorName : String(100);
+        manager        : Association to Resources;
+        emplContr      : String(10) default 'EMP';
+        dateOfJoining  : Date;
+        contactNumber  : String(40);
+        location       : String(80);
+        jobId          : String(20);
+        jobTitle       : String(100);
         grade          : String(40) default 'Consultant';
+        deptId         : String(20);
+        deptName       : String(100);
         homeDepartment : Association to Departments;
         homeProject    : Association to Projects;
-        manager        : Association to Resources;
         status         : String(20) default 'Active';
         poolType       : String(20) default 'Dedicated';
         defaultShift   : Association to Shifts;
-        type           : String(20);
+        type           : String(20) default 'Full Time';
         salary         : Decimal(15, 2) default 0;
         officeCost     : Decimal(15, 2) default 0;
         overheadCost   : Decimal(15, 2) default 0;
+        flc            : Decimal(15, 2) default 0;
         hourlyRate     : Decimal(15, 2) default 0;
         roles          : Composition of many ResourceRoles
                            on roles.resource = $self;

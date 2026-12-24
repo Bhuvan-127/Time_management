@@ -1152,19 +1152,39 @@ async function getDefaulters({ periodStart, periodEnd, projectId, departmentId }
     const { weekStart, weekEnd, days } = getMondayAndSunday(periodStart || new Date().toISOString().slice(0, 10));
     const pEnd = periodEnd || weekEnd;
 
-    const [resources, allocs, timesheets, logs, projects] = await Promise.all([
+    const [resources, allocs, timesheets, logs, projects, shifts, calendars, rosters, leaves] = await Promise.all([
         SELECT.from(Resources).where({ status: 'Active' }),
         SELECT.from(Allocations),
         SELECT.from(Timesheets).where({ periodStart: { '>=': weekStart }, periodEnd: { '<=': pEnd } }),
         SELECT.from(WorkLogs).where({ date: { between: weekStart, and: pEnd } }),
-        SELECT.from(Projects)
+        SELECT.from(Projects),
+        Shifts ? SELECT.from(Shifts) : Promise.resolve([]),
+        HolidayCalendars ? SELECT.from(HolidayCalendars) : Promise.resolve([]),
+        EmployeeRosters ? SELECT.from(EmployeeRosters).where({ rosterDate: { between: weekStart, and: pEnd } }) : Promise.resolve([]),
+        LeaveRecords ? SELECT.from(LeaveRecords).where({ status: 'Approved' }) : Promise.resolve([])
     ]);
+
     const resMap = Object.fromEntries(resources.map((r) => [r.ID, r]));
+    const preloaded = {
+        empMap: resMap,
+        projMap: Object.fromEntries(projects.map((p) => [p.ID, p])),
+        shiftMap: Object.fromEntries(shifts.map((s) => [s.code, s])),
+        calMap: Object.fromEntries(calendars.map((c) => [c.ID, c])),
+        rostersByEmpDate: Object.fromEntries(rosters.map((ro) => [`${ro.resource_ID}::${ro.rosterDate}`, ro])),
+        allocsByEmpProj: Object.fromEntries(allocs.map((a) => [`${a.resource_ID}::${a.project_ID}`, a])),
+        leavesByEmp: leaves.reduce((acc, lv) => {
+            if (lv && lv.resource_ID) {
+                if (!acc[lv.resource_ID]) acc[lv.resource_ID] = [];
+                acc[lv.resource_ID].push(lv);
+            }
+            return acc;
+        }, {})
+    };
     const todayIso = new Date().toISOString().slice(0, 10);
     const out = [];
 
     for (const r of resources) {
-        if (departmentId && departmentId !== '__ALL__' && r.homeDepartment_ID !== departmentId) continue;
+        if (departmentId && departmentId !== '__ALL__' && r.homeDepartment_ID !== departmentId && r.deptId !== departmentId) continue;
         const empAllocs = allocs.filter((a) => a.resource_ID === r.ID);
         if (projectId && projectId !== '__ALL__' && !empAllocs.some((a) => a.project_ID === projectId)) continue;
 
@@ -1175,7 +1195,8 @@ async function getDefaulters({ periodStart, periodEnd, projectId, departmentId }
                 employeeId: r.ID,
                 projectId: empAllocs[0] && empAllocs[0].project_ID,
                 dateStr: dStr,
-                entities: { Resources, Shifts, HolidayCalendars, EmployeeRosters, LeaveRecords, Allocations, Projects }
+                entities: { Resources, Shifts, HolidayCalendars, EmployeeRosters, LeaveRecords, Allocations, Projects },
+                preloaded
             });
             expectedHours += dCtx.expectedHours;
         }
@@ -1191,9 +1212,13 @@ async function getDefaulters({ periodStart, periodEnd, projectId, departmentId }
 
         out.push({
             resourceId: r.ID,
+            emplId: r.emplId || r.ID,
             employeeName: r.name,
-            homeDepartmentId: r.homeDepartment_ID || '',
-            managerName: r.manager_ID && resMap[r.manager_ID] ? resMap[r.manager_ID].name : '',
+            location: r.location || '',
+            jobTitle: r.jobTitle || '',
+            homeDepartmentId: r.homeDepartment_ID || r.deptId || '',
+            deptName: r.deptName || '',
+            managerName: (r.manager_ID && resMap[r.manager_ID] && resMap[r.manager_ID].name) || r.supervisorName || '',
             periodStart: weekStart,
             periodEnd: pEnd,
             expectedHours: Math.round(expectedHours * 100) / 100,
