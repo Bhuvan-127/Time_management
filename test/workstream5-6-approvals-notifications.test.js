@@ -195,45 +195,56 @@ describe('Workstreams 5 & 6 — Approvals, Delegations, Billing Batches, Period 
         });
         assert.equal(sub2.status, 200);
 
-        // Self-approval block: R001 tries to approve own task -> 403; BOTH L1 tasks go to PM R004 first
+        // Self-approval & premature L2 bypass block: R001 tries to approve own task -> 403; PM R004 cannot bypass L1 Module Lead -> 403; BOTH L1 tasks go to Module Manager R002 first
         const tasksAll = await reqAs(app, 'dept_manager', 'GET', `/browse/ApprovalTasks?$filter=timesheet_ID eq ${submittedTsId} and status eq 'Pending'`);
         assert.equal(tasksAll.status, 200);
         const ui5Task = tasksAll.json.value.find((t) => t.moduleCode === 'UI5 / Fiori');
         const abapTask = tasksAll.json.value.find((t) => t.moduleCode === 'ABAP');
-        assert.equal(ui5Task.approver_ID, 'R004');
-        assert.equal(ui5Task.approverRole, 'ProjectManager');
-        assert.equal(abapTask.approver_ID, 'R004');
-        assert.equal(abapTask.approverRole, 'ProjectManager');
+        assert.equal(ui5Task.approver_ID, 'R002');
+        assert.equal(ui5Task.approverRole, 'ModuleManager');
+        assert.equal(abapTask.approver_ID, 'R002');
+        assert.equal(abapTask.approverRole, 'ModuleManager');
 
         const selfApproveAttempt = await reqAs(app, 'consultant', 'POST', '/browse/reviewApprovalTasks', {
             body: { taskIdsJson: JSON.stringify([ui5Task.ID]), decision: 'Approve' }
         });
         assert.equal(selfApproveAttempt.status, 403);
 
-        // PM (R004) approves ABAP line first -> becomes 'Project Manager approved' & advances to L2 Module Manager (R002)
-        const pmApproveAbap = await reqAs(app, 'project_manager', 'POST', '/browse/reviewApprovalTasks', {
+        const pmBypassAttempt = await reqAs(app, 'project_manager', 'POST', '/browse/reviewApprovalTasks', {
+            body: { taskIdsJson: JSON.stringify([ui5Task.ID]), decision: 'Approve' }
+        });
+        assert.equal(pmBypassAttempt.status, 403, 'PM must not prematurely approve L1 Module Lead task');
+
+        // Module Manager (R002) cannot overrideBillable at L1 -> 403
+        const mmBillAttempt = await reqAs(app, 'module_manager', 'POST', '/browse/reviewApprovalTasks', {
+            body: { taskIdsJson: JSON.stringify([abapTask.ID]), decision: 'Approve', overrideBillable: false }
+        });
+        assert.equal(mmBillAttempt.status, 403);
+
+        // Module Manager (R002) approves ABAP line first -> becomes 'Module Lead approved' & advances to L2 Project Manager (R004)
+        const mmApproveAbap = await reqAs(app, 'module_manager', 'POST', '/browse/reviewApprovalTasks', {
             body: { taskIdsJson: JSON.stringify([abapTask.ID]), decision: 'Approve', reason: 'Verified ABAP transport' }
         });
-        assert.equal(pmApproveAbap.status, 200);
+        assert.equal(mmApproveAbap.status, 200);
 
-        // Cannot recall after PM has acted
+        // Cannot recall after Module Lead has acted
         const recallBlocked = await reqAs(app, 'consultant', 'POST', '/browse/recallTimesheet', {
             body: { timesheetId: submittedTsId }
         });
         assert.equal(recallBlocked.status, 400);
 
-        // PM (R004) checks Inbox, cannot reject UI5 line without reason (400), then rejects UI5 line with reason
-        const inboxPm = await reqAs(app, 'project_manager', 'GET', "/browse/getApproverInbox(projectId='P002',moduleCode='__ALL__',category='__ALL__',employeeId='__ALL__',status='Pending')");
-        assert.equal(inboxPm.status, 200);
-        const inboxItems = JSON.parse(inboxPm.json.value);
+        // Module Manager (R002) checks Inbox, cannot reject UI5 line without reason (400), then rejects UI5 line with reason
+        const inboxMm = await reqAs(app, 'module_manager', 'GET', "/browse/getApproverInbox(projectId='P002',moduleCode='__ALL__',category='__ALL__',employeeId='__ALL__',status='Pending')");
+        assert.equal(inboxMm.status, 200);
+        const inboxItems = JSON.parse(inboxMm.json.value);
         assert.ok(inboxItems.some((i) => i.taskId === ui5Task.ID));
 
-        const rejectNoReason = await reqAs(app, 'project_manager', 'POST', '/browse/reviewApprovalTasks', {
+        const rejectNoReason = await reqAs(app, 'module_manager', 'POST', '/browse/reviewApprovalTasks', {
             body: { taskIdsJson: JSON.stringify([ui5Task.ID]), decision: 'Reject', reason: '   ' }
         });
         assert.equal(rejectNoReason.status, 400);
 
-        const rejectWithReason = await reqAs(app, 'project_manager', 'POST', '/browse/reviewApprovalTasks', {
+        const rejectWithReason = await reqAs(app, 'module_manager', 'POST', '/browse/reviewApprovalTasks', {
             body: { taskIdsJson: JSON.stringify([ui5Task.ID]), decision: 'Reject', reason: 'Add Fiori app ID in description' }
         });
         assert.equal(rejectWithReason.status, 200);
@@ -244,7 +255,7 @@ describe('Workstreams 5 & 6 — Approvals, Delegations, Billing Batches, Period 
         const notifsRej = await reqAs(app, 'dept_manager', 'GET', "/browse/NotificationLogs?$filter=notificationType eq 'TS_REJECTED_NOTICE'");
         assert.ok(notifsRej.json.value.length >= 1);
 
-        // Consultant fixes ONLY rejected UI5 line via weekly grid and resubmits -> ABAP line stays Project Manager approved!
+        // Consultant fixes ONLY rejected UI5 line via weekly grid and resubmits -> ABAP line stays Module Lead approved!
         const fixRejected = await reqAs(app, 'consultant', 'POST', '/browse/saveWeeklyGrid', {
             body: {
                 employeeId: 'R001',
@@ -268,35 +279,36 @@ describe('Workstreams 5 & 6 — Approvals, Delegations, Billing Batches, Period 
         });
         assert.equal(resubRes.status, 200);
         const resubJson = JSON.parse(resubRes.json.value);
-        assert.equal(resubJson.submittedLines, 1, 'Only rejected line should resubmit; Project Manager approved line stays untouched');
+        assert.equal(resubJson.submittedLines, 1, 'Only rejected line should resubmit; Module Lead approved line stays untouched');
 
-        // PM (R004) approves resubmitted UI5 L1 with overrideHours = 7 -> advances to Level 2 (Module Manager R002)
+        // Module Manager (R002) approves resubmitted UI5 L1 with overrideHours = 7 -> advances to Level 2 (Project Manager R004)
         const pendingResub = await reqAs(app, 'dept_manager', 'GET', `/browse/ApprovalTasks?$filter=workLog_ID eq ${ui5Task.workLog_ID} and status eq 'Pending'`);
         const newL1Task = pendingResub.json.value[0];
-        assert.equal(newL1Task.approver_ID, 'R004');
-        const pmApproveL1 = await reqAs(app, 'project_manager', 'POST', '/browse/reviewApprovalTasks', {
+        assert.equal(newL1Task.approver_ID, 'R002');
+        assert.equal(newL1Task.approverRole, 'ModuleManager');
+        const mmApproveL1 = await reqAs(app, 'module_manager', 'POST', '/browse/reviewApprovalTasks', {
             body: { taskIdsJson: JSON.stringify([newL1Task.ID]), decision: 'Approve', overrideHours: 7, reason: 'Includes 1h peer review' }
         });
-        assert.equal(pmApproveL1.status, 200);
+        assert.equal(mmApproveL1.status, 200);
 
         const wlMid = await reqAs(app, 'dept_manager', 'GET', `/browse/WorkLogs(${ui5Task.workLog_ID})`);
-        assert.equal(wlMid.json.approvalStatus, 'Project Manager approved');
+        assert.equal(wlMid.json.approvalStatus, 'Module Lead approved');
         assert.equal(Number(wlMid.json.hours), 7);
 
-        // Module Manager (R002) sees BOTH L2 tasks in Inbox; cannot overrideBillable (403); approves L2 -> 'Approved'
+        // Project Manager (R004) sees BOTH L2 tasks in Inbox and approves L2 -> 'Approved'
         const l2Tasks = await reqAs(app, 'dept_manager', 'GET', `/browse/ApprovalTasks?$filter=timesheet_ID eq ${submittedTsId} and status eq 'Pending' and approvalLevel eq 2`);
         assert.equal(l2Tasks.json.value.length, 2);
-        assert.ok(l2Tasks.json.value.every((t) => t.approverRole === 'ModuleManager' && t.approver_ID === 'R002'));
+        assert.ok(l2Tasks.json.value.every((t) => t.approverRole === 'ProjectManager' && t.approver_ID === 'R004'));
 
-        const mmBillAttempt = await reqAs(app, 'module_manager', 'POST', '/browse/reviewApprovalTasks', {
-            body: { taskIdsJson: JSON.stringify([l2Tasks.json.value[0].ID]), decision: 'Approve', overrideBillable: false }
-        });
-        assert.equal(mmBillAttempt.status, 403);
+        const inboxPmL2 = await reqAs(app, 'project_manager', 'GET', "/browse/getApproverInbox(projectId='__ALL__',moduleCode='__ALL__',category='__ALL__',employeeId='R001',status='Pending')");
+        assert.equal(inboxPmL2.status, 200);
+        const pmInboxItems = JSON.parse(inboxPmL2.json.value);
+        assert.ok(l2Tasks.json.value.every((lt) => pmInboxItems.some((pi) => pi.taskId === lt.ID)));
 
-        const mmApproveL2 = await reqAs(app, 'module_manager', 'POST', '/browse/reviewApprovalTasks', {
-            body: { taskIdsJson: JSON.stringify(l2Tasks.json.value.map((t) => t.ID)), decision: 'Approve', reason: 'Module Manager final sign-off' }
+        const pmApproveL2 = await reqAs(app, 'project_manager', 'POST', '/browse/reviewApprovalTasks', {
+            body: { taskIdsJson: JSON.stringify(l2Tasks.json.value.map((t) => t.ID)), decision: 'Approve', reason: 'Project Manager final commercial sign-off' }
         });
-        assert.equal(mmApproveL2.status, 200);
+        assert.equal(pmApproveL2.status, 200);
 
         const tsFinal = await reqAs(app, 'dept_manager', 'GET', `/browse/Timesheets(${submittedTsId})`);
         assert.equal(tsFinal.json.status, 'Approved');
@@ -330,6 +342,36 @@ describe('Workstreams 5 & 6 — Approvals, Delegations, Billing Batches, Period 
         assert.equal(headApp.status, 200);
         const mmTsFinal = await reqAs(app, 'dept_manager', 'GET', `/browse/Timesheets(${mmSubJson.timesheetId})`);
         assert.equal(mmTsFinal.json.status, 'Approved');
+
+        // Project Manager (R004) submits own work -> routes to Head (R005 dept_manager) so PM cannot self-approve
+        await reqAs(app, 'project_manager', 'POST', '/browse/saveWeeklyGrid', {
+            body: {
+                employeeId: 'R004',
+                weekStartDate: '2026-05-11',
+                referenceDate: '2026-05-15',
+                rowsJson: JSON.stringify([{
+                    projectId: 'P001',
+                    moduleCode: 'Project Manager',
+                    activityTypeCode: 'PROJECT_WORK',
+                    isBillable: true,
+                    days: [{ hours: 4, description: 'SteerCo governance deck' }]
+                }])
+            }
+        });
+        const pmSub = await reqAs(app, 'project_manager', 'POST', '/browse/submitTimesheet', {
+            body: { employeeId: 'R004', weekStartDate: '2026-05-11', referenceDate: '2026-05-15' }
+        });
+        assert.equal(pmSub.status, 200);
+        const pmSubJson = JSON.parse(pmSub.json.value);
+        const pmHeadTasks = await reqAs(app, 'dept_manager', 'GET', `/browse/ApprovalTasks?$filter=timesheet_ID eq ${pmSubJson.timesheetId} and status eq 'Pending'`);
+        assert.equal(pmHeadTasks.json.value[0].approverRole, 'ResourceDeptManager');
+        assert.equal(pmHeadTasks.json.value[0].approver_ID, 'R005');
+        const pmHeadApp = await reqAs(app, 'dept_manager', 'POST', '/browse/reviewApprovalTasks', {
+            body: { taskIdsJson: JSON.stringify([pmHeadTasks.json.value[0].ID]), decision: 'Approve', reason: 'PM timesheet approved by Head' }
+        });
+        assert.equal(pmHeadApp.status, 200);
+        const pmTsFinal = await reqAs(app, 'dept_manager', 'GET', `/browse/Timesheets(${pmSubJson.timesheetId})`);
+        assert.equal(pmTsFinal.json.status, 'Approved');
     });
 
     it('supports ApproverDelegations, Billing Batch Release -> Reverse -> Release -> PMO Invoice & Return', async () => {
@@ -346,7 +388,7 @@ describe('Workstreams 5 & 6 — Approvals, Delegations, Billing Batches, Period 
         });
         assert.equal(delCreate.status, 201);
 
-        // R001 logs & submits another week (2026-03-23 on P001 ABAP -> L1 goes to PM R004 -> delegated to R005 -> L2 goes to Module Manager R002)
+        // R001 logs & submits another week (2026-03-23 on P001 ABAP -> L1 goes to Module Manager R002 -> L2 goes to PM R004 -> delegated to R005)
         const saveW = await reqAs(app, 'consultant', 'POST', '/browse/saveWeeklyGrid', {
             body: {
                 employeeId: 'R001',
@@ -368,24 +410,31 @@ describe('Workstreams 5 & 6 — Approvals, Delegations, Billing Batches, Period 
         assert.equal(subW.status, 200);
         const subWJson = JSON.parse(subW.json.value);
 
-        // Delegate R005 (dept_manager) sees L1 task in inbox & approves -> advances to L2 Module Manager (R002)
+        // Module Manager R002 approves L1 -> advances to L2 Project Manager (R004), delegated to R005
+        const wL1Tasks = await reqAs(app, 'dept_manager', 'GET', `/browse/ApprovalTasks?$filter=timesheet_ID eq ${subWJson.timesheetId} and status eq 'Pending' and approvalLevel eq 1`);
+        assert.equal(wL1Tasks.json.value.length, 1);
+        assert.equal(wL1Tasks.json.value[0].approverRole, 'ModuleManager');
+        const mmL1W = await reqAs(app, 'module_manager', 'POST', '/browse/reviewApprovalTasks', {
+            body: { taskIdsJson: JSON.stringify([wL1Tasks.json.value[0].ID]), decision: 'Approve', reason: 'Approved L1 by Module Manager' }
+        });
+        assert.equal(mmL1W.status, 200);
+
+        // Delegate R005 (dept_manager) sees L2 task in inbox & approves -> finalized 'Approved'
         const delInbox = await reqAs(app, 'dept_manager', 'GET', "/browse/getApproverInbox(projectId='P001',moduleCode='__ALL__',category='__ALL__',employeeId='__ALL__',status='Pending')");
         assert.equal(delInbox.status, 200);
         const delItems = JSON.parse(delInbox.json.value);
         const delTask = delItems.find((t) => t.timesheetId === subWJson.timesheetId);
-        assert.ok(delTask, 'Delegate R005 should receive R004 approval task in Inbox');
+        assert.ok(delTask, 'Delegate R005 should receive R004 L2 approval task in Inbox');
+        assert.equal(delTask.approvalLevel, 2);
+        assert.equal(delTask.approverRole, 'ProjectManager');
 
         const delApprove = await reqAs(app, 'dept_manager', 'POST', '/browse/reviewApprovalTasks', {
-            body: { taskIdsJson: JSON.stringify([delTask.taskId]), decision: 'Approve', reason: 'Approved L1 as active delegate' }
+            body: { taskIdsJson: JSON.stringify([delTask.taskId]), decision: 'Approve', reason: 'Approved L2 as active delegate for PM' }
         });
         assert.equal(delApprove.status, 200);
 
-        const wL2Tasks = await reqAs(app, 'dept_manager', 'GET', `/browse/ApprovalTasks?$filter=timesheet_ID eq ${subWJson.timesheetId} and status eq 'Pending' and approvalLevel eq 2`);
-        assert.equal(wL2Tasks.json.value.length, 1);
-        const mmFinalW = await reqAs(app, 'module_manager', 'POST', '/browse/reviewApprovalTasks', {
-            body: { taskIdsJson: JSON.stringify([wL2Tasks.json.value[0].ID]), decision: 'Approve', reason: 'Approved L2 by Module Manager' }
-        });
-        assert.equal(mmFinalW.status, 200);
+        const wTsDone = await reqAs(app, 'dept_manager', 'GET', `/browse/Timesheets(${subWJson.timesheetId})`);
+        assert.equal(wTsDone.json.status, 'Approved');
 
         // Billing Batch: Consultant blocked (403); blocked on P003 if pending entry exists without overrideReason (400)
         const consRelease = await reqAs(app, 'consultant', 'POST', '/browse/releaseBillingBatch', {
@@ -464,8 +513,8 @@ describe('Workstreams 5 & 6 — Approvals, Delegations, Billing Batches, Period 
                 moduleCode: 'SD',
                 employee_ID: 'R003',
                 approvalLevel: 1,
-                approverRole: 'ProjectManager',
-                approver_ID: 'R004',
+                approverRole: 'ModuleManager',
+                approver_ID: 'R002',
                 status: 'Pending',
                 dueAt: '2026-04-10T09:00:00Z',
                 createdAt: '2026-04-07T09:00:00Z'

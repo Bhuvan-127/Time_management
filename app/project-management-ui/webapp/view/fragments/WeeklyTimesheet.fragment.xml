@@ -103,7 +103,7 @@
                         <Input value="{d5}" type="Number" change="onWeeklyGridCellChange" class="customInput" />
                         <Input value="{d6}" type="Number" change="onWeeklyGridCellChange" class="customInput" />
                         <Text text="{rowTotal}h" class="boldText customBlueText" />
-                        <ObjectStatus text="{lineStatus}" state="{= ${lineStatus} === 'Rejected' ? 'Error' : (${lineStatus} === 'Approved' || ${lineStatus} === 'Released for billing' || ${lineStatus} === 'Invoiced' ? 'Success' : (${lineStatus} === 'Project Manager approved' ? 'Warning' : 'Information')) }" />
+                        <ObjectStatus text="{lineStatus}" state="{= ${lineStatus} === 'Rejected' ? 'Error' : (${lineStatus} === 'Approved' || ${lineStatus} === 'Released for billing' || ${lineStatus} === 'Invoiced' ? 'Success' : (${lineStatus} === 'Module Lead approved' ? 'Warning' : 'Information')) }" />
                         <HBox justifyContent="Center">
                             <Button icon="sap-icon://detail-view" type="Transparent" press="onOpenWeeklyRowDetails" tooltip="Details, Ticket Extra Fields &amp; Attachments" class="actionBtnEdit" />
                             <Button icon="sap-icon://delete" type="Transparent" press="onWeeklyGridRemoveRow" tooltip="Remove Row" class="actionBtnDelete" />

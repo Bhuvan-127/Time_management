@@ -897,7 +897,7 @@
                                                     <Text text="{= ${ticketNo} || '—' }" class="lightText" textAlign="Center" width="100%" />
                                                     <Text text="{= ${ticketDescription} || '—' }" class="lightText" />
                                                     <Text text="{taskName}" class="lightText" />
-                                                    <ObjectStatus text="{= ${approvalStatus} || 'Draft' }" state="{= ${approvalStatus} === 'Approved' || ${approvalStatus} === 'Released for billing' || ${approvalStatus} === 'Invoiced' ? 'Success' : (${approvalStatus} === 'Project Manager approved' ? 'Warning' : (${approvalStatus} === 'Rejected' ? 'Error' : 'Information')) }" />
+                                                    <ObjectStatus text="{= ${approvalStatus} || 'Draft' }" state="{= ${approvalStatus} === 'Approved' || ${approvalStatus} === 'Released for billing' || ${approvalStatus} === 'Invoiced' ? 'Success' : (${approvalStatus} === 'Module Lead approved' ? 'Warning' : (${approvalStatus} === 'Rejected' ? 'Error' : 'Information')) }" />
                                                     <HBox justifyContent="Center">
                                                         <ObjectStatus text="{status}" state="{= ${status} === 'Completed' ? 'Success' : (${status} === 'Working' ? 'Warning' : (${status} === 'Paused' ? 'Information' : 'None'))}" inverted="true" class="customStatusPill" />
                                                     </HBox>

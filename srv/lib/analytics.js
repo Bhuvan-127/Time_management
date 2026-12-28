@@ -270,7 +270,7 @@ async function getDashboardData({ scope = 'Practice', startDate, endDate, projec
     }
 
     const pendingApprovals = tasks.filter((t) => (t.status === 'Pending' || t.status === 'Escalated') && (!t.project_ID || filterProj(t.project_ID)));
-    const submittedOnTimeCount = timesheets.filter((ts) => ['Submitted', 'Project Manager approved', 'Approved', 'Released for billing', 'Invoiced'].includes(ts.status)).length;
+    const submittedOnTimeCount = timesheets.filter((ts) => ['Submitted', 'Module Lead approved', 'Approved', 'Released for billing', 'Invoiced'].includes(ts.status)).length;
     const compliancePct = timesheets.length > 0 ? round2((submittedOnTimeCount / timesheets.length) * 100) : 100;
 
     return {

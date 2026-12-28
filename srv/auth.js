@@ -91,10 +91,11 @@ function hasAnyRole(ctx, allowedRoles) {
 }
 
 /**
- * Computes the two-level approval routing with self-approval prevention and escalation:
+ * Computes the two-level approval routing with self-approval prevention and escalation (Spec Sec 2, 5, 5.2):
  * - Consultant work:
- *   - Level 1: Project Manager (or ResourceDeptManager Head if PM missing/self)
- *   - Level 2: Module Manager (if assigned on module and distinct from submitter & PM)
+ *   - Level 1: Module Lead / Module Manager (if assigned on module and distinct from submitter)
+ *   - Level 2: Project Manager (if distinct from submitter & Module Lead; if PM missing on project, escalates to Head)
+ *   - If no Module Lead is assigned on the module, skips straight to Project Manager (single step).
  * - Project Manager or Module Manager work:
  *   - Routes directly to ResourceDeptManager (Head) for executive approval (self-approval blocked)
  */
@@ -112,14 +113,25 @@ function resolveApproverChain({ project, projectModule, submitterResourceId, sub
     const rolesArr = Array.isArray(submitterRoles) ? submitterRoles : [];
     const submitterIsPm = Boolean((projectManagerId && submitterResourceId && projectManagerId === submitterResourceId) || rolesArr.includes('ProjectManager'));
     const submitterIsMm = Boolean((moduleLeadId && submitterResourceId && moduleLeadId === submitterResourceId) || rolesArr.includes('ModuleManager'));
-    const submitterIsHead = Boolean(rolesArr.includes('ResourceDeptManager') && !submitterIsPm && !submitterIsMm);
+    const submitterIsHead = Boolean((rolesArr.includes('ResourceDeptManager') || (deliveryHeadId && submitterResourceId === deliveryHeadId)) && !submitterIsPm && !submitterIsMm);
 
     // PM or Module Manager submitting their own work -> Head (ResourceDeptManager) approves
     if (submitterIsPm || submitterIsMm) {
         const effHead = resolveHead();
+        if (effHead) {
+            return {
+                firstLevelApproverId: effHead,
+                firstLevelRole: 'ResourceDeptManager',
+                firstLevelEscalated: true,
+                secondLevelApproverId: null,
+                secondLevelRole: null,
+                secondLevelEscalated: false
+            };
+        }
+        const fallbackApprover = (projectManagerId && projectManagerId !== submitterResourceId) ? projectManagerId : null;
         return {
-            firstLevelApproverId: effHead,
-            firstLevelRole: 'ResourceDeptManager',
+            firstLevelApproverId: fallbackApprover,
+            firstLevelRole: fallbackApprover ? 'ProjectManager' : 'ResourceDeptManager',
             firstLevelEscalated: true,
             secondLevelApproverId: null,
             secondLevelRole: null,
@@ -140,7 +152,39 @@ function resolveApproverChain({ project, projectModule, submitterResourceId, sub
         };
     }
 
-    // Standard Consultant flow: Project Manager first (L1) -> Module Manager second (L2)
+    // Standard Consultant flow: Module Lead / Module Manager first (L1) -> Project Manager second (L2)
+    if (moduleLeadId && (!submitterResourceId || moduleLeadId !== submitterResourceId)) {
+        const firstLevelApproverId = moduleLeadId;
+        const firstLevelRole = 'ModuleManager';
+        const firstLevelEscalated = false;
+
+        let secondLevelApproverId = null;
+        let secondLevelRole = null;
+        let secondLevelEscalated = false;
+
+        if (projectManagerId && (!submitterResourceId || projectManagerId !== submitterResourceId) && projectManagerId !== firstLevelApproverId) {
+            secondLevelApproverId = projectManagerId;
+            secondLevelRole = 'ProjectManager';
+        } else if (!projectManagerId) {
+            const headFallback = resolveHead();
+            if (headFallback && headFallback !== firstLevelApproverId) {
+                secondLevelApproverId = headFallback;
+                secondLevelRole = 'ResourceDeptManager';
+                secondLevelEscalated = true;
+            }
+        }
+
+        return {
+            firstLevelApproverId,
+            firstLevelRole,
+            firstLevelEscalated,
+            secondLevelApproverId,
+            secondLevelRole,
+            secondLevelEscalated
+        };
+    }
+
+    // No Module Lead assigned (Sec 5.2 Rule 3) -> route directly to Project Manager (or Head if PM missing/self)
     let firstLevelApproverId = projectManagerId;
     let firstLevelRole = 'ProjectManager';
     let firstLevelEscalated = false;
@@ -151,22 +195,13 @@ function resolveApproverChain({ project, projectModule, submitterResourceId, sub
         firstLevelEscalated = true;
     }
 
-    let secondLevelApproverId = null;
-    let secondLevelRole = null;
-    let secondLevelEscalated = false;
-
-    if (moduleLeadId && moduleLeadId !== submitterResourceId && moduleLeadId !== firstLevelApproverId) {
-        secondLevelApproverId = moduleLeadId;
-        secondLevelRole = 'ModuleManager';
-    }
-
     return {
         firstLevelApproverId,
         firstLevelRole,
         firstLevelEscalated,
-        secondLevelApproverId,
-        secondLevelRole,
-        secondLevelEscalated
+        secondLevelApproverId: null,
+        secondLevelRole: null,
+        secondLevelEscalated: false
     };
 }
 

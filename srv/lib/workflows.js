@@ -293,7 +293,7 @@ async function saveWeeklyGrid({ employeeId, weekStartDate, rowsJson, referenceDa
     if (ts && ts.status === 'Submitted') {
         return req.reject(400, 'Timesheet is already Submitted; recall it before editing.');
     }
-    if (ts && ['Project Manager approved', 'Approved', 'Released for billing', 'Invoiced'].includes(ts.status)) {
+    if (ts && ['Module Lead approved', 'Approved', 'Released for billing', 'Invoiced'].includes(ts.status)) {
         return req.reject(400, `Timesheet is "${ts.status}" and locked.`);
     }
 
@@ -322,7 +322,7 @@ async function saveWeeklyGrid({ employeeId, weekStartDate, rowsJson, referenceDa
             const dateStr = days[i];
             const existing = cell.workLogId ? await SELECT.one.from(WorkLogs).where({ ID: cell.workLogId }) : null;
 
-            if (existing && ['Project Manager approved', 'Approved', 'Released for billing', 'Invoiced'].includes(existing.approvalStatus)) {
+            if (existing && ['Module Lead approved', 'Approved', 'Released for billing', 'Invoiced'].includes(existing.approvalStatus)) {
                 continue;
             }
             if (hrs <= 0 && existing) {
@@ -448,7 +448,7 @@ async function validateTimesheetEntries({ employeeId, weekStartDate, referenceDa
     const entriesWithoutTickets = [];
 
     for (const l of logs) {
-        if (['Project Manager approved', 'Approved', 'Released for billing', 'Invoiced'].includes(l.approvalStatus)) {
+        if (['Module Lead approved', 'Approved', 'Released for billing', 'Invoiced'].includes(l.approvalStatus)) {
             continue;
         }
         const res = await validateAndPrepareWorkLog(l, l, ctx, entities, { referenceDate });
@@ -579,15 +579,15 @@ async function submitTimesheet({ timesheetId, employeeId, weekStartDate, referen
             submitterRoles
         });
         let level = 1;
-        let approverRole = chain.firstLevelRole || 'ProjectManager';
+        let approverRole = chain.firstLevelRole || 'ModuleManager';
         let approverId = chain.firstLevelApproverId;
 
         if (!approverId) {
             level = 2;
             approverRole = chain.secondLevelRole || 'ResourceDeptManager';
             approverId = chain.secondLevelApproverId || (proj && proj.deliveryHead_ID) || (emp && emp.manager_ID) || null;
-        } else if (approverRole === 'ResourceDeptManager' && chain.firstLevelEscalated) {
-            // Escalated PM / Module Manager entries go straight to Head (single final step)
+        } else if (!chain.secondLevelApproverId) {
+            // Direct to Project Manager (no Module Lead per Sec 5.2 Rule 3) or escalated Head entry -> single final step (L2)
             level = 2;
         }
 
@@ -716,7 +716,7 @@ async function getApproverInbox({ projectId, moduleCode, category, employeeId, s
         const p = t.project_ID ? projMap[t.project_ID] : null;
         const canSeeAll = ctx.isHead || ctx.isPracticeHead;
         const isAssigned = ctx.resourceId && (t.approver_ID === ctx.resourceId || t.delegateTo_ID === ctx.resourceId || t.escalatedTo_ID === ctx.resourceId);
-        const isProjPm = ctx.isProjectManager && ctx.resourceId && p && p.projectManager_ID === ctx.resourceId;
+        const isProjPm = ctx.isProjectManager && ctx.resourceId && p && p.projectManager_ID === ctx.resourceId && t.approverRole === 'ProjectManager';
         if (!canSeeAll && !isAssigned && !isProjPm) continue;
 
         const wl = logMap[t.workLog_ID] || {};
@@ -799,7 +799,7 @@ async function reviewApprovalTasks({ taskIds = [], decision, reason = '', overri
         const canAct = ctx.isHead ||
             ctx.isPracticeHead ||
             (ctx.resourceId && (task.approver_ID === ctx.resourceId || task.delegateTo_ID === ctx.resourceId || task.escalatedTo_ID === ctx.resourceId)) ||
-            (ctx.isProjectManager && proj && ctx.resourceId && proj.projectManager_ID === ctx.resourceId);
+            (ctx.isProjectManager && proj && ctx.resourceId && proj.projectManager_ID === ctx.resourceId && task.approverRole === 'ProjectManager');
 
         if (!canAct) {
             return req.reject(403, `You are not authorized to decide approval task "${id}".`);
@@ -906,22 +906,24 @@ async function reviewApprovalTasks({ taskIds = [], decision, reason = '', overri
             decidedBy: ctx.userId
         }).where({ ID: id });
 
-        if (task.approvalLevel === 1) {
-            // Level 1 PM approved -> route to Level 2 Module Manager (if assigned and distinct from employee/PM)
-            const projMod = (task.project_ID && task.moduleCode && ProjectModules)
-                ? await SELECT.one.from(ProjectModules).where({ project_ID: task.project_ID, moduleCode: task.moduleCode })
-                : null;
-            const modMgrId = (projMod && projMod.moduleLead_ID) || null;
-            const hasDistinctModuleMgr = Boolean(
-                modMgrId &&
-                modMgrId !== task.employee_ID &&
-                modMgrId !== task.approver_ID &&
-                (!ctx.resourceId || modMgrId !== ctx.resourceId)
-            );
+        if (task.approvalLevel === 1 && task.approverRole === 'ModuleManager') {
+            // Level 1 Module Lead approved -> route to Level 2 Project Manager (or Delivery Head if PM missing)
+            const pmId = (proj && proj.projectManager_ID) || null;
+            const headId = (proj && proj.deliveryHead_ID) || 'R005';
+            let l2ApproverId = null;
+            let l2Role = 'ProjectManager';
 
-            if (hasDistinctModuleMgr) {
-                const delegate2 = await getActiveDelegate(ApproverDelegations, modMgrId, now.slice(0, 10));
-                workLogUpdates.approvalStatus = 'Project Manager approved';
+            if (pmId && pmId !== task.employee_ID && pmId !== task.approver_ID && (!ctx.resourceId || pmId !== ctx.resourceId)) {
+                l2ApproverId = pmId;
+                l2Role = 'ProjectManager';
+            } else if (!pmId && headId && headId !== task.employee_ID && headId !== task.approver_ID && (!ctx.resourceId || headId !== ctx.resourceId)) {
+                l2ApproverId = headId;
+                l2Role = 'ResourceDeptManager';
+            }
+
+            if (l2ApproverId) {
+                const delegate2 = await getActiveDelegate(ApproverDelegations, l2ApproverId, now.slice(0, 10));
+                workLogUpdates.approvalStatus = 'Module Lead approved';
                 await UPDATE(WorkLogs).set(workLogUpdates).where({ ID: wl.ID });
 
                 const l2TaskId = crypto.randomUUID();
@@ -934,8 +936,8 @@ async function reviewApprovalTasks({ taskIds = [], decision, reason = '', overri
                     moduleCode: task.moduleCode,
                     employee_ID: task.employee_ID,
                     approvalLevel: 2,
-                    approverRole: 'ModuleManager',
-                    approver_ID: modMgrId,
+                    approverRole: l2Role,
+                    approver_ID: l2ApproverId,
                     delegateTo_ID: delegate2,
                     status: 'Pending',
                     dueAt: new Date(Date.now() + slaMs).toISOString(),
@@ -947,14 +949,14 @@ async function reviewApprovalTasks({ taskIds = [], decision, reason = '', overri
                 await emitNotification(entities, {
                     notificationType: 'TS_SUBMITTED_DIGEST',
                     channel: 'InApp',
-                    recipient_ID: delegate2 || modMgrId,
-                    subject: `Module Manager Approval Ready (${task.project_ID || 'Project'})`,
-                    message: `PM approved ${wl.hours}h for ${task.employee_ID} (${task.moduleCode || 'Module'}). Ready for Module Manager sign-off.`,
+                    recipient_ID: delegate2 || l2ApproverId,
+                    subject: `Project Manager Approval Ready (${task.project_ID || 'Project'})`,
+                    message: `Module Lead approved ${wl.hours}h for ${task.employee_ID} (${task.moduleCode || 'Module'}). Ready for Project Manager commercial sign-off.`,
                     relatedEntity: 'ApprovalTasks',
                     relatedKey: l2TaskId
                 }, ctx);
             } else {
-                // No separate Module Manager -> check period cutoff & finalize approval
+                // No separate Project Manager -> check period cutoff & finalize approval
                 if (wl.date && PeriodLocks) {
                     const pLock = await SELECT.one.from(PeriodLocks).where({ periodMonth: String(wl.date).slice(0, 7) });
                     if (pLock && pLock.status === 'Closed for Approval' && !ctx.isHead) {
@@ -965,7 +967,7 @@ async function reviewApprovalTasks({ taskIds = [], decision, reason = '', overri
                 await UPDATE(WorkLogs).set(workLogUpdates).where({ ID: wl.ID });
             }
         } else {
-            // Level 2 Module Manager or Head final approval — check month-end cut-off PeriodLocks
+            // Level 2 Project Manager (or direct-to-PM when no Module Lead / escalated Head) final approval — check month-end cut-off PeriodLocks
             if (wl.date && PeriodLocks) {
                 const pLock = await SELECT.one.from(PeriodLocks).where({ periodMonth: String(wl.date).slice(0, 7) });
                 if (pLock && pLock.status === 'Closed for Approval' && !ctx.isHead) {
@@ -992,7 +994,7 @@ async function reviewApprovalTasks({ taskIds = [], decision, reason = '', overri
         else if (statuses.every((s) => APPROVED_STATUSES.has(s))) nextTsStatus = 'Approved';
         else if (statuses.every((s) => s === 'Rejected')) nextTsStatus = 'Rejected';
         else if (statuses.some((s) => s === 'Rejected')) nextTsStatus = 'Partially Rejected';
-        else if (statuses.some((s) => s === 'Project Manager approved' || APPROVED_STATUSES.has(s))) nextTsStatus = 'Project Manager approved';
+        else if (statuses.some((s) => s === 'Module Lead approved' || APPROVED_STATUSES.has(s))) nextTsStatus = 'Module Lead approved';
         await UPDATE(Timesheets).set({ status: nextTsStatus }).where({ ID: tsId });
     }
 
@@ -1044,7 +1046,7 @@ async function releaseBillingBatch({ projectId, periodStart, periodEnd, workLogI
     const allProjLogs = await SELECT.from(WorkLogs).where({ project_ID: projectId });
     const inPeriod = allProjLogs.filter((l) => (!periodStart || l.date >= periodStart) && (!periodEnd || l.date <= periodEnd));
 
-    const pendingInPeriod = inPeriod.filter((l) => l.isBillable !== false && ['Submitted', 'Project Manager approved'].includes(l.approvalStatus));
+    const pendingInPeriod = inPeriod.filter((l) => l.isBillable !== false && ['Submitted', 'Module Lead approved'].includes(l.approvalStatus));
     if (pendingInPeriod.length > 0 && !String(overrideReason || '').trim()) {
         return req.reject(400, `There are ${pendingInPeriod.length} pending approval entries in ${periodStart}..${periodEnd}. Complete approvals or supply an override reason.`);
     }

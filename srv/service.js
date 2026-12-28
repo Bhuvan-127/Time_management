@@ -1069,7 +1069,7 @@ module.exports = cds.service.impl(async function () {
         }
 
         if (req.event === 'DELETE') {
-            if (existing && ['Project Manager approved', 'Approved', 'Released for billing', 'Invoiced'].includes(existing.approvalStatus)) {
+            if (existing && ['Module Lead approved', 'Approved', 'Released for billing', 'Invoiced'].includes(existing.approvalStatus)) {
                 req.error(400, `Time entry is "${existing.approvalStatus}" and locked.`);
             }
             return;

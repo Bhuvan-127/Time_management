@@ -122,7 +122,7 @@ sap.ui.define([
             const idx = parseInt(sPath.split("/").pop(), 10);
             const aRows = oModel.getProperty("/weeklyGrid/rows") || [];
             const oRow = aRows[idx];
-            if (oRow && ["Submitted", "Project Manager approved", "Approved", "Released for billing", "Invoiced"].includes(oRow.lineStatus)) {
+            if (oRow && ["Submitted", "Module Lead approved", "Approved", "Released for billing", "Invoiced"].includes(oRow.lineStatus)) {
                 MessageToast.show(`Cannot remove row in status "${oRow.lineStatus}".`);
                 return;
             }

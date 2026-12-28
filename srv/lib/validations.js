@@ -248,7 +248,7 @@ async function validateAndPrepareWorkLog(data, existing, ctx, entities, options 
     if (existing) {
         if (['Released for billing', 'Invoiced'].includes(existing.approvalStatus)) {
             errors.push(`Time entry is "${existing.approvalStatus}" and locked; reverse or return the billing batch before modifying.`);
-        } else if (['Approved', 'Project Manager approved'].includes(existing.approvalStatus) && !options.allowUnlockedEdit) {
+        } else if (['Approved', 'Module Lead approved'].includes(existing.approvalStatus) && !options.allowUnlockedEdit) {
             errors.push(`Time entry is "${existing.approvalStatus}" and locked; submit an Unlock Request for retrospective changes.`);
         }
     }

@@ -298,8 +298,8 @@ describe('Workstream 2 — Auth Session, 5-Role RBAC, Row-Level Security, Approv
         });
     });
 
-    it('prevents self-approval via PM -> ModuleManager -> Head routing and enforces 5-role UserRoles & immutable AuditLogs', async () => {
-        // Normal consultant (R001) on P001 SD -> L1 Project Manager (R004) FIRST, L2 Module Manager (R002) SECOND
+    it('prevents self-approval via ModuleManager (L1) -> ProjectManager (L2) -> Head routing and enforces 5-role UserRoles & immutable AuditLogs', async () => {
+        // Normal consultant (R001) on P001 SD -> L1 Module Manager (R002) FIRST, L2 Project Manager (R004) SECOND
         const normal = await reqAs(
             app,
             'consultant',
@@ -307,11 +307,24 @@ describe('Workstream 2 — Auth Session, 5-Role RBAC, Row-Level Security, Approv
             "/browse/resolveApprover(projectId='P001',moduleCode='SD',submitterResourceId='R001')"
         );
         assert.equal(normal.status, 200);
-        assert.equal(normal.json.firstLevelApproverId, 'R004');
-        assert.equal(normal.json.firstLevelRole, 'ProjectManager');
+        assert.equal(normal.json.firstLevelApproverId, 'R002');
+        assert.equal(normal.json.firstLevelRole, 'ModuleManager');
         assert.equal(normal.json.firstLevelEscalated, false);
-        assert.equal(normal.json.secondLevelApproverId, 'R002');
-        assert.equal(normal.json.secondLevelRole, 'ModuleManager');
+        assert.equal(normal.json.secondLevelApproverId, 'R004');
+        assert.equal(normal.json.secondLevelRole, 'ProjectManager');
+
+        // No Module Lead assigned (Sec 5.2 Rule 3) -> skips directly to Project Manager (R004)
+        const noMl = await reqAs(
+            app,
+            'consultant',
+            'GET',
+            "/browse/resolveApprover(projectId='P001',moduleCode='UNASSIGNED_MOD',submitterResourceId='R001')"
+        );
+        assert.equal(noMl.status, 200);
+        assert.equal(noMl.json.firstLevelApproverId, 'R004');
+        assert.equal(noMl.json.firstLevelRole, 'ProjectManager');
+        assert.equal(noMl.json.firstLevelEscalated, false);
+        assert.equal(noMl.json.secondLevelApproverId, null);
 
         // Module Manager (R002) submitting on P002 UI5 / Fiori -> escalates directly to Head (R005 ResourceDeptManager)
         const mmSelf = await reqAs(

@@ -734,16 +734,16 @@ sap.ui.define([
                 sWelcome = "Approve PM & Module Manager entries, oversee portfolio capacity, >100% allocations & system governance.";
             } else if (isPM) {
                 sBadge = "Project Manager Hub";
-                sWelcome = "Review Level 1 Consultant timesheets, manage projects & allocations, and release approved billing batches.";
+                sWelcome = "Complete Level 2 commercial approvals after Module Lead review, manage projects & allocations, and release approved billing batches.";
             } else if (isModuleManager) {
                 sBadge = "Module Manager Workspace";
-                sWelcome = "Complete Level 2 approvals after PM review, manage module tickets & allocations, and monitor module budgets.";
+                sWelcome = "Review Level 1 Consultant timesheets first, manage module tickets & allocations, and monitor module budgets.";
             } else if (isFinance) {
                 sBadge = "PMO Billing & Control Hub";
                 sWelcome = "Audit released billing batches, issue invoices, manage accounting period locks, and export IDB & KPI reports.";
             } else if (isConsultant) {
                 sBadge = "Consultant Time & Ticket Hub";
-                sWelcome = "Start & stop ticket timers, update your work progress, and submit weekly timesheets for PM & Module Manager approval.";
+                sWelcome = "Start & stop ticket timers, update your work progress, and submit weekly timesheets for Module Lead & Project Manager approval.";
             }
 
             const sName = (oUserCtx && (oUserCtx.displayName || oUserCtx.userId || oUserCtx.id)) || "User";
