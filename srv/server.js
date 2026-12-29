@@ -181,6 +181,26 @@ cds.on('bootstrap', (app) => {
         return res.json({ authenticated: false });
     });
 
+    // Expose OData V4 $metadata publicly without requiring login
+    let _cachedEdmx = null;
+    app.get('/browse/$metadata', (_req, res, next) => {
+        try {
+            if (!_cachedEdmx) {
+                const prebuiltPath = path.resolve(__dirname, 'odata/v4/ProjectManagerService.xml');
+                if (fs.existsSync(prebuiltPath)) {
+                    _cachedEdmx = fs.readFileSync(prebuiltPath, 'utf8');
+                } else if (cds.model) {
+                    _cachedEdmx = cds.compile.to.edmx(cds.model, { service: 'ProjectManagerService', version: 'v4' });
+                }
+            }
+            if (!_cachedEdmx) return next();
+            res.setHeader('OData-Version', '4.0');
+            res.type('application/xml; charset=utf-8').send(_cachedEdmx);
+        } catch (err) {
+            next(err);
+        }
+    });
+
     // Serve SheetJS locally so Excel parsing works offline without external CDN dependencies
     const localXlsxPath = path.resolve(__dirname, '../node_modules/xlsx/dist/xlsx.full.min.js');
     if (fs.existsSync(localXlsxPath)) {

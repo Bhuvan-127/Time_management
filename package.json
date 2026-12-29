@@ -2,7 +2,10 @@
   "name": "project-mng-capm",
   "version": "1.0.0",
   "dependencies": {
+    "@cap-js/postgres": "^2.3.3",
     "@sap/cds": "^9",
+    "@sap/xssec": "^4.16.0",
+    "passport": "^0.7.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
@@ -14,6 +17,7 @@
     "deploy": "cds deploy --to sqlite",
     "deploy:postgres": "cds deploy --to postgres:cf",
     "build": "cds build --production",
+    "copy:ui": "node -e \"const fs=require('fs'); fs.cpSync('app/project-management-ui', 'gen/srv/app/project-management-ui', { recursive: true }); fs.copyFileSync('db/ensure-schema.js', 'gen/pg/ensure-schema.js');\"",
     "test": "node --test test/odata-contract.test.js test/rbac-audit.test.js test/project-master-allocations.test.js test/workstream4-time-validations.test.js test/workstream5-6-approvals-notifications.test.js test/workstream7-8-9-analytics-reports.test.js test/tickets-import.test.js test/filters.test.js test/ui-integrity.test.js"
   },
   "cds": {
@@ -28,7 +32,10 @@
         "[production]": {
           "kind": "postgres",
           "impl": "@cap-js/postgres",
-          "dialect": "postgres"
+          "dialect": "postgres",
+          "credentials": {
+            "schema": "time_tracking"
+          }
         }
       },
       "auth": {
@@ -37,27 +44,39 @@
           "users": {
             "consultant": {
               "password": "consultant",
-              "roles": ["Consultant"]
+              "roles": [
+                "Consultant"
+              ]
             },
             "marcus": {
               "password": "marcus",
-              "roles": ["Consultant"]
+              "roles": [
+                "Consultant"
+              ]
             },
             "project_manager": {
               "password": "project_manager",
-              "roles": ["ProjectManager"]
+              "roles": [
+                "ProjectManager"
+              ]
             },
             "module_manager": {
               "password": "module_manager",
-              "roles": ["ModuleManager"]
+              "roles": [
+                "ModuleManager"
+              ]
             },
             "pmo_finance": {
               "password": "pmo_finance",
-              "roles": ["PMOFinance"]
+              "roles": [
+                "PMOFinance"
+              ]
             },
             "dept_manager": {
               "password": "dept_manager",
-              "roles": ["ResourceDeptManager"]
+              "roles": [
+                "ResourceDeptManager"
+              ]
             }
           }
         },

@@ -3,6 +3,12 @@
   "authenticationMethod": "route",
   "routes": [
     {
+      "source": "^/browse/\\$metadata$",
+      "target": "/browse/$metadata",
+      "destination": "srv-api",
+      "authenticationType": "none"
+    },
+    {
       "source": "^/browse/(.*)$",
       "target": "/browse/$1",
       "destination": "srv-api",

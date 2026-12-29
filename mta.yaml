@@ -12,6 +12,7 @@ build-parameters:
       commands:
         - npm ci
         - npx cds build --production
+        - npm run copy:ui
 
 modules:
   - name: time-tracking-srv
@@ -31,14 +32,16 @@ modules:
           srv-url: ${default-url}
 
   - name: time-tracking-db-deployer
-    type: custom
-    path: gen/db
+    type: nodejs
+    path: gen/pg
     parameters:
       buildpack: nodejs_buildpack
       no-route: true
+      no-start: true
+      memory: 512M
       tasks:
-        - name: deploy-postgres
-          command: npm run deploy:postgres
+        - name: deploy-to-postgresql
+          command: node ensure-schema.js && npm start
           memory: 512M
     requires:
       - name: time-tracking-db
@@ -57,14 +60,12 @@ modules:
           url: ~{srv-url}
           forwardAuthToken: true
       - name: time-tracking-uaa
-      - name: time-tracking-html5-repo-runtime
 
 resources:
   - name: time-tracking-db
-    type: org.cloudfoundry.managed-service
+    type: org.cloudfoundry.existing-service
     parameters:
-      service: postgresql-db
-      service-plan: trial
+      service-name: PGSQL_INS
 
   - name: time-tracking-uaa
     type: org.cloudfoundry.managed-service
@@ -72,15 +73,11 @@ resources:
       service: xsuaa
       service-plan: application
       path: ./xs-security.json
+      config:
+        xsappname: project-mng-capm-${org}-${space}
 
   - name: time-tracking-destination
     type: org.cloudfoundry.managed-service
     parameters:
       service: destination
       service-plan: lite
-
-  - name: time-tracking-html5-repo-runtime
-    type: org.cloudfoundry.managed-service
-    parameters:
-      service: html5-apps-repo
-      service-plan: app-runtime
