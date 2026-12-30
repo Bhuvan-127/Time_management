@@ -1,13 +1,16 @@
 sap.ui.define([
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator",
     "sap/m/MessageToast",
     "sap/m/MessageBox",
     "sap/ui/core/format/DateFormat",
+    "../config/apiConfig",
     "./TimesheetGrid.helper",
     "./ApprovalsBilling.helper",
     "./AnalyticsReports.helper"
-], (Controller, JSONModel, MessageToast, MessageBox, DateFormat, TimesheetGridHelper, ApprovalsBillingHelper, AnalyticsReportsHelper) => {
+], (Controller, JSONModel, Filter, FilterOperator, MessageToast, MessageBox, DateFormat, apiConfig, TimesheetGridHelper, ApprovalsBillingHelper, AnalyticsReportsHelper) => {
     "use strict";
 
     const BATCH_GROUP = "changesGroup";
@@ -376,6 +379,7 @@ sap.ui.define([
                 homeProjects: [],
 
                 newUserRole: { userId: "", displayName: "", email: "", roleName: "Consultant", resourceId: "", departmentId: "" },
+                masterDataDialog: { entity: "", title: "", isEdit: false, originalKey: "", data: {} },
                 cloneProject: { sourceId: "", sourceName: "", newProjectId: "", newName: "", newStartDate: "", newEndDate: "" },
                 bulkUpload: {
                     uploadType: "resources",
@@ -687,10 +691,63 @@ sap.ui.define([
             return sFallback || "Operation failed";
         },
 
+        _fetchCsrfToken: async function (bForceRefresh) {
+            if (this._csrfToken && !bForceRefresh) return this._csrfToken;
+            try {
+                const res = await fetch(apiConfig.serviceUrl("/"), {
+                    method: "HEAD",
+                    credentials: "same-origin",
+                    headers: { "X-CSRF-Token": "Fetch" }
+                });
+                const token = res.headers.get("X-CSRF-Token") || res.headers.get("x-csrf-token");
+                if (token && token.toLowerCase() !== "required") {
+                    this._csrfToken = token;
+                    return token;
+                }
+            } catch (_ignore) {
+                // Local CAP server without AppRouter CSRF gate does not require CSRF tokens
+            }
+            return null;
+        },
+
         _serviceFetch: async function (sUrl, oOptions) {
             const opts = Object.assign({ credentials: "same-origin" }, oOptions || {});
-            const res = await fetch(sUrl, opts);
+            opts.headers = Object.assign(
+                { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
+                opts.headers || {}
+            );
+            const sMethod = String(opts.method || "GET").toUpperCase();
+            const bNeedsCsrf = apiConfig.isServiceUrl(sUrl) && !["GET", "HEAD", "OPTIONS"].includes(sMethod);
+
+            if (bNeedsCsrf) {
+                const sToken = await this._fetchCsrfToken(false);
+                if (sToken) {
+                    opts.headers["X-CSRF-Token"] = sToken;
+                }
+            }
+
+            let res;
+            try {
+                res = await fetch(sUrl, opts);
+            } catch (networkErr) {
+                throw new Error("Unable to reach CAPM backend service. Check network connectivity or backend status. (" + (networkErr && networkErr.message ? networkErr.message : "Network error") + ")");
+            }
+
+            if (bNeedsCsrf && res.status === 403 && String(res.headers.get("X-CSRF-Token") || res.headers.get("x-csrf-token") || "").toLowerCase() === "required") {
+                const sFresh = await this._fetchCsrfToken(true);
+                if (sFresh) {
+                    opts.headers["X-CSRF-Token"] = sFresh;
+                    res = await fetch(sUrl, opts);
+                }
+            }
+
             const text = await res.text();
+            const contentType = String(res.headers.get("content-type") || "").toLowerCase();
+            if (res.ok && contentType.includes("text/html") && text.includes("/oauth/authorize")) {
+                const authErr = new Error("Session expired or unauthenticated. Please sign in through SAP BTP AppRouter.");
+                authErr.status = 401;
+                throw authErr;
+            }
             let parsed = null;
             if (text) {
                 try {
@@ -701,7 +758,9 @@ sap.ui.define([
             }
             if (!res.ok) {
                 const msg = (parsed && parsed.error && (parsed.error.message || parsed.error)) || text || ("HTTP " + res.status);
-                throw new Error(msg);
+                const err = new Error(msg);
+                err.status = res.status;
+                throw err;
             }
             return parsed;
         },
@@ -811,10 +870,33 @@ sap.ui.define([
 
         _initAuthSession: async function () {
             const oModel = this.getView().getModel();
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                const oSession = await this._serviceFetch("/auth/session");
-                const aPersonas = oSession && Array.isArray(oSession.personas) ? oSession.personas : [];
-                const sAuthMode = (oSession && oSession.authMode) || "mocked";
+                let oSession = null;
+                try {
+                    oSession = await this._serviceFetch(apiConfig.authUrl("/session"));
+                } catch (oSessErr) {
+                    // Deployed AppRouter/backend may require falling back directly to authenticated OData context
+                    if (oSessErr && (oSessErr.status === 401 || oSessErr.status === 404)) {
+                        oSession = { authenticated: false, authMode: "xsuaa", user: null, personas: [] };
+                    } else {
+                        throw oSessErr;
+                    }
+                }
+
+                let aPersonas = oSession && Array.isArray(oSession.personas) ? oSession.personas : [];
+                let sAuthMode = (oSession && oSession.authMode) || "mocked";
+
+                // Workaround for deployed XSUAA backend where /auth/session runs before CAP JWT auth middleware
+                if ((!oSession || !oSession.authenticated || !oSession.user) && sAuthMode !== "mocked") {
+                    try {
+                        const oXsuaaCtx = await this._serviceFetch(apiConfig.serviceUrl("/getCurrentUserContext()"));
+                        if (oXsuaaCtx && oXsuaaCtx.userId) {
+                            oSession = { authenticated: true, authMode: sAuthMode, user: oXsuaaCtx, personas: [] };
+                        }
+                    } catch (_ignoreCtxErr) { }
+                }
 
                 if (oSession && oSession.authenticated && oSession.user) {
                     const oFlags = this._buildAuthFlags(oSession.user, sAuthMode, aPersonas);
@@ -826,13 +908,16 @@ sap.ui.define([
                     if (sAuthMode === "mocked") {
                         this.onOpenAuthDialog();
                     } else {
-                        MessageBox.error("Authentication session required. Please sign in via SAP BTP IAS / AppRouter.");
+                        MessageBox.error("Authentication session required. Please sign in through the SAP BTP AppRouter URL.");
                     }
                 }
             } catch (e) {
-                MessageToast.show("Failed to verify authentication session");
+                oModel.setProperty("/auth", this._buildAuthFlags(null, "xsuaa", []));
+                MessageBox.error(this._extractErrorMessage(e, "Failed to verify authentication session with the CAPM backend."));
                 // eslint-disable-next-line no-console
                 console.error("Session init error", e);
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -869,11 +954,12 @@ sap.ui.define([
             }
 
             try {
-                const oResp = await this._serviceFetch("/auth/login", {
+                const oResp = await this._serviceFetch(apiConfig.authUrl("/login"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ username: sUsername, password: sPassword })
                 });
+                this._csrfToken = null;
                 const aPersonas = oModel.getProperty("/auth/personas") || [];
                 const oAuthFlags = this._buildAuthFlags(oResp.user, oResp.authMode || "mocked", aPersonas);
                 oModel.setProperty("/auth", oAuthFlags);
@@ -898,8 +984,13 @@ sap.ui.define([
             const oModel = this.getView().getModel();
             const aPersonas = oModel.getProperty("/auth/personas") || [];
             const sMode = oModel.getProperty("/auth/authMode") || "mocked";
+            this._csrfToken = null;
+            if (sMode !== "mocked") {
+                window.location.assign(apiConfig.getLogoutUrl());
+                return;
+            }
             try {
-                await this._serviceFetch("/auth/logout", { method: "POST" });
+                await this._serviceFetch(apiConfig.authUrl("/logout"), { method: "POST" });
             } catch (_ignore) { }
 
             oModel.setProperty("/auth", this._buildAuthFlags(null, sMode, aPersonas));
@@ -940,10 +1031,12 @@ sap.ui.define([
                 return aAll;
             };
 
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
                 let oUserCtx = null;
                 try {
-                    oUserCtx = await this._serviceFetch("/browse/getCurrentUserContext()");
+                    oUserCtx = await this._serviceFetch(apiConfig.serviceUrl("/getCurrentUserContext()"));
                 } catch (_ignore) {
                     oUserCtx = null;
                 }
@@ -1448,9 +1541,11 @@ sap.ui.define([
                     this.onLoadApprovalsWorkspace();
                 }
             } catch (e) {
-                MessageToast.show("Failed to load data from service");
+                MessageBox.error(this._extractErrorMessage(e, "Failed to load data from CAPM backend service."));
                 // eslint-disable-next-line no-console
                 console.error("Error loading data from CAP service", e);
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -2229,7 +2324,7 @@ sap.ui.define([
                     rate: Math.round((fAmount / fTotalHrs) * 100) / 100,
                     plannedAmount: fAmount
                 }];
-                const oResp = await this._serviceFetch("/browse/createBudgetRevision", {
+                const oResp = await this._serviceFetch(apiConfig.serviceUrl("/createBudgetRevision"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -2259,7 +2354,7 @@ sap.ui.define([
             const oModel = this.getView().getModel();
             const sProjectId = oModel.getProperty("/editingProjectId");
             try {
-                const oResp = await this._serviceFetch("/browse/approveBudgetRevision", {
+                const oResp = await this._serviceFetch(apiConfig.serviceUrl("/approveBudgetRevision"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -2673,11 +2768,8 @@ sap.ui.define([
                         if (oRoleCtx && oRoleCtx.created) aCreatedPromises.push(oRoleCtx.created());
                     }
 
-                    const oModListBinding = oODataModel.bindList("/ProjectModules");
-                    const aExistingModContexts = (await oModListBinding.requestContexts(0, 500)).filter((c) => {
-                        const obj = c.getObject ? c.getObject() : {};
-                        return obj.project_ID === sProjectId;
-                    });
+                    const oModListBinding = oODataModel.bindList("/ProjectModules", undefined, undefined, [new Filter("project_ID", FilterOperator.EQ, sProjectId)]);
+                    const aExistingModContexts = await oModListBinding.requestContexts(0, 500);
                     for (const oModCtx of aExistingModContexts) {
                         if (oModCtx.delete) oModCtx.delete(BATCH_GROUP);
                     }
@@ -2793,7 +2885,7 @@ sap.ui.define([
                 return;
             }
             try {
-                await this._serviceFetch("/browse/cloneProject", {
+                await this._serviceFetch(apiConfig.serviceUrl("/cloneProject"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -3099,7 +3191,7 @@ sap.ui.define([
             }
 
             try {
-                const oResp = await this._serviceFetch("/browse/bulkUploadMaster", {
+                const oResp = await this._serviceFetch(apiConfig.serviceUrl("/bulkUploadMaster"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -3216,6 +3308,161 @@ sap.ui.define([
                 try { oODataModel.resetChanges(BATCH_GROUP); } catch (_ignore) { }
                 MessageBox.error(this._extractErrorMessage(e, "Failed to revoke user role."));
             }
+        },
+
+        onAddMasterData: function (oEvent) {
+            const sEntity = oEvent.getSource().data("entity") || "Departments";
+            const oDefaults = {
+                Departments: { ID: "", name: "", costCenter: "", internalTransferRate: "0", head_ID: "" },
+                Customers: { ID: "", name: "", contractRef: "", poNumber: "", country: "" },
+                Shifts: { code: "", name: "", startTime: "09:00", endTime: "18:00", standardHoursPerDay: "8", breakMinutes: "60", timeZone: "UTC", overtimeThresholdHours: "8", crossesMidnight: false },
+                RateCards: { ID: "", name: "", rateType: "Customer", currency: "USD", grade: "Senior Consultant", role: "", hourlyRate: "0" }
+            };
+            const oLabels = { Departments: "Department", Customers: "Customer", Shifts: "Shift", RateCards: "Rate Card" };
+            this.getView().getModel().setProperty("/masterDataDialog", {
+                entity: sEntity,
+                title: "Add " + (oLabels[sEntity] || sEntity),
+                isEdit: false,
+                originalKey: "",
+                data: Object.assign({}, oDefaults[sEntity] || {})
+            });
+            this._openDialog("MasterDataDialog");
+        },
+
+        onEditMasterData: function (oEvent) {
+            const sEntity = oEvent.getSource().data("entity") || "Departments";
+            const oRow = oEvent.getSource().getBindingContext().getObject() || {};
+            const sKey = sEntity === "Shifts" ? oRow.code : oRow.ID;
+            const oLabels = { Departments: "Department", Customers: "Customer", Shifts: "Shift", RateCards: "Rate Card" };
+            this.getView().getModel().setProperty("/masterDataDialog", {
+                entity: sEntity,
+                title: "Edit " + (oLabels[sEntity] || sEntity) + " (" + sKey + ")",
+                isEdit: true,
+                originalKey: String(sKey || ""),
+                data: Object.assign({}, oRow)
+            });
+            this._openDialog("MasterDataDialog");
+        },
+
+        onCloseMasterDataDialog: function () {
+            const oDlg = this.byId("MasterDataDialog");
+            if (oDlg) oDlg.close();
+        },
+
+        onSaveMasterData: async function () {
+            const oModel = this.getView().getModel();
+            const oDlgState = oModel.getProperty("/masterDataDialog") || {};
+            const sEntity = oDlgState.entity;
+            const d = oDlgState.data || {};
+            const bEdit = Boolean(oDlgState.isEdit);
+            const sKey = String(bEdit ? oDlgState.originalKey : (sEntity === "Shifts" ? d.code : d.ID) || "").trim();
+
+            if (!sKey || !String(d.name || "").trim()) {
+                MessageToast.show("ID/Code and Name are required.");
+                return;
+            }
+
+            let oPayload;
+            if (sEntity === "Departments") {
+                oPayload = {
+                    ID: sKey,
+                    name: String(d.name || "").trim(),
+                    costCenter: String(d.costCenter || "").trim(),
+                    internalTransferRate: parseFloat(d.internalTransferRate) || 0,
+                    head_ID: d.head_ID || null
+                };
+            } else if (sEntity === "Customers") {
+                oPayload = {
+                    ID: sKey,
+                    name: String(d.name || "").trim(),
+                    contractRef: String(d.contractRef || "").trim(),
+                    poNumber: String(d.poNumber || "").trim(),
+                    country: String(d.country || "").trim()
+                };
+            } else if (sEntity === "Shifts") {
+                oPayload = {
+                    code: sKey,
+                    name: String(d.name || "").trim(),
+                    startTime: String(d.startTime || "09:00").trim(),
+                    endTime: String(d.endTime || "18:00").trim(),
+                    standardHoursPerDay: parseFloat(d.standardHoursPerDay) || 8,
+                    breakMinutes: parseInt(d.breakMinutes, 10) || 60,
+                    timeZone: String(d.timeZone || "UTC").trim(),
+                    overtimeThresholdHours: parseFloat(d.overtimeThresholdHours) || 8,
+                    crossesMidnight: Boolean(d.crossesMidnight)
+                };
+            } else if (sEntity === "RateCards") {
+                oPayload = {
+                    ID: sKey,
+                    name: String(d.name || "").trim(),
+                    rateType: d.rateType || "Customer",
+                    currency: String(d.currency || "USD").trim(),
+                    grade: String(d.grade || "").trim(),
+                    role: String(d.role || "").trim(),
+                    hourlyRate: parseFloat(d.hourlyRate) || 0
+                };
+            } else {
+                return;
+            }
+
+            const oODataModel = this._getODataModel();
+            const oView = this.getView();
+            oView.setBusy(true);
+            try {
+                if (bEdit) {
+                    const oBinding = oODataModel.bindContext("/" + sEntity + "('" + encodeURIComponent(sKey) + "')", null, { $$updateGroupId: BATCH_GROUP });
+                    await oBinding.requestObject();
+                    const oCtx = oBinding.getBoundContext();
+                    const sKeyProp = sEntity === "Shifts" ? "code" : "ID";
+                    Object.keys(oPayload).forEach((k) => {
+                        if (k !== sKeyProp) oCtx.setProperty(k, oPayload[k]);
+                    });
+                    await oODataModel.submitBatch(BATCH_GROUP);
+                } else {
+                    const oCtx = this._createEntry(oODataModel, "/" + sEntity, oPayload);
+                    const aWait = [oODataModel.submitBatch(BATCH_GROUP)];
+                    if (oCtx && oCtx.created) aWait.push(oCtx.created());
+                    await Promise.all(aWait);
+                }
+                this.onCloseMasterDataDialog();
+                MessageToast.show(sEntity + (bEdit ? " record updated" : " record created"));
+                await this._loadBackendData();
+            } catch (e) {
+                try { oODataModel.resetChanges(BATCH_GROUP); } catch (_ignore) { }
+                MessageBox.error(this._extractErrorMessage(e, "Failed to save " + sEntity + " record."));
+            } finally {
+                oView.setBusy(false);
+            }
+        },
+
+        onDeleteMasterData: function (oEvent) {
+            const sEntity = oEvent.getSource().data("entity") || "Departments";
+            const oRow = oEvent.getSource().getBindingContext().getObject() || {};
+            const sKey = String((sEntity === "Shifts" ? oRow.code : oRow.ID) || "").trim();
+            if (!sKey) return;
+
+            MessageBox.confirm(`Delete ${sEntity} record "${oRow.name || sKey}" (${sKey})?`, {
+                title: "Confirm Delete",
+                onClose: async (sAction) => {
+                    if (sAction !== MessageBox.Action.OK) return;
+                    const oODataModel = this._getODataModel();
+                    const oView = this.getView();
+                    oView.setBusy(true);
+                    try {
+                        const oBinding = oODataModel.bindContext("/" + sEntity + "('" + encodeURIComponent(sKey) + "')", null, { $$updateGroupId: BATCH_GROUP });
+                        await oBinding.requestObject();
+                        oBinding.getBoundContext().delete(BATCH_GROUP);
+                        await oODataModel.submitBatch(BATCH_GROUP);
+                        MessageToast.show(sEntity + " record deleted");
+                        await this._loadBackendData();
+                    } catch (e) {
+                        try { oODataModel.resetChanges(BATCH_GROUP); } catch (_ignore) { }
+                        MessageBox.error(this._extractErrorMessage(e, "Failed to delete " + sEntity + " record."));
+                    } finally {
+                        oView.setBusy(false);
+                    }
+                }
+            });
         },
 
         _loadProjectRolesForProject: async function (oODataModel, sProjectId) {
@@ -3648,53 +3895,35 @@ sap.ui.define([
             this._pendingDeleteProjectId = null;
 
             const oODataModel = this._getODataModel();
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
+                const oProjFilter = [new Filter("project_ID", FilterOperator.EQ, sId)];
+
                 // Delete associated Allocations
-                const allocBinding = oODataModel.bindList("/Allocations");
-                const allocContexts = await allocBinding.requestContexts(0, 1000);
-                allocContexts.forEach(c => {
-                    const o = c.getObject ? c.getObject() : {};
-                    if (o.project_ID === sId && c.delete) {
-                        c.delete(BATCH_GROUP);
-                    }
-                });
+                const allocContexts = await oODataModel.bindList("/Allocations", undefined, undefined, oProjFilter).requestContexts(0, 1000);
+                allocContexts.forEach((c) => { if (c.delete) c.delete(BATCH_GROUP); });
 
                 // Delete associated WBSTasks
-                const wbsBinding = oODataModel.bindList("/WBSTasks");
-                const wbsContexts = await wbsBinding.requestContexts(0, 1000);
-                wbsContexts.forEach(c => {
-                    const o = c.getObject ? c.getObject() : {};
-                    if (o.project_ID === sId && c.delete) {
-                        c.delete(BATCH_GROUP);
-                    }
-                });
+                const wbsContexts = await oODataModel.bindList("/WBSTasks", undefined, undefined, oProjFilter).requestContexts(0, 1000);
+                wbsContexts.forEach((c) => { if (c.delete) c.delete(BATCH_GROUP); });
 
                 // Delete associated ProjectRoles
-                const roleBinding = oODataModel.bindList("/ProjectRoles");
-                const roleContexts = await roleBinding.requestContexts(0, 1000);
-                roleContexts.forEach(c => {
-                    const o = c.getObject ? c.getObject() : {};
-                    if (o.project_ID === sId && c.delete) {
-                        c.delete(BATCH_GROUP);
-                    }
-                });
+                const roleContexts = await oODataModel.bindList("/ProjectRoles", undefined, undefined, oProjFilter).requestContexts(0, 1000);
+                roleContexts.forEach((c) => { if (c.delete) c.delete(BATCH_GROUP); });
 
-                const oListBinding = oODataModel.bindList("/Projects");
-                const aContexts = await oListBinding.requestContexts(0, 500);
-                const oCtx = aContexts.find(function (c) {
-                    const o = c.getObject ? c.getObject() : {};
-                    return (o.ID || o.id) === sId;
-                });
-                if (!oCtx) {
+                // Delete associated ProjectModules
+                const modContexts = await oODataModel.bindList("/ProjectModules", undefined, undefined, oProjFilter).requestContexts(0, 1000);
+                modContexts.forEach((c) => { if (c.delete) c.delete(BATCH_GROUP); });
+
+                const oBinding = oODataModel.bindContext("/Projects('" + encodeURIComponent(sId) + "')", null, { $$updateGroupId: BATCH_GROUP });
+                await oBinding.requestObject();
+                const oCtx = oBinding.getBoundContext();
+                if (!oCtx || !oCtx.delete) {
                     MessageToast.show("Project not found in service");
                     return;
                 }
-                if (oCtx.delete) {
-                    oCtx.delete(BATCH_GROUP);
-                } else {
-                    MessageToast.show("Delete not supported");
-                    return;
-                }
+                oCtx.delete(BATCH_GROUP);
                 await oODataModel.submitBatch(BATCH_GROUP);
 
                 // Clear UI state if the deleted project was active in WBS or Timeline
@@ -3711,14 +3940,17 @@ sap.ui.define([
                 const aProjects = oModel.getProperty("/projects") || [];
                 const updatedProjects = aProjects.filter(p => p.id !== sId);
                 oModel.setProperty("/projects", updatedProjects);
-                this._calculateAnalytics(); // Refresh the enrichedProjects list for the table
+                this._calculateAnalytics();
 
                 MessageToast.show("Project Deleted");
                 await this._loadBackendData();
             } catch (e) {
-                MessageToast.show("Failed to delete project");
+                try { oODataModel.resetChanges(BATCH_GROUP); } catch (_ignore) { }
+                MessageBox.error(this._extractErrorMessage(e, "Failed to delete project"));
                 // eslint-disable-next-line no-console
                 console.error(e);
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -3868,6 +4100,10 @@ sap.ui.define([
             const oODataModel = this._getODataModel();
             const sManualEmplId = String(newRes.emplId || "").trim();
             const sResId = editId ? String(editId).trim() : (sManualEmplId ? sManualEmplId.slice(0, 10) : String(newRes.id || "").trim());
+            if (!sResId) {
+                MessageToast.show("Please enter an Employee ID (EMPLID).");
+                return;
+            }
             const sFinalEmplId = sManualEmplId || sResId;
             const sPathResource = "/Resources('" + encodeURIComponent(sResId) + "')";
             const aCreatedPromises = [];
@@ -4020,33 +4256,27 @@ sap.ui.define([
             this._pendingDeleteResourceId = null;
 
             const oODataModel = this._getODataModel();
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                const oListBinding = oODataModel.bindList("/Resources");
-                const aContexts = await oListBinding.requestContexts(0, 500);
-                const oCtx = aContexts.find(function (c) {
-                    const o = c.getObject ? c.getObject() : {};
-                    return (o.ID || o.id) === sId;
-                });
-
-                if (!oCtx) {
+                const oBinding = oODataModel.bindContext("/Resources('" + encodeURIComponent(sId) + "')", null, { $$updateGroupId: BATCH_GROUP });
+                await oBinding.requestObject();
+                const oCtx = oBinding.getBoundContext();
+                if (!oCtx || !oCtx.delete) {
                     MessageToast.show("Resource not found in service");
                     return;
                 }
-
-                if (oCtx.delete) {
-                    oCtx.delete(BATCH_GROUP);
-                } else {
-                    MessageToast.show("Delete not supported");
-                    return;
-                }
-
+                oCtx.delete(BATCH_GROUP);
                 await oODataModel.submitBatch(BATCH_GROUP);
                 MessageToast.show("Resource Deleted");
                 await this._loadBackendData();
             } catch (e) {
-                MessageToast.show("Failed to delete resource");
+                try { oODataModel.resetChanges(BATCH_GROUP); } catch (_ignore) { }
+                MessageBox.error(this._extractErrorMessage(e, "Failed to delete resource"));
                 // eslint-disable-next-line no-console
                 console.error(e);
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -4293,12 +4523,8 @@ sap.ui.define([
 
                 const sProjectId = String(projectId).trim();
 
-                const oAllocListBinding = oODataModel.bindList("/Allocations");
-                const aAllocContexts = await oAllocListBinding.requestContexts(0, 500);
-                const aExistingForProject = aAllocContexts.filter(function (c) {
-                    const o = c.getObject ? c.getObject() : {};
-                    return (o.project_ID || o.projectId) === sProjectId;
-                });
+                const oAllocListBinding = oODataModel.bindList("/Allocations", undefined, undefined, [new Filter("project_ID", FilterOperator.EQ, sProjectId)]);
+                const aExistingForProject = await oAllocListBinding.requestContexts(0, 1000);
 
                 for (const oCtx of aExistingForProject) {
                     if (oCtx.delete) {
@@ -5592,7 +5818,7 @@ sap.ui.define([
                         patchBody.resolvedDate = nextResolvedDate;
                     }
                     if (!hasCustomODataMock && typeof this._serviceFetch === "function") {
-                        await this._serviceFetch("/browse/Tickets(" + encodeURIComponent(ticket.id) + ")", {
+                        await this._serviceFetch(apiConfig.serviceUrl("/Tickets(" + encodeURIComponent(ticket.id) + ")"), {
                             method: "PATCH",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify(patchBody)
@@ -5697,7 +5923,7 @@ sap.ui.define([
             }
             const todayIso = new Date().toISOString().slice(0, 10);
             try {
-                const resRaw = await this._serviceFetch("/browse/submitTimesheet", {
+                const resRaw = await this._serviceFetch(apiConfig.serviceUrl("/submitTimesheet"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -5706,7 +5932,7 @@ sap.ui.define([
                     })
                 });
                 const parsed = typeof resRaw === "string" ? JSON.parse(resRaw) : (resRaw && resRaw.value ? JSON.parse(resRaw.value) : resRaw);
-                MessageToast.show(`Submitted ${(parsed && parsed.submittedLines) || 0} entry line(s) for PM approval.`);
+                MessageToast.show(`Submitted ${(parsed && parsed.submittedLines) || 0} entry line(s) for Module Lead / PM approval.`);
                 await this._loadBackendData();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Could not submit week for approval."));
@@ -5881,7 +6107,7 @@ sap.ui.define([
             if (task.id) {
                 try {
                     if (!hasCustomODataMock && typeof this._serviceFetch === "function") {
-                        await this._serviceFetch("/browse/WBSTasks(" + encodeURIComponent(task.id) + ")", {
+                        await this._serviceFetch(apiConfig.serviceUrl("/WBSTasks(" + encodeURIComponent(task.id) + ")"), {
                             method: "PATCH",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({
@@ -5904,6 +6130,7 @@ sap.ui.define([
                     }
                 } catch (e) {
                     console.error("Error updating task status", e);
+                    MessageToast.show(this._extractErrorMessage(e, "Failed to update task status"));
                 }
             }
             this._computeEmployeeTasks();
@@ -6083,7 +6310,7 @@ sap.ui.define([
                 }
 
                 if (!hasCustomCreateMock && typeof this._serviceFetch === "function") {
-                    await this._serviceFetch("/browse/WorkLogs", {
+                    await this._serviceFetch(apiConfig.serviceUrl("/WorkLogs"), {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(payload)
@@ -6315,7 +6542,7 @@ sap.ui.define([
                     oManualPayload.ticketCategory = matchedTk.category;
                 }
                 if (!hasCustomCreateMock && typeof this._serviceFetch === "function") {
-                    await this._serviceFetch("/browse/WorkLogs", {
+                    await this._serviceFetch(apiConfig.serviceUrl("/WorkLogs"), {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(oManualPayload)
@@ -6531,15 +6758,13 @@ sap.ui.define([
                 title: "Delete Work Log",
                 onClose: async (sAction) => {
                     if (sAction === MessageBox.Action.OK) {
+                        const oODataModel = this._getODataModel();
+                        const oView = this.getView();
+                        oView.setBusy(true);
                         try {
-                            const oODataModel = this._getODataModel();
-                            const oListBinding = oODataModel.bindList("/WorkLogs");
-                            const aContexts = await oListBinding.requestContexts(0, 5000);
-                            const oCtx = aContexts.find(c => {
-                                const obj = c.getObject();
-                                return obj && (obj.ID === oItem.id || obj.id === oItem.id);
-                            });
-
+                            const oBinding = oODataModel.bindContext("/WorkLogs(" + oItem.id + ")", null, { $$updateGroupId: BATCH_GROUP });
+                            await oBinding.requestObject();
+                            const oCtx = oBinding.getBoundContext();
                             if (oCtx && oCtx.delete) {
                                 oCtx.delete(BATCH_GROUP);
                                 await oODataModel.submitBatch(BATCH_GROUP);
@@ -6547,8 +6772,11 @@ sap.ui.define([
                                 await this._loadBackendData();
                             }
                         } catch (e) {
+                            try { if (oODataModel && oODataModel.resetChanges) oODataModel.resetChanges(BATCH_GROUP); } catch (_ignore) { }
                             console.error("Error deleting log", e);
-                            MessageToast.show("Failed to delete log entry");
+                            MessageBox.error(this._extractErrorMessage(e, "Failed to delete log entry"));
+                        } finally {
+                            oView.setBusy(false);
                         }
                     }
                 }
@@ -6562,8 +6790,10 @@ sap.ui.define([
                 emphasizedAction: MessageBox.Action.CANCEL,
                 onClose: async (sAction) => {
                     if (sAction === MessageBox.Action.DELETE) {
+                        const oODataModel = this._getODataModel();
+                        const oView = this.getView();
+                        oView.setBusy(true);
                         try {
-                            const oODataModel = this._getODataModel();
                             const oListBinding = oODataModel.bindList("/WorkLogs");
                             const aContexts = await oListBinding.requestContexts(0, 5000);
 
@@ -6583,8 +6813,11 @@ sap.ui.define([
                                 MessageToast.show("No entries to delete");
                             }
                         } catch (e) {
+                            try { if (oODataModel && oODataModel.resetChanges) oODataModel.resetChanges(BATCH_GROUP); } catch (_ignore) { }
                             console.error("Error deleting all logs", e);
-                            MessageToast.show("Failed to wipe database entries");
+                            MessageBox.error(this._extractErrorMessage(e, "Failed to wipe database entries"));
+                        } finally {
+                            oView.setBusy(false);
                         }
                     }
                 }

@@ -1,7 +1,8 @@
 sap.ui.define([
     "sap/m/MessageToast",
-    "sap/m/MessageBox"
-], function (MessageToast, MessageBox) {
+    "sap/m/MessageBox",
+    "../config/apiConfig"
+], function (MessageToast, MessageBox, apiConfig) {
     "use strict";
 
     function getMondayIso(d) {
@@ -23,9 +24,11 @@ sap.ui.define([
 
             if (!sEmpId) return;
 
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
                 const sRaw = await this._serviceFetch(
-                    `/browse/getWeeklyGrid(employeeId='${encodeURIComponent(sEmpId)}',weekStartDate=${sWeekStart})`
+                    apiConfig.serviceUrl(`/getWeeklyGrid(employeeId='${encodeURIComponent(sEmpId)}',weekStartDate=${sWeekStart})`)
                 );
                 const oGrid = typeof sRaw === "string" ? JSON.parse(sRaw) : (sRaw && sRaw.value ? JSON.parse(sRaw.value) : sRaw);
                 if (!oGrid) return;
@@ -36,6 +39,8 @@ sap.ui.define([
                 this._recalcWeeklyGridTotals();
             } catch (e) {
                 MessageToast.show(this._extractErrorMessage(e, "Failed to load weekly timesheet grid"));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -165,8 +170,10 @@ sap.ui.define([
             const oModel = this.getView().getModel();
             const oGrid = oModel.getProperty("/weeklyGrid") || {};
             this._recalcWeeklyGridTotals();
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                const sRaw = await this._serviceFetch("/browse/saveWeeklyGrid", {
+                const sRaw = await this._serviceFetch(apiConfig.serviceUrl("/saveWeeklyGrid"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -180,16 +187,22 @@ sap.ui.define([
                 this._recalcWeeklyGridTotals();
                 await this._loadBackendData();
                 MessageToast.show("Weekly timesheet draft saved");
+                return true;
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Validation error saving weekly timesheet."));
+                return false;
+            } finally {
+                oView.setBusy(false);
             }
         },
 
         onWeeklyGridCopyPreviousWeek: async function () {
             const oModel = this.getView().getModel();
             const oGrid = oModel.getProperty("/weeklyGrid") || {};
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                const sRaw = await this._serviceFetch("/browse/copyPreviousWeek", {
+                const sRaw = await this._serviceFetch(apiConfig.serviceUrl("/copyPreviousWeek"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -204,14 +217,18 @@ sap.ui.define([
                 MessageToast.show("Copied previous week rows");
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to copy previous week."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
         onWeeklyGridValidate: async function () {
             const oModel = this.getView().getModel();
             const oGrid = oModel.getProperty("/weeklyGrid") || {};
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                const sRaw = await this._serviceFetch("/browse/validateTimesheet", {
+                const sRaw = await this._serviceFetch(apiConfig.serviceUrl("/validateTimesheet"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -233,15 +250,20 @@ sap.ui.define([
                 }
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to validate timesheet."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
         onWeeklyGridSubmit: async function () {
-            await this.onWeeklyGridSaveDraft();
+            const bSaved = await this.onWeeklyGridSaveDraft();
+            if (!bSaved) return;
             const oModel = this.getView().getModel();
             const oGrid = oModel.getProperty("/weeklyGrid") || {};
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                const sRaw = await this._serviceFetch("/browse/submitTimesheet", {
+                const sRaw = await this._serviceFetch(apiConfig.serviceUrl("/submitTimesheet"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -256,6 +278,8 @@ sap.ui.define([
                 if (this.onLoadApprovalsWorkspace) await this.onLoadApprovalsWorkspace();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to submit timesheet."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -266,8 +290,10 @@ sap.ui.define([
                 MessageToast.show("No submitted timesheet found to recall.");
                 return;
             }
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                await this._serviceFetch("/browse/recallTimesheet", {
+                await this._serviceFetch(apiConfig.serviceUrl("/recallTimesheet"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ timesheetId: sTsId })
@@ -276,6 +302,8 @@ sap.ui.define([
                 await this.onLoadWeeklyGrid();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Cannot recall timesheet."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -337,8 +365,10 @@ sap.ui.define([
                 MessageToast.show("Please enter a reason for requesting an unlock.");
                 return;
             }
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                await this._serviceFetch("/browse/requestUnlock", {
+                await this._serviceFetch(apiConfig.serviceUrl("/requestUnlock"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(oForm)
@@ -348,6 +378,8 @@ sap.ui.define([
                 MessageToast.show("Unlock request sent to Project Manager.");
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to submit unlock request."));
+            } finally {
+                oView.setBusy(false);
             }
         }
     };

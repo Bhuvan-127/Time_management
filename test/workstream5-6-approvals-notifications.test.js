@@ -546,7 +546,7 @@ describe('Workstreams 5 & 6 — Approvals, Delegations, Billing Batches, Period 
 
         // Mark notification read
         const markRead = await reqAs(app, 'project_manager', 'POST', '/browse/markNotificationRead', {
-            body: { notificationId: 'NL000000-0000-4000-8000-000000000001' }
+            body: { notificationId: 'E1000000-0000-4000-8000-000000000001' }
         });
         assert.equal(markRead.status, 200);
         assert.equal(markRead.json.isRead, true);

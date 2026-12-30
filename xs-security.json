@@ -14,11 +14,11 @@
     },
     {
       "name": "$XSAPPNAME.ProjectManager",
-      "description": "Project Manager: first-level approver for Consultant work, maintain own project master, modules, budgets & allocations"
+      "description": "Project Manager: Level 2 commercial approver after Module Lead, maintain own project master, modules, budgets, allocations & billing release"
     },
     {
       "name": "$XSAPPNAME.ModuleManager",
-      "description": "Module Manager: second-level approver after PM, track module budgets vs actuals, assign/reassign module tickets"
+      "description": "Module Manager: Level 1 technical approver for Consultant work, track module budgets vs actuals, assign/reassign module tickets"
     },
     {
       "name": "$XSAPPNAME.PMOFinance",

@@ -1,8 +1,11 @@
 sap.ui.define([
     "sap/m/MessageToast",
-    "sap/m/MessageBox"
-], function (MessageToast, MessageBox) {
+    "sap/m/MessageBox",
+    "../config/apiConfig"
+], function (MessageToast, MessageBox, apiConfig) {
     "use strict";
+
+    const BATCH_GROUP = "changesGroup";
 
     function parseODataJsonResult(raw) {
         if (!raw) return null;
@@ -21,16 +24,26 @@ sap.ui.define([
             const oODataModel = this._getODataModel();
             const loadOData = async (sPath) => {
                 try {
-                    const aCtx = await oODataModel.bindList(sPath).requestContexts(0, 200);
-                    return aCtx.map((c) => c.getObject());
+                    const oList = oODataModel.bindList(sPath);
+                    const iPage = 500;
+                    const aAll = [];
+                    let iSkip = 0;
+                    while (true) {
+                        const aCtx = await oList.requestContexts(iSkip, iPage);
+                        const aBatch = aCtx.map((c) => c.getObject());
+                        aAll.push(...aBatch);
+                        if (aBatch.length < iPage) break;
+                        iSkip += iPage;
+                    }
+                    return aAll;
                 } catch (_e) {
                     return [];
                 }
             };
 
             try {
-                const sInboxUrl = `/browse/getApproverInbox(projectId='${encodeURIComponent(oFilters.projectId || "__ALL__")}',moduleCode='__ALL__',category='${encodeURIComponent(oFilters.category || "__ALL__")}',employeeId='__ALL__',status='${encodeURIComponent(oFilters.status || "Pending")}')`;
-                const sRep3Url = `/browse/getOperationalReport(reportType='REPORT_3',startDate=2026-01-01,endDate=2026-12-31,projectId='__ALL__',departmentId='__ALL__',moduleCode='__ALL__',employeeId='__ALL__',ticketCategory='__ALL__',budgetVersionId='',includePending=false)`;
+                const sInboxUrl = apiConfig.serviceUrl(`/getApproverInbox(projectId='${encodeURIComponent(oFilters.projectId || "__ALL__")}',moduleCode='__ALL__',category='${encodeURIComponent(oFilters.category || "__ALL__")}',employeeId='__ALL__',status='${encodeURIComponent(oFilters.status || "Pending")}')`);
+                const sRep3Url = apiConfig.serviceUrl("/getOperationalReport(reportType='REPORT_3',startDate=2026-01-01,endDate=2026-12-31,projectId='__ALL__',departmentId='__ALL__',moduleCode='__ALL__',employeeId='__ALL__',ticketCategory='__ALL__',budgetVersionId='',includePending=false)");
 
                 const [inboxRaw, rep3Raw, aDelegations, aUnlocks, aLocks] = await Promise.all([
                     (oAuth.canAllocate || oAuth.isModuleManager || oAuth.isPM || oAuth.isHead)
@@ -126,8 +139,10 @@ sap.ui.define([
         },
 
         _executeApprovalReview: async function (aTaskIds, sDecision, sReason, fOverrideHours, bOverrideBillable, bAckOvertime) {
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                await this._serviceFetch("/browse/reviewApprovalTasks", {
+                await this._serviceFetch(apiConfig.serviceUrl("/reviewApprovalTasks"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -144,6 +159,8 @@ sap.ui.define([
                 await this._loadBackendData();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to update approval task."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -158,8 +175,10 @@ sap.ui.define([
         },
 
         _decideUnlockRequest: async function (sId, bApprove, sComment) {
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                await this._serviceFetch("/browse/approveUnlock", {
+                await this._serviceFetch(apiConfig.serviceUrl("/approveUnlock"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ unlockRequestId: sId, approve: bApprove, comment: sComment })
@@ -168,6 +187,8 @@ sap.ui.define([
                 await this.onLoadApprovalsWorkspace();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to decide unlock request."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -180,6 +201,8 @@ sap.ui.define([
                 return;
             }
             const oODataModel = this._getODataModel();
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
                 const oCtx = this._createEntry(oODataModel, "/ApproverDelegations", {
                     delegator_ID: sDelegator,
@@ -189,13 +212,17 @@ sap.ui.define([
                     active: true,
                     reason: oDel.reason || "Out of office delegation"
                 });
-                const aWait = [oODataModel.submitBatch("$auto")];
+                const aWait = [oODataModel.submitBatch(BATCH_GROUP)];
                 if (oCtx && oCtx.created) aWait.push(oCtx.created());
                 await Promise.all(aWait);
+                oModel.setProperty("/approvals/delegation", { delegatorId: "", delegateId: "", startDate: "", endDate: "", reason: "" });
                 MessageToast.show("Approver delegation saved.");
                 await this.onLoadApprovalsWorkspace();
             } catch (e) {
+                try { if (oODataModel && oODataModel.resetChanges) oODataModel.resetChanges(BATCH_GROUP); } catch (_ignore) { }
                 MessageBox.error(this._extractErrorMessage(e, "Failed to save delegation."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -206,14 +233,22 @@ sap.ui.define([
                 MessageToast.show("Select a project to release billable hours.");
                 return;
             }
+            const sStart = oRel.periodStart || "2026-01-01";
+            const sEnd = oRel.periodEnd || "2026-12-31";
+            if (sStart > sEnd) {
+                MessageToast.show("Period Start Date cannot be after Period End Date.");
+                return;
+            }
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                const oBatch = await this._serviceFetch("/browse/releaseBillingBatch", {
+                const oBatch = await this._serviceFetch(apiConfig.serviceUrl("/releaseBillingBatch"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         projectId: oRel.projectId,
-                        periodStart: oRel.periodStart || "2026-01-01",
-                        periodEnd: oRel.periodEnd || "2026-12-31",
+                        periodStart: sStart,
+                        periodEnd: sEnd,
                         overrideReason: oRel.overrideReason || ""
                     })
                 });
@@ -222,31 +257,41 @@ sap.ui.define([
                 await this._loadBackendData();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Could not release billing batch."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
         onReverseBillingBatch: async function (oEvent) {
             const oBatch = oEvent.getSource().getBindingContext().getObject();
             if (!oBatch || !oBatch.ID) return;
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                await this._serviceFetch("/browse/reverseBillingBatch", {
+                await this._serviceFetch(apiConfig.serviceUrl("/reverseBillingBatch"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ batchId: oBatch.ID, reason: "PM reversed release before PMO invoicing" })
                 });
                 MessageToast.show(`Batch ${oBatch.batchNumber} reversed.`);
                 await this.onLoadApprovalsWorkspace();
+                await this._loadBackendData();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to reverse batch."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
         onMarkBatchInvoiced: async function (oEvent) {
             const oBatch = oEvent.getSource().getBindingContext().getObject();
             if (!oBatch || !oBatch.ID) return;
-            const sInvNo = "INV-" + oBatch.batchNumber.replace("BATCH-", "");
+            const sBatchNo = String(oBatch.batchNumber || oBatch.ID);
+            const sInvNo = "INV-" + sBatchNo.replace("BATCH-", "");
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                await this._serviceFetch("/browse/markBatchInvoiced", {
+                await this._serviceFetch(apiConfig.serviceUrl("/markBatchInvoiced"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -255,26 +300,34 @@ sap.ui.define([
                         invoiceDate: new Date().toISOString().slice(0, 10)
                     })
                 });
-                MessageToast.show(`Batch ${oBatch.batchNumber} marked Invoiced (${sInvNo}).`);
+                MessageToast.show(`Batch ${sBatchNo} marked Invoiced (${sInvNo}).`);
                 await this.onLoadApprovalsWorkspace();
+                await this._loadBackendData();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to mark batch invoiced."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
         onReturnBillingBatch: async function (oEvent) {
             const oBatch = oEvent.getSource().getBindingContext().getObject();
             if (!oBatch || !oBatch.ID) return;
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                await this._serviceFetch("/browse/returnBillingBatch", {
+                await this._serviceFetch(apiConfig.serviceUrl("/returnBillingBatch"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ batchId: oBatch.ID, reason: "Returned by PMO for rate/PO verification" })
                 });
                 MessageToast.show(`Batch ${oBatch.batchNumber} returned to PM.`);
                 await this.onLoadApprovalsWorkspace();
+                await this._loadBackendData();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to return batch."));
+            } finally {
+                oView.setBusy(false);
             }
         },
 
@@ -285,8 +338,10 @@ sap.ui.define([
                 MessageToast.show("Enter YYYY-MM period month and target lock status.");
                 return;
             }
+            const oView = this.getView();
+            oView.setBusy(true);
             try {
-                await this._serviceFetch("/browse/setPeriodLock", {
+                await this._serviceFetch(apiConfig.serviceUrl("/setPeriodLock"), {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -300,6 +355,8 @@ sap.ui.define([
                 await this.onLoadApprovalsWorkspace();
             } catch (e) {
                 MessageBox.error(this._extractErrorMessage(e, "Failed to update period lock."));
+            } finally {
+                oView.setBusy(false);
             }
         }
     };

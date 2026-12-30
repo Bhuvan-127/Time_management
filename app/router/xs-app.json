@@ -1,6 +1,10 @@
 {
   "welcomeFile": "/project-management-ui/webapp/index.html",
   "authenticationMethod": "route",
+  "logout": {
+    "logoutEndpoint": "/do/logout",
+    "logoutPage": "/"
+  },
   "routes": [
     {
       "source": "^/browse/\\$metadata$",

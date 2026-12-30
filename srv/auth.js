@@ -14,12 +14,17 @@ const CANONICAL_ROLES = [
  */
 async function resolveUserContext(req, { UserRoles, Resources }) {
     const rawUser = req && req.user;
-    if (!rawUser || rawUser.id === 'anonymous' || rawUser.is('anonymous')) {
+    const isPrivileged = Boolean(rawUser && (rawUser._is_privileged || rawUser.id === 'privileged'));
+    if (!rawUser || rawUser.id === 'anonymous' || (!isPrivileged && typeof rawUser.is === 'function' && rawUser.is('anonymous'))) {
         return null;
     }
 
-    const userId = String(rawUser.id || '').trim();
+    let userId = String(rawUser.id || '').trim();
     const roleSet = new Set();
+    const cdsAuthKind = process.env.CDS_REQUIRES_AUTH_KIND || (global.cds && global.cds.env && global.cds.env.requires && global.cds.env.requires.auth && global.cds.env.requires.auth.kind);
+    if (userId === 'privileged' && cdsAuthKind === 'dummy') {
+        userId = 'dept_manager';
+    }
 
     for (const role of CANONICAL_ROLES) {
         if (typeof rawUser.is === 'function' && rawUser.is(role)) {
@@ -31,8 +36,11 @@ async function resolveUserContext(req, { UserRoles, Resources }) {
 
     let resourceId = (rawUser.attr && rawUser.attr.resourceId) || null;
     let departmentId = (rawUser.attr && rawUser.attr.departmentId) || null;
-    let displayName = (rawUser.attr && rawUser.attr.displayName) || userId;
-    let email = (rawUser.attr && rawUser.attr.email) || '';
+    const givenFullName = rawUser.attr && (rawUser.attr.givenName || rawUser.attr.familyName)
+        ? [rawUser.attr.givenName, rawUser.attr.familyName].filter(Boolean).join(' ')
+        : '';
+    let displayName = (rawUser.attr && rawUser.attr.displayName) || givenFullName || userId;
+    let email = (rawUser.attr && rawUser.attr.email) || (userId.includes('@') ? userId : '');
 
     if (UserRoles) {
         const dbAssignments = await SELECT.from(UserRoles).where({
@@ -50,12 +58,28 @@ async function resolveUserContext(req, { UserRoles, Resources }) {
         }
     }
 
+    if (!resourceId && Resources) {
+        const emailLower = String(email || '').trim().toLowerCase();
+        const userLower = String(userId || '').trim().toLowerCase();
+        const allRes = await SELECT.from(Resources).columns('ID', 'emplId', 'name', 'email', 'homeDepartment_ID');
+        const matched = allRes.find((r) =>
+            (emailLower && String(r.email || '').trim().toLowerCase() === emailLower) ||
+            (userLower && (String(r.ID || '').trim().toLowerCase() === userLower || String(r.emplId || '').trim().toLowerCase() === userLower || String(r.email || '').trim().toLowerCase() === userLower))
+        );
+        if (matched) {
+            resourceId = matched.ID;
+            if (displayName === userId && matched.name) displayName = matched.name;
+            if (!departmentId && matched.homeDepartment_ID) departmentId = matched.homeDepartment_ID;
+            if (!email && matched.email) email = matched.email;
+        }
+    }
+
     if (resourceId && Resources) {
         const resRow = await SELECT.one.from(Resources)
             .columns('name', 'homeDepartment_ID', 'email')
             .where({ ID: resourceId });
         if (resRow) {
-            if (displayName === userId && resRow.name) displayName = resRow.name;
+            if ((displayName === userId || displayName === givenFullName) && resRow.name) displayName = resRow.name;
             if (!departmentId && resRow.homeDepartment_ID) departmentId = resRow.homeDepartment_ID;
             if (!email && resRow.email) email = resRow.email;
         }

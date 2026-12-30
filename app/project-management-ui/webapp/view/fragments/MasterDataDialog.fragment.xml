@@ -1,0 +1,152 @@
+<core:FragmentDefinition
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core">
+
+    <Dialog id="MasterDataDialog" title="{/masterDataDialog/title}" contentWidth="34rem">
+        <content>
+            <VBox class="dialogBody">
+                <!-- Departments -->
+                <VBox visible="{= ${/masterDataDialog/entity} === 'Departments' }">
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Department ID" required="true" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/ID}" enabled="{= !${/masterDataDialog/isEdit} }" placeholder="e.g. DEPT_SAP" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Department Name" required="true" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/name}" placeholder="e.g. SAP Practice Delivery" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Cost Center" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/costCenter}" placeholder="e.g. CC-4100" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Internal Transfer Rate (per hr)" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/internalTransferRate}" type="Number" placeholder="0.00" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Department Head" class="customLabel" />
+                        <Select selectedKey="{/masterDataDialog/data/head_ID}" items="{path: '/resources', templateShareable: true}" forceSelection="false" width="100%" class="forceWhiteSelect">
+                            <core:Item key="{id}" text="{name} ({emplId})" />
+                        </Select>
+                    </VBox>
+                </VBox>
+
+                <!-- Customers -->
+                <VBox visible="{= ${/masterDataDialog/entity} === 'Customers' }">
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Customer ID" required="true" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/ID}" enabled="{= !${/masterDataDialog/isEdit} }" placeholder="e.g. CUST_ACME" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Customer Name" required="true" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/name}" placeholder="e.g. Acme Corp" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Contract Reference" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/contractRef}" placeholder="e.g. MSA-2026-01" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="PO Number" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/poNumber}" placeholder="e.g. PO-900123" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Country" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/country}" placeholder="e.g. USA" width="100%" class="customInput" />
+                    </VBox>
+                </VBox>
+
+                <!-- Shifts -->
+                <VBox visible="{= ${/masterDataDialog/entity} === 'Shifts' }">
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Shift Code" required="true" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/code}" enabled="{= !${/masterDataDialog/isEdit} }" placeholder="e.g. 8/5" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Shift Name" required="true" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/name}" placeholder="e.g. Standard Business Shift" width="100%" class="customInput" />
+                    </VBox>
+                    <HBox class="dialogTwoColRow">
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <Label text="Start Time (HH:mm)" class="customLabel" />
+                            <Input value="{/masterDataDialog/data/startTime}" placeholder="09:00" width="100%" class="customInput" />
+                        </VBox>
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <Label text="End Time (HH:mm)" class="customLabel" />
+                            <Input value="{/masterDataDialog/data/endTime}" placeholder="18:00" width="100%" class="customInput" />
+                        </VBox>
+                    </HBox>
+                    <HBox class="dialogTwoColRow">
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <Label text="Standard Hours / Day" class="customLabel" />
+                            <Input value="{/masterDataDialog/data/standardHoursPerDay}" type="Number" placeholder="8" width="100%" class="customInput" />
+                        </VBox>
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <Label text="Break Minutes" class="customLabel" />
+                            <Input value="{/masterDataDialog/data/breakMinutes}" type="Number" placeholder="60" width="100%" class="customInput" />
+                        </VBox>
+                    </HBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Time Zone" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/timeZone}" placeholder="UTC" width="100%" class="customInput" />
+                    </VBox>
+                    <HBox class="dialogTwoColRow">
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <Label text="Overtime Threshold (hrs)" class="customLabel" />
+                            <Input value="{/masterDataDialog/data/overtimeThresholdHours}" type="Number" placeholder="8" width="100%" class="customInput" />
+                        </VBox>
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <CheckBox text="Crosses Midnight" selected="{/masterDataDialog/data/crossesMidnight}" class="sapUiSmallMarginTop" />
+                        </VBox>
+                    </HBox>
+                </VBox>
+
+                <!-- RateCards -->
+                <VBox visible="{= ${/masterDataDialog/entity} === 'RateCards' }">
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Rate Card ID" required="true" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/ID}" enabled="{= !${/masterDataDialog/isEdit} }" placeholder="e.g. RC_STD_SR" width="100%" class="customInput" />
+                    </VBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Rate Card Name" required="true" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/name}" placeholder="e.g. Standard Senior Consultant" width="100%" class="customInput" />
+                    </VBox>
+                    <HBox class="dialogTwoColRow">
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <Label text="Rate Type" class="customLabel" />
+                            <Select selectedKey="{/masterDataDialog/data/rateType}" width="100%" class="forceWhiteSelect">
+                                <core:Item key="Customer" text="Customer" />
+                                <core:Item key="Internal" text="Internal" />
+                                <core:Item key="Blended" text="Blended" />
+                            </Select>
+                        </VBox>
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <Label text="Currency" class="customLabel" />
+                            <Input value="{/masterDataDialog/data/currency}" placeholder="USD" width="100%" class="customInput" />
+                        </VBox>
+                    </HBox>
+                    <HBox class="dialogTwoColRow">
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <Label text="Grade" class="customLabel" />
+                            <Input value="{/masterDataDialog/data/grade}" placeholder="Senior Consultant" width="100%" class="customInput" />
+                        </VBox>
+                        <VBox class="dialogFieldGroup" width="100%">
+                            <Label text="Role / Module" class="customLabel" />
+                            <Input value="{/masterDataDialog/data/role}" placeholder="SD" width="100%" class="customInput" />
+                        </VBox>
+                    </HBox>
+                    <VBox class="dialogFieldGroup">
+                        <Label text="Hourly Rate" required="true" class="customLabel" />
+                        <Input value="{/masterDataDialog/data/hourlyRate}" type="Number" placeholder="100.00" width="100%" class="customInput" />
+                    </VBox>
+                </VBox>
+            </VBox>
+        </content>
+        <beginButton>
+            <Button text="Save" press="onSaveMasterData" class="customPrimaryBtn" />
+        </beginButton>
+        <endButton>
+            <Button text="Cancel" press="onCloseMasterDataDialog" class="customOutlineBtn" />
+        </endButton>
+    </Dialog>
+
+</core:FragmentDefinition>

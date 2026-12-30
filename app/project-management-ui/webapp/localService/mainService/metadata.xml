@@ -67,9 +67,9 @@
           <NavigationPropertyBinding Path="project" Target="Projects"/>
         </EntitySet>
         <EntitySet Name="Resources" EntityType="ProjectManagerService.Resources">
+          <NavigationPropertyBinding Path="manager" Target="Resources"/>
           <NavigationPropertyBinding Path="homeDepartment" Target="Departments"/>
           <NavigationPropertyBinding Path="homeProject" Target="Projects"/>
-          <NavigationPropertyBinding Path="manager" Target="Resources"/>
           <NavigationPropertyBinding Path="defaultShift" Target="Shifts"/>
           <NavigationPropertyBinding Path="roles" Target="ResourceRoles"/>
           <NavigationPropertyBinding Path="allocations" Target="Allocations"/>
@@ -471,9 +471,23 @@
           <PropertyRef Name="ID"/>
         </Key>
         <Property Name="ID" Type="Edm.String" MaxLength="10" Nullable="false"/>
+        <Property Name="emplId" Type="Edm.String" MaxLength="20"/>
         <Property Name="name" Type="Edm.String" MaxLength="100"/>
         <Property Name="email" Type="Edm.String" MaxLength="120"/>
+        <Property Name="supervisorName" Type="Edm.String" MaxLength="100"/>
+        <NavigationProperty Name="manager" Type="ProjectManagerService.Resources">
+          <ReferentialConstraint Property="manager_ID" ReferencedProperty="ID"/>
+        </NavigationProperty>
+        <Property Name="manager_ID" Type="Edm.String" MaxLength="10"/>
+        <Property Name="emplContr" Type="Edm.String" MaxLength="10" DefaultValue="EMP"/>
+        <Property Name="dateOfJoining" Type="Edm.Date"/>
+        <Property Name="contactNumber" Type="Edm.String" MaxLength="40"/>
+        <Property Name="location" Type="Edm.String" MaxLength="80"/>
+        <Property Name="jobId" Type="Edm.String" MaxLength="20"/>
+        <Property Name="jobTitle" Type="Edm.String" MaxLength="100"/>
         <Property Name="grade" Type="Edm.String" MaxLength="40" DefaultValue="Consultant"/>
+        <Property Name="deptId" Type="Edm.String" MaxLength="20"/>
+        <Property Name="deptName" Type="Edm.String" MaxLength="100"/>
         <NavigationProperty Name="homeDepartment" Type="ProjectManagerService.Departments">
           <ReferentialConstraint Property="homeDepartment_ID" ReferencedProperty="ID"/>
         </NavigationProperty>
@@ -482,20 +496,17 @@
           <ReferentialConstraint Property="homeProject_ID" ReferencedProperty="ID"/>
         </NavigationProperty>
         <Property Name="homeProject_ID" Type="Edm.String" MaxLength="10"/>
-        <NavigationProperty Name="manager" Type="ProjectManagerService.Resources">
-          <ReferentialConstraint Property="manager_ID" ReferencedProperty="ID"/>
-        </NavigationProperty>
-        <Property Name="manager_ID" Type="Edm.String" MaxLength="10"/>
         <Property Name="status" Type="Edm.String" MaxLength="20" DefaultValue="Active"/>
         <Property Name="poolType" Type="Edm.String" MaxLength="20" DefaultValue="Dedicated"/>
         <NavigationProperty Name="defaultShift" Type="ProjectManagerService.Shifts">
           <ReferentialConstraint Property="defaultShift_code" ReferencedProperty="code"/>
         </NavigationProperty>
         <Property Name="defaultShift_code" Type="Edm.String" MaxLength="20"/>
-        <Property Name="type" Type="Edm.String" MaxLength="20"/>
+        <Property Name="type" Type="Edm.String" MaxLength="20" DefaultValue="Full Time"/>
         <Property Name="salary" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
         <Property Name="officeCost" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
         <Property Name="overheadCost" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
+        <Property Name="flc" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
         <Property Name="hourlyRate" Type="Edm.Decimal" Precision="15" Scale="2" DefaultValue="0"/>
         <NavigationProperty Name="roles" Type="Collection(ProjectManagerService.ResourceRoles)" Partner="resource">
           <OnDelete Action="Cascade"/>
@@ -1056,7 +1067,9 @@
         <Property Name="ticketAction" Type="Edm.String" MaxLength="30"/>
         <Property Name="timesheetId" Type="Edm.Guid"/>
         <Property Name="employeeId" Type="Edm.String" MaxLength="10"/>
+        <Property Name="employeeEmplId" Type="Edm.String" MaxLength="20"/>
         <Property Name="employeeName" Type="Edm.String" MaxLength="100"/>
+        <Property Name="employeeLocation" Type="Edm.String" MaxLength="80"/>
         <Property Name="homeDepartmentId" Type="Edm.String" MaxLength="20"/>
         <Property Name="homeDepartmentName" Type="Edm.String" MaxLength="100"/>
         <Property Name="wbsId" Type="Edm.Guid"/>

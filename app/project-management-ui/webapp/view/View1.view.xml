@@ -37,7 +37,7 @@
                     icon="sap-icon://log"
                     press="onAuthLogout"
                     type="Transparent"
-                    visible="{= ${/auth/authenticated} &amp;&amp; ${/auth/authMode} === 'mocked' }"
+                    visible="{= ${/auth/authenticated} &amp;&amp; ${/auth/authMode} !== 'dummy' }"
                     class="headerActionBtn sapUiTinyMarginEnd" />
                 <Avatar initials="{= ${/auth/initials} || '??' }" displaySize="XS" class="headerAvatar" />
             </HBox>
@@ -947,13 +947,23 @@
                                         <VBox class="sapUiSmallMarginTop">
                                             <HBox wrap="Wrap" class="kpiContainer">
                                                 <!-- Departments -->
-                                                <Panel headerText="Departments" backgroundDesign="Solid" class="customPanel kpiCard">
-                                                    <Table items="{/departments}" class="customTable">
+                                                <Panel backgroundDesign="Solid" class="customPanel kpiCard">
+                                                    <headerToolbar>
+                                                        <Toolbar>
+                                                            <Title text="Departments" />
+                                                            <ToolbarSpacer />
+                                                            <Button text="+ Add" press="onAddMasterData" visible="{= ${/auth/isHead} }" class="lightBlueBtn">
+                                                                <customData><core:CustomData key="entity" value="Departments" /></customData>
+                                                            </Button>
+                                                        </Toolbar>
+                                                    </headerToolbar>
+                                                    <Table items="{/departments}" class="customTable" noDataText="No departments found.">
                                                         <columns>
                                                             <Column><Text text="ID" class="colText" /></Column>
                                                             <Column><Text text="Department Name" class="colText" /></Column>
                                                             <Column><Text text="Cost Center" class="colText" /></Column>
                                                             <Column hAlign="End"><Text text="Transfer Rate" class="colText" /></Column>
+                                                            <Column width="5rem" hAlign="Center" visible="{= ${/auth/isHead} }"><Text text="" class="colText" /></Column>
                                                         </columns>
                                                         <items>
                                                             <ColumnListItem>
@@ -962,6 +972,14 @@
                                                                     <Text text="{name}" />
                                                                     <Text text="{costCenter}" class="lightText textXs" />
                                                                     <Text text="{path: 'internalTransferRate', formatter: '.formatCurrency'}/hr" class="customBlueText" />
+                                                                    <HBox justifyContent="Center" visible="{= ${/auth/isHead} }">
+                                                                        <Button icon="sap-icon://edit" type="Transparent" press="onEditMasterData" tooltip="Edit department" class="actionBtnEdit">
+                                                                            <customData><core:CustomData key="entity" value="Departments" /></customData>
+                                                                        </Button>
+                                                                        <Button icon="sap-icon://delete" type="Transparent" press="onDeleteMasterData" tooltip="Delete department" class="actionBtnDelete">
+                                                                            <customData><core:CustomData key="entity" value="Departments" /></customData>
+                                                                        </Button>
+                                                                    </HBox>
                                                                 </cells>
                                                             </ColumnListItem>
                                                         </items>
@@ -969,13 +987,23 @@
                                                 </Panel>
 
                                                 <!-- Customers -->
-                                                <Panel headerText="Customers" backgroundDesign="Solid" class="customPanel kpiCard">
-                                                    <Table items="{/customers}" class="customTable">
+                                                <Panel backgroundDesign="Solid" class="customPanel kpiCard">
+                                                    <headerToolbar>
+                                                        <Toolbar>
+                                                            <Title text="Customers" />
+                                                            <ToolbarSpacer />
+                                                            <Button text="+ Add" press="onAddMasterData" visible="{= ${/auth/isHead} || ${/auth/isFinance} }" class="lightBlueBtn">
+                                                                <customData><core:CustomData key="entity" value="Customers" /></customData>
+                                                            </Button>
+                                                        </Toolbar>
+                                                    </headerToolbar>
+                                                    <Table items="{/customers}" class="customTable" noDataText="No customers found.">
                                                         <columns>
                                                             <Column><Text text="ID" class="colText" /></Column>
                                                             <Column><Text text="Customer" class="colText" /></Column>
                                                             <Column><Text text="Contract / PO" class="colText" /></Column>
                                                             <Column><Text text="Country" class="colText" /></Column>
+                                                            <Column width="5rem" hAlign="Center" visible="{= ${/auth/isHead} || ${/auth/isFinance} }"><Text text="" class="colText" /></Column>
                                                         </columns>
                                                         <items>
                                                             <ColumnListItem>
@@ -984,6 +1012,14 @@
                                                                     <Text text="{name}" />
                                                                     <Text text="{contractRef} / {poNumber}" class="lightText textXs" />
                                                                     <Text text="{country}" class="lightText textXs" />
+                                                                    <HBox justifyContent="Center" visible="{= ${/auth/isHead} || ${/auth/isFinance} }">
+                                                                        <Button icon="sap-icon://edit" type="Transparent" press="onEditMasterData" tooltip="Edit customer" class="actionBtnEdit">
+                                                                            <customData><core:CustomData key="entity" value="Customers" /></customData>
+                                                                        </Button>
+                                                                        <Button icon="sap-icon://delete" type="Transparent" press="onDeleteMasterData" tooltip="Delete customer" class="actionBtnDelete">
+                                                                            <customData><core:CustomData key="entity" value="Customers" /></customData>
+                                                                        </Button>
+                                                                    </HBox>
                                                                 </cells>
                                                             </ColumnListItem>
                                                         </items>
@@ -993,13 +1029,23 @@
 
                                             <HBox wrap="Wrap" class="kpiContainer sapUiSmallMarginTop">
                                                 <!-- Shifts Master -->
-                                                <Panel headerText="Business Shift Master" backgroundDesign="Solid" class="customPanel kpiCard">
-                                                    <Table items="{/shifts}" class="customTable">
+                                                <Panel backgroundDesign="Solid" class="customPanel kpiCard">
+                                                    <headerToolbar>
+                                                        <Toolbar>
+                                                            <Title text="Business Shift Master" />
+                                                            <ToolbarSpacer />
+                                                            <Button text="+ Add" press="onAddMasterData" visible="{= ${/auth/isHead} }" class="lightBlueBtn">
+                                                                <customData><core:CustomData key="entity" value="Shifts" /></customData>
+                                                            </Button>
+                                                        </Toolbar>
+                                                    </headerToolbar>
+                                                    <Table items="{/shifts}" class="customTable" noDataText="No shifts configured.">
                                                         <columns>
                                                             <Column><Text text="Code" class="colText" /></Column>
                                                             <Column><Text text="Shift Name" class="colText" /></Column>
                                                             <Column><Text text="Hours" class="colText" /></Column>
                                                             <Column><Text text="TZ / Midnight" class="colText" /></Column>
+                                                            <Column width="5rem" hAlign="Center" visible="{= ${/auth/isHead} }"><Text text="" class="colText" /></Column>
                                                         </columns>
                                                         <items>
                                                             <ColumnListItem>
@@ -1008,6 +1054,14 @@
                                                                     <Text text="{name}" class="textXs" />
                                                                     <Text text="{startTime} - {endTime} ({standardHoursPerDay}h)" class="lightText textXs" />
                                                                     <Text text="{timeZone}{= ${crossesMidnight} ? ' (Crosses Midnight)' : '' }" class="lightText textXs" />
+                                                                    <HBox justifyContent="Center" visible="{= ${/auth/isHead} }">
+                                                                        <Button icon="sap-icon://edit" type="Transparent" press="onEditMasterData" tooltip="Edit shift" class="actionBtnEdit">
+                                                                            <customData><core:CustomData key="entity" value="Shifts" /></customData>
+                                                                        </Button>
+                                                                        <Button icon="sap-icon://delete" type="Transparent" press="onDeleteMasterData" tooltip="Delete shift" class="actionBtnDelete">
+                                                                            <customData><core:CustomData key="entity" value="Shifts" /></customData>
+                                                                        </Button>
+                                                                    </HBox>
                                                                 </cells>
                                                             </ColumnListItem>
                                                         </items>
@@ -1015,13 +1069,23 @@
                                                 </Panel>
 
                                                 <!-- Rate Cards -->
-                                                <Panel headerText="Rate Cards" backgroundDesign="Solid" class="customPanel kpiCard">
-                                                    <Table items="{/rateCards}" class="customTable">
+                                                <Panel backgroundDesign="Solid" class="customPanel kpiCard">
+                                                    <headerToolbar>
+                                                        <Toolbar>
+                                                            <Title text="Rate Cards" />
+                                                            <ToolbarSpacer />
+                                                            <Button text="+ Add" press="onAddMasterData" visible="{= ${/auth/isHead} || ${/auth/isFinance} }" class="lightBlueBtn">
+                                                                <customData><core:CustomData key="entity" value="RateCards" /></customData>
+                                                            </Button>
+                                                        </Toolbar>
+                                                    </headerToolbar>
+                                                    <Table items="{/rateCards}" class="customTable" noDataText="No rate cards configured.">
                                                         <columns>
                                                             <Column><Text text="Rate Card" class="colText" /></Column>
                                                             <Column><Text text="Type" class="colText" /></Column>
                                                             <Column><Text text="Grade / Role" class="colText" /></Column>
                                                             <Column hAlign="End"><Text text="Rate" class="colText" /></Column>
+                                                            <Column width="5rem" hAlign="Center" visible="{= ${/auth/isHead} || ${/auth/isFinance} }"><Text text="" class="colText" /></Column>
                                                         </columns>
                                                         <items>
                                                             <ColumnListItem>
@@ -1030,6 +1094,14 @@
                                                                     <Text text="{rateType}" class="lightText textXs" />
                                                                     <Text text="{grade} {role}" class="lightText textXs" />
                                                                     <Text text="{path: 'hourlyRate', formatter: '.formatCurrency'}/hr" class="customBlueText" />
+                                                                    <HBox justifyContent="Center" visible="{= ${/auth/isHead} || ${/auth/isFinance} }">
+                                                                        <Button icon="sap-icon://edit" type="Transparent" press="onEditMasterData" tooltip="Edit rate card" class="actionBtnEdit">
+                                                                            <customData><core:CustomData key="entity" value="RateCards" /></customData>
+                                                                        </Button>
+                                                                        <Button icon="sap-icon://delete" type="Transparent" press="onDeleteMasterData" tooltip="Delete rate card" class="actionBtnDelete">
+                                                                            <customData><core:CustomData key="entity" value="RateCards" /></customData>
+                                                                        </Button>
+                                                                    </HBox>
                                                                 </cells>
                                                             </ColumnListItem>
                                                         </items>

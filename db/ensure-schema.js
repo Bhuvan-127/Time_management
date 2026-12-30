@@ -5,7 +5,8 @@ const { Client } = require('pg');
 async function main() {
     const schema = process.env.PG_SCHEMA || 'time_tracking';
     const vcap = process.env.VCAP_SERVICES ? JSON.parse(process.env.VCAP_SERVICES) : {};
-    const pgBinding = (vcap['postgresql-db'] && vcap['postgresql-db'][0]) || null;
+    const pgList = Array.isArray(vcap['postgresql-db']) ? vcap['postgresql-db'] : [];
+    const pgBinding = pgList.find((e) => e && (e.name === 'PGSQL_INS' || e.instance_name === 'PGSQL_INS')) || pgList[0] || null;
     if (!pgBinding || !pgBinding.credentials) {
         console.log('No VCAP_SERVICES postgresql-db binding found; skipping schema pre-creation.');
         return;

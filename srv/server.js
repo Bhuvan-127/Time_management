@@ -5,7 +5,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const express = require('express');
 const cds = require('@sap/cds');
-const { CANONICAL_ROLES } = require('./auth');
+const { CANONICAL_ROLES, resolveUserContext } = require('./auth');
 
 const DEV_COOKIE_NAME = 'pm_dev_session';
 const DEV_SESSION_SECRET = crypto.randomBytes(32);
@@ -73,7 +73,27 @@ function verifyDevToken(token) {
     }
 }
 
+function runMiddlewares(middlewares, req, res) {
+    return new Promise((resolve, reject) => {
+        let idx = 0;
+        function next(err) {
+            if (err) return reject(err);
+            const mw = middlewares[idx++];
+            if (!mw) return resolve();
+            try {
+                mw(req, res, next);
+            } catch (e) {
+                reject(e);
+            }
+        }
+        next();
+    });
+}
+
 cds.on('bootstrap', (app) => {
+    // Trust Cloud Foundry GoRouter + AppRouter proxy headers
+    app.set('trust proxy', 1);
+
     // Ensure initial schema/seed upgrade completes before any request queries SQLite
     app.use(async (_req, _res, next) => {
         try {
@@ -94,7 +114,7 @@ cds.on('bootstrap', (app) => {
             res.setHeader('Access-Control-Allow-Credentials', 'true');
             res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
             res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,OData-Version,OData-MaxVersion,X-CSRF-Token,Accept,Accept-Language');
-            res.setHeader('Access-Control-Expose-Headers', 'OData-Version,Location');
+            res.setHeader('Access-Control-Expose-Headers', 'OData-Version,Location,X-CSRF-Token');
         }
         if (req.method === 'OPTIONS') {
             return res.sendStatus(204);
@@ -132,7 +152,27 @@ cds.on('bootstrap', (app) => {
         const users = getConfiguredMockUsers();
         let authenticatedUser = null;
 
-        if (req.headers.authorization && req.headers.authorization.match(/^basic\s+/i)) {
+        if (!mockedMode && cds.requires && cds.requires.auth && cds.requires.auth.credentials && req.headers.authorization) {
+            try {
+                await runMiddlewares(cds.middlewares.before || [], req, res);
+                const capUser = (cds.context && cds.context.user) || req.user;
+                const pmSrv = cds.services && (cds.services.ProjectManagerService || Object.values(cds.services)[0]);
+                const entities = (pmSrv && pmSrv.entities) || {};
+                const ctx = await resolveUserContext({ user: capUser }, entities);
+                if (ctx) {
+                    authenticatedUser = ctx;
+                } else if (capUser && capUser.id && capUser.id !== 'anonymous') {
+                    authenticatedUser = {
+                        id: capUser.id,
+                        userId: capUser.id,
+                        displayName: (capUser.attr && (capUser.attr.displayName || [capUser.attr.givenName, capUser.attr.familyName].filter(Boolean).join(' '))) || capUser.id,
+                        roles: normalizeRolesArray(capUser.roles)
+                    };
+                }
+            } catch (_authErr) {
+                authenticatedUser = null;
+            }
+        } else if (req.headers.authorization && req.headers.authorization.match(/^basic\s+/i)) {
             const [id, pwd] = Buffer.from(req.headers.authorization.slice(6), 'base64').toString('utf8').split(':');
             if (mockedMode && users[id] && String(users[id].password || '') === String(pwd || '')) {
                 authenticatedUser = { id, roles: normalizeRolesArray(users[id].roles) };
@@ -218,10 +258,12 @@ cds.on('bootstrap', (app) => {
         });
     }
 
-    // Serve the dedicated sibling UI live if present, falling back to app/project-management-ui/webapp
+    // Serve bundled CF UI webapp if present, else dedicated sibling UI or local app/project-management-ui/webapp
+    const bundledWebappDir = path.resolve(__dirname, '../app/project-management-ui/webapp');
     const dedicatedWebappDir = path.resolve(__dirname, '../../project-management-ui/webapp');
-    if (fs.existsSync(dedicatedWebappDir)) {
-        app.use('/project-management-ui/webapp', express.static(dedicatedWebappDir));
+    const uiStaticDir = [bundledWebappDir, dedicatedWebappDir].find((d) => fs.existsSync(d));
+    if (uiStaticDir) {
+        app.use('/project-management-ui/webapp', express.static(uiStaticDir));
     }
 });
 

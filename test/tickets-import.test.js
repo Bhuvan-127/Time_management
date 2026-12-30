@@ -38,13 +38,24 @@ function loadView1ControllerPrototype() {
         localStorage: { getItem: () => null, setItem: () => {} },
         sap: {
             ui: {
-                define: (_deps, factory) => {
-                    const Controller = { extend: (_name, def) => def };
-                    const JSONModel = function (d) { this.data = d; };
-                    const MessageToast = { show: () => {} };
-                    const MessageBox = { error: () => {}, confirm: () => {}, warning: () => {} };
-                    const DateFormat = { getDateInstance: () => ({ format: () => '' }) };
-                    proto = factory(Controller, JSONModel, MessageToast, MessageBox, DateFormat);
+                define: (deps, factory) => {
+                    const depMap = {
+                        'sap/ui/core/mvc/Controller': { extend: (_name, def) => def },
+                        'sap/ui/model/json/JSONModel': function (d) { this.data = d; },
+                        'sap/ui/model/Filter': function (opts) { Object.assign(this, opts); },
+                        'sap/ui/model/FilterOperator': { EQ: 'EQ', NE: 'NE', Contains: 'Contains' },
+                        'sap/m/MessageToast': { show: () => {} },
+                        'sap/m/MessageBox': { error: () => {}, confirm: () => {}, warning: () => {} },
+                        'sap/ui/core/format/DateFormat': { getDateInstance: () => ({ format: () => '' }) },
+                        '../config/apiConfig': {
+                            serviceUrl: (p) => '/browse' + (p ? (String(p).startsWith('/') ? p : '/' + p) : '/'),
+                            authUrl: (p) => '/auth' + (p ? (String(p).startsWith('/') ? p : '/' + p) : ''),
+                            getLogoutUrl: () => '/do/logout',
+                            getODataServiceUri: () => '/browse/',
+                            isServiceUrl: (u) => String(u || '').startsWith('/browse')
+                        }
+                    };
+                    proto = factory(...deps.map((d) => depMap[d]));
                 }
             }
         }
