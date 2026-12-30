@@ -12,27 +12,27 @@
       "source": "^/browse/(.*)$",
       "target": "/browse/$1",
       "destination": "srv-api",
-      "authenticationType": "xsuaa",
-      "csrfProtection": true
+      "authenticationType": "none",
+      "csrfProtection": false
     },
     {
       "source": "^/auth/(.*)$",
       "target": "/auth/$1",
       "destination": "srv-api",
-      "authenticationType": "xsuaa",
+      "authenticationType": "none",
       "csrfProtection": false
     },
     {
       "source": "^/project-management-ui/(.*)$",
       "target": "/project-management-ui/$1",
       "destination": "srv-api",
-      "authenticationType": "xsuaa"
+      "authenticationType": "none"
     },
     {
       "source": "^(.*)$",
       "target": "/project-management-ui/webapp/index.html",
       "destination": "srv-api",
-      "authenticationType": "xsuaa"
+      "authenticationType": "none"
     }
   ]
 }

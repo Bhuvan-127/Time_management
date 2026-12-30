@@ -119,6 +119,15 @@ cds.on('bootstrap', (app) => {
     }
 
     app.get('/auth/session', async (req, res) => {
+        const authCfg = cds.env && cds.env.requires && cds.env.requires.auth;
+        if (process.env.CDS_REQUIRES_AUTH_KIND === 'dummy' || (authCfg && authCfg.kind === 'dummy')) {
+            return res.json({
+                authenticated: true,
+                authMode: 'dummy',
+                user: { id: 'dept_manager', roles: CANONICAL_ROLES },
+                personas: []
+            });
+        }
         const mockedMode = isMockedDevAuthEnabled();
         const users = getConfiguredMockUsers();
         let authenticatedUser = null;
